@@ -128,3 +128,11 @@
 :root[data-bd-style="neon"] #bordino-directions :is(.bd-game-page,.bd-chicken-page,.bd-crash-page,.bd-wheel-page,.bd-pm-page) { background: #0d1021; color-scheme: dark; }
 :root[data-bd-style="neu"] #bordino-directions :is(.bd-game-page,.bd-chicken-page,.bd-crash-page,.bd-wheel-page,.bd-pm-page) { background: #e9edf3; }
 :root[data-bd-style="neu"][data-bd-scheme="dark"] #bordino-directions :is(.bd-game-page,.bd-chicken-page,.bd-crash-page,.bd-wheel-page,.bd-pm-page) { background: #222937; }
+
+/* Brutalism «سفارشی» (the owner's reel): every card, filter, button and tag drawn with a thick black
+   outline (the palette's line, bd/palettes.ts) and nearly square corners. */
+:root[data-bd-style="brutal"][data-bd-variant="custom"] #bordino-directions :is(.ng-game, .ng-chip, .ng-gm-drafts, .ng-status, .mi-web-note, .bd-lottery-idle, .bd-balance, .bd-row, .rt-style-option, .rt-theme-option, .bd-action, .bd-secondary, .bd-tag, .bd-sheet-item, .bd-mission-icon) {
+	border: 2px solid var(--bd-border) !important;
+	border-radius: 4px !important;
+}
+:root[data-bd-style="brutal"][data-bd-variant="custom"] #bordino-directions .ng-game-name { border-top: 2px solid var(--bd-border); }

@@ -16,6 +16,8 @@ export interface Palette {
 	 * the main action's fill and text, and the navigation bar, its items and its current item. */
 	action?: string;
 	onAction?: string;
+	/** Outlines (borders and the style's lines); the stylesheets' own value otherwise. */
+	line?: string;
 	navBg?: string;
 	navFg?: string;
 	navActiveBg?: string;
@@ -68,6 +70,7 @@ export const CUSTOM: Record<Style, Palette> = {
 		...p("#E8E8E8", "#EFEFEF", "#0A0A0A", "#3D3D3D", "#0A0A0A", "#FFFFFF", "#9B57F8", "#0A0A0A", "#1E7334", "#B3261E", "#7330DD"),
 		action: "#D0F700",
 		onAction: "#0A0A0A",
+		line: "#0A0A0A",
 		navBg: "#0A0A0A",
 		navFg: "#E8E8E8",
 		navActiveBg: "transparent",
@@ -82,6 +85,8 @@ export const paletteFor = (style: Style, scheme: Scheme, custom = false): Palett
 
 const TOKENS: [keyof Palette, string][] = [
 	["action", "--bd-action"],
+	["line", "--bd-border"],
+	["line", "--bd-outline"],
 	["onAction", "--bd-on-action"],
 	["navBg", "--bd-nav-bg"],
 	["navFg", "--bd-nav-fg"],
