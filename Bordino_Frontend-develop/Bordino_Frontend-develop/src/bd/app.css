@@ -26,7 +26,12 @@ body { margin: 0; }
 }
 /* The navigation stays reachable while a page scrolls (on phones it is the row under the header). */
 @media (max-width: 750px) {
-	#bordino-directions .bd-page .bd-sidebar { position: sticky; top: 0; z-index: 19; background: var(--bd-nav-bg, var(--bd-bg)); flex-wrap: nowrap; }
+	/* At the bottom of the screen (2026-11-28; it was a sticky row under the header): above the home bar
+	   of phones without a button (safe area), the page ending above it. */
+	#bordino-directions .bd-page .bd-sidebar { position: fixed; inset-inline: 0; top: auto; bottom: 0; z-index: 19; background: var(--bd-nav-bg, var(--bd-bg)); flex-wrap: nowrap; border-inline-end: 0; border-top: 1px solid var(--bd-border); padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important; box-shadow: 0 -6px 18px rgb(0 0 0 / .08); }
+	#bordino-directions .bd-page:has(.bd-sidebar) main#main { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+	/* What sits at the bottom too (install prompt, notices) stays above the bar. */
+	#bordino-directions:has(.bd-page .bd-sidebar) :is(.bd-install, .bd-toast) { bottom: calc(84px + env(safe-area-inset-bottom)); }
 	#bordino-directions .bd-page .bd-nav-item { flex: 1; justify-content: center; }
 }
 /* Five tabs do not fit side by side on a phone with their labels: icon above label, one line each. */
@@ -957,3 +962,6 @@ body { margin: 0; }
 
 /* A card whose paid game is waiting: «ادامهٔ بازی قبلی — رایگان» stands out (2026-11-28). */
 #bordino-directions .ng-game-price[data-resume] .ng-cost { color: var(--bd-positive, var(--bd-fg)); }
+
+/* The balance chip is a link to «خرید سکه». */
+#bordino-directions a.bd-balance-link { text-decoration: none; cursor: pointer; }

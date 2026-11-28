@@ -239,8 +239,9 @@ export default function AvatarEditor({ photo: chosen, onCancel, onDone, onProble
 				</p>
 			) : null}
 			<div className="bd-photo-bar">
-				<button type="button" className="bd-photo-btn" onClick={onCancel} disabled={saving}>
-					<Icon name="x" /> انصراف
+				{/* Right to left: confirm on the right, rotate in the middle, «انصراف» on the left (2026-11-28). */}
+				<button type="button" className="bd-photo-btn bd-photo-done" aria-label="تأیید و ذخیرهٔ عکس" onClick={() => void confirm()} disabled={saving || !frame}>
+					{saving ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="check" />}
 				</button>
 				<button
 					type="button"
@@ -254,8 +255,8 @@ export default function AvatarEditor({ photo: chosen, onCancel, onDone, onProble
 				>
 					<Icon name="rotate-cw" />
 				</button>
-				<button type="button" className="bd-photo-btn bd-photo-done" aria-label="تأیید و ذخیرهٔ عکس" onClick={() => void confirm()} disabled={saving || !frame}>
-					{saving ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="check" />}
+				<button type="button" className="bd-photo-btn" onClick={onCancel} disabled={saving}>
+					<Icon name="x" /> انصراف
 				</button>
 			</div>
 		</div>

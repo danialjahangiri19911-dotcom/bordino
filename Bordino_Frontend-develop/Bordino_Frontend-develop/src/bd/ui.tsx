@@ -124,13 +124,15 @@ export function usePoints() {
 	};
 }
 
+/** The coin balance; a tap opens «خرید سکه» (2026-11-28). */
 export function Balance() {
 	const { points, error } = usePoints();
+	const text = points === null ? (error ? "سکه نامشخص" : "…") : `${fa(points)} سکه`;
 	return (
-		<div className="bd-balance" aria-live="polite">
+		<Link href={R.coins} className="bd-balance bd-balance-link" aria-label={`موجودی: ${text}؛ خرید سکه`}>
 			<Icon name="coins" />
-			<span>{points === null ? (error ? "سکه نامشخص" : "…") : `${fa(points)} سکه`}</span>
-		</div>
+			<span aria-live="polite">{text}</span>
+		</Link>
 	);
 }
 
