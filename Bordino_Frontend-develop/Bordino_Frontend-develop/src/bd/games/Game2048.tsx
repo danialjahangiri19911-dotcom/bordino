@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useContext, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useContext, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -192,17 +192,29 @@ function View() {
 			move(dir);
 		}
 	};
-	// A swipe ANYWHERE on the game is a move, not only on the board (owner, 2026-11-28). Not captured
-	// (a captured pointer would turn every tap on a button into a tap on the page): the lift is read
-	// on the window. A swipe that began on a button moves and does not also press it.
+	// A swipe ANYWHERE on the screen is a move while a round is in play, not only on the board (owner,
+	// 2026-11-28) — also on the empty strip under the game, which is the page's, not the game's: the
+	// press is read on the window. Not captured (a captured pointer would turn every tap on a button
+	// into a tap on the page). A swipe that began on a button moves and does not also press it.
 	const swipeOn = playing && !modal && !help;
+	const swipeOnRef = useRef(swipeOn);
+	swipeOnRef.current = swipeOn;
 	const swallowClick = useRef(false);
-	const down = (e: PointerEvent<HTMLElement>) => {
-		if (!swipeOn || e.isPrimary === false || e.button !== 0) return;
-		const target = e.target as Element | null;
-		if (target?.closest('[role="dialog"], .gs-backdrop, .g48-help, input, select, textarea, a')) return;
-		press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-	};
+	// No page scroll or pull-to-refresh under the finger anywhere on the screen while swiping is on.
+	useEffect(() => {
+		document.documentElement.classList.toggle("g48-swiping", swipeOn);
+		return () => document.documentElement.classList.remove("g48-swiping");
+	}, [swipeOn]);
+	useEffect(() => {
+		const down = (e: globalThis.PointerEvent) => {
+			if (!swipeOnRef.current || e.isPrimary === false || e.button !== 0) return;
+			const target = e.target as Element | null;
+			if (target?.closest('[role="dialog"], .gs-backdrop, .g48-help, .bd-toast, input, select, textarea, a')) return;
+			press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+		};
+		window.addEventListener("pointerdown", down);
+		return () => window.removeEventListener("pointerdown", down);
+	}, []);
 	useEffect(() => {
 		const up = (e: globalThis.PointerEvent) => {
 			const p = press.current;
@@ -251,7 +263,7 @@ function View() {
 
 	return (
 		<div className="bd-game-page">
-			<article className={`g48 ${gameStyleClass("g48", bdStyle)} ${scheme === "dark" ? "g48-dark" : ""}`} dir="rtl" aria-label="بازی ۲۰۴۸" onKeyDown={onKey} onPointerDown={down} data-swipe={swipeOn ? "" : undefined}>
+			<article className={`g48 ${gameStyleClass("g48", bdStyle)} ${scheme === "dark" ? "g48-dark" : ""}`} dir="rtl" aria-label="بازی ۲۰۴۸" onKeyDown={onKey} data-swipe={swipeOn ? "" : undefined}>
 				<GameSettings open={showSettings} onClose={() => setShowSettings(false)} game="۲۰۴۸" look={bdStyle} dark={scheme === "dark"} rows={[
 					{ kind: "toggle", id: "sound", label: "موسیقی و افکت‌ها", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
 					{ kind: "action", id: "new", label: "بازی تازه", hint: `صفحهٔ فعلی پاک می‌شود${playCost ? ` و بازی تازه ${fa(playCost)} سکه هزینه دارد` : ""}؛ رکوردت می‌ماند.`, button: "شروع دوباره…", disabled: game.isCharging || game.needsStart, onClick: () => { setShowSettings(false); setConfirm("reset"); } },

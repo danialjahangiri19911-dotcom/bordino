@@ -31,3 +31,6 @@
 .g48[data-swipe]{touch-action:none;user-select:none;-webkit-user-select:none}
 /* While playing, the top bar's handle floats at the top edge: the buttons start below it. */
 .g48[data-swipe] .g48-play > .g48-main-actions{margin-top:26px}
+
+/* While a 2048 round takes swipes the whole screen does (touch-action is intersected down the tree). */
+html.g48-swiping, html.g48-swiping body{touch-action:none;overscroll-behavior:none}

@@ -7,7 +7,7 @@ import Icon from "./Icon";
 /** Touches that start here belong to the game (2048 swipes are moves; text fields), not to the
  * bar. The other boards and buttons are tapped, not swiped (a moving finger presses nothing): a
  * pull over them works. */
-const GAME_SURFACES = ".g48[data-swipe], .g48-board, input, select, textarea";
+const GAME_SURFACES = "html.g48-swiping body, .g48-board, input, select, textarea";
 /** How far a pull at the top of the page must go to bring the bar down. */
 const PULL = 60;
 /** The bar goes away again by itself after this long without being used. */
