@@ -78,7 +78,7 @@
 #bordino-directions .bd-night .ng-side { flex-wrap: wrap; }
 #bordino-directions .bd-night .ng-side .bd-nav-item { white-space: nowrap; }
 #bordino-directions .bd-night .bd-sidebar .bd-nav-item[aria-pressed=true],
-#bordino-directions .bd-night .bd-sidebar .bd-nav-item[aria-current=page] { background: var(--bd-tint) !important; color: var(--bd-accent-ink, var(--bd-accent)) !important; }
+#bordino-directions .bd-night .bd-sidebar .bd-nav-item[aria-current=page] { background: var(--bd-nav-active-bg, var(--bd-tint)) !important; color: var(--bd-nav-active-fg, var(--bd-accent-ink, var(--bd-accent))) !important; }
 #bordino-directions .bd-night button:disabled { opacity: 1; color: var(--bd-muted) !important; background: var(--bd-surface) !important; border: 1px solid var(--bd-border) !important; box-shadow: none; }
 #bordino-directions .bd-night :is(input,select,textarea):not([type=checkbox]):not([type=radio]) { background: var(--bd-bg); border-color: var(--bd-border) !important; color: var(--bd-fg); }
 #bordino-directions .bd-night :is(input,select,textarea):focus-visible { outline: 2px solid var(--bd-focus, var(--bd-accent)); outline-offset: 1px; box-shadow: 0 0 14px color-mix(in srgb, var(--bd-accent) 35%, transparent); }
@@ -136,3 +136,26 @@
 	border-radius: 4px !important;
 }
 :root[data-bd-style="brutal"][data-bd-variant="custom"] #bordino-directions .ng-game-name { border-top: 2px solid var(--bd-border); }
+
+/* Neumorphism «سفارشی» (the reel's dashboard): the current menu item is a RAISED lighter pill. */
+:root[data-bd-style="neu"][data-bd-variant="custom"] #bordino-directions .st-neu .bd-sidebar .bd-nav-item[aria-current=page] {
+	background: var(--bd-nav-active-bg) !important;
+	box-shadow: 4px 4px 9px var(--bd-lo), -4px -4px 9px var(--bd-hi);
+}
+
+/* Liquid Glass «سفارشی» (the reel's music app): a blue→violet page, lighter glass cards with a white
+   hairline, rounded pills. Every text colour on the page and on a glass card over any stop ≥ 4.67:1
+   (computed with the 10% white glass composited on each stop). */
+html[data-bd-style="neon"][data-bd-variant="custom"],
+:root[data-bd-style="neon"][data-bd-variant="custom"] #bordino-directions .bd-product.st-neon.bd-page {
+	background: linear-gradient(165deg, #2734A0 0%, #3238A8 55%, #3F3AAE 100%) fixed;
+}
+:root[data-bd-style="neon"][data-bd-variant="custom"] #bordino-directions :is(.ng-game, .bd-panel, .ng-gm-drafts, .ng-status, .mi-web-note, .bd-row, .rt-style-option, .rt-theme-option) {
+	background: color-mix(in srgb, #FFFFFF 10%, transparent) !important;
+	border: 1px solid var(--bd-border) !important;
+	border-radius: 18px !important;
+	box-shadow: 0 8px 26px #0b0f4d40 !important;
+	backdrop-filter: blur(10px);
+}
+:root[data-bd-style="neon"][data-bd-variant="custom"] #bordino-directions :is(.bd-action, .bd-secondary, .ng-chip, .bd-balance, .bd-tag) { border-radius: 999px !important; }
+:root[data-bd-style="neon"][data-bd-variant="custom"] #bordino-directions .bd-sidebar .bd-nav-item[aria-current=page] { border-radius: 14px !important; box-shadow: 0 6px 18px #7c4deb55; }

@@ -62,7 +62,14 @@ export const PALETTES: Record<Style, Record<Scheme, Palette>> = {
  * frames; shades nudged only where a pair fell under WCAG AA (≥ 4.5:1 text, ≥ 3:1 focus).
  */
 export const CUSTOM: Record<Style, Palette> = {
-	neu: p("#E3E7ED", "#F1F3F7", "#1F2430", "#525A69", "#335AB2", "#FFFFFF", "#D3DEF6", "#284A93", "#256C30", "#A3343C", "#335AB2"),
+	// Neumorphism as the reel draws it (the dashboard): one light grey-blue, dark text; BLUE for the main
+	// action and the current menu item (a raised lighter pill); DARK NAVY with white text for what is
+	// selected (its calendar day); green and red for gains and losses.
+	neu: {
+		...p("#E6E9EF", "#EEF0F4", "#23262D", "#565C68", "#2B5CC8", "#FFFFFF", "#2B3A5E", "#FFFFFF", "#2A6E33", "#B3363A", "#2B5CC8"),
+		navActiveBg: "#F7F8FB",
+		navActiveFg: "#2B5CC8",
+	},
 	// Brutalism as the reel draws it: one light grey with black text and outlines; black fills with white
 	// text for what is selected («ALL», size «M»); LIME for the main action with black text; PURPLE tags
 	// with dark text; a BLACK navigation bar whose current item is lime text.
@@ -76,7 +83,19 @@ export const CUSTOM: Record<Style, Palette> = {
 		navActiveBg: "transparent",
 		navActiveFg: "#D0F700",
 	},
-	neon: p("#112779", "#25338C", "#F3F0FF", "#CDD0F5", "#B9BCF8", "#0E1B5E", "#4249AB", "#FFFFFF", "#8FE6B6", "#FFB4C9", "#E3CCFF"),
+	// Liquid Glass as the reel draws it (the music app): a vivid blue→violet page (the gradient is drawn in
+	// themes.css over this page colour), lighter glass cards, white text; WHITE pills with blue text for the
+	// main action («Play Now»); a glass menu bar whose current item is a VIOLET pill; violet tags.
+	neon: {
+		...p("#2A35A3", "#3B46B5", "#FFFFFF", "#DEE1FC", "#DDD7FF", "#24307F", "#7C4DEB", "#FFFFFF", "#B6F5D3", "#FFC8DF", "#FFD1F0"),
+		action: "#F5F3FF",
+		onAction: "#2A35A3",
+		line: "#FFFFFF40",
+		navBg: "#3A46B4",
+		navFg: "#D5D8FB",
+		navActiveBg: "#7C4DEB",
+		navActiveFg: "#FFFFFF",
+	},
 };
 export const CUSTOM_BASE: Record<Style, Scheme> = { neu: "light", brutal: "light", neon: "dark" };
 
