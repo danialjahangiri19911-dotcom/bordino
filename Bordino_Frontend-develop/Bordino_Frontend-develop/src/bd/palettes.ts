@@ -12,6 +12,14 @@ export type Style = "neu" | "brutal" | "neon";
 export type Scheme = "light" | "dark";
 
 export interface Palette {
+	/** Optional (one style may draw them differently; the others fall back to the roles below):
+	 * the main action's fill and text, and the navigation bar, its items and its current item. */
+	action?: string;
+	onAction?: string;
+	navBg?: string;
+	navFg?: string;
+	navActiveBg?: string;
+	navActiveFg?: string;
 	page: string;
 	card: string;
 	text: string;
@@ -53,7 +61,18 @@ export const PALETTES: Record<Style, Record<Scheme, Palette>> = {
  */
 export const CUSTOM: Record<Style, Palette> = {
 	neu: p("#E3E7ED", "#F1F3F7", "#1F2430", "#525A69", "#335AB2", "#FFFFFF", "#D3DEF6", "#284A93", "#256C30", "#A3343C", "#335AB2"),
-	brutal: p("#EEEEEE", "#FFFFFF", "#070606", "#4A4747", "#7330DD", "#FFFFFF", "#D0F700", "#070606", "#1E7334", "#B3261E", "#7330DD"),
+	// Brutalism as the reel draws it: one light grey with black text and outlines; black fills with white
+	// text for what is selected («ALL», size «M»); LIME for the main action with black text; PURPLE tags
+	// with dark text; a BLACK navigation bar whose current item is lime text.
+	brutal: {
+		...p("#E8E8E8", "#EFEFEF", "#0A0A0A", "#3D3D3D", "#0A0A0A", "#FFFFFF", "#9B57F8", "#0A0A0A", "#1E7334", "#B3261E", "#7330DD"),
+		action: "#D0F700",
+		onAction: "#0A0A0A",
+		navBg: "#0A0A0A",
+		navFg: "#E8E8E8",
+		navActiveBg: "transparent",
+		navActiveFg: "#D0F700",
+	},
 	neon: p("#112779", "#25338C", "#F3F0FF", "#CDD0F5", "#B9BCF8", "#0E1B5E", "#4249AB", "#FFFFFF", "#8FE6B6", "#FFB4C9", "#E3CCFF"),
 };
 export const CUSTOM_BASE: Record<Style, Scheme> = { neu: "light", brutal: "light", neon: "dark" };
@@ -62,6 +81,12 @@ export const CUSTOM_BASE: Record<Style, Scheme> = { neu: "light", brutal: "light
 export const paletteFor = (style: Style, scheme: Scheme, custom = false): Palette => (custom ? CUSTOM[style] : PALETTES[style][scheme]);
 
 const TOKENS: [keyof Palette, string][] = [
+	["action", "--bd-action"],
+	["onAction", "--bd-on-action"],
+	["navBg", "--bd-nav-bg"],
+	["navFg", "--bd-nav-fg"],
+	["navActiveBg", "--bd-nav-active-bg"],
+	["navActiveFg", "--bd-nav-active-fg"],
 	["page", "--bd-bg"],
 	["card", "--bd-surface"],
 	["text", "--bd-fg"],
@@ -86,7 +111,7 @@ export const PALETTE_CSS = (Object.keys(PALETTES) as Style[])
 	.flatMap((style) =>
 		(["light", "dark"] as Scheme[]).map((scheme) => {
 			const pal = PALETTES[style][scheme];
-			const vars = TOKENS.map(([role, token]) => `${token}:${pal[role]}`).join(";");
+			const vars = TOKENS.filter(([role]) => pal[role]).map(([role, token]) => `${token}:${pal[role]}`).join(";");
 			return (
 				`:root[data-bd-style="${style}"][data-bd-scheme="${scheme}"] #bordino-directions .bd-product.${CLASS[style]}{${vars};color-scheme:${scheme}}` +
 				`html[data-bd-style="${style}"][data-bd-scheme="${scheme}"]{background:${pal.page}}`
@@ -97,7 +122,7 @@ export const PALETTE_CSS = (Object.keys(PALETTES) as Style[])
 		// «سفارشی»: one more attribute (data-bd-variant), so it outranks that style's light/dark tokens.
 		(Object.keys(CUSTOM) as Style[]).map((style) => {
 			const pal = CUSTOM[style];
-			const vars = TOKENS.map(([role, token]) => `${token}:${pal[role]}`).join(";");
+			const vars = TOKENS.filter(([role]) => pal[role]).map(([role, token]) => `${token}:${pal[role]}`).join(";");
 			return (
 				`:root[data-bd-style="${style}"][data-bd-scheme][data-bd-variant="custom"] #bordino-directions .bd-product.${CLASS[style]}{${vars};color-scheme:${CUSTOM_BASE[style]}}` +
 				`html[data-bd-style="${style}"][data-bd-scheme][data-bd-variant="custom"]{background:${pal.page}}`

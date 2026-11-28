@@ -26,6 +26,8 @@ interface Props {
 	entry?: { cost: number; kind: "fee" | "bet"; balance: number | null } | null;
 	/** The balance is being read: «ادامه» waits for it. */
 	checking?: boolean;
+	/** A paid game of this one is waiting: continuing it is free (no fee line, no «خرید سکه»). */
+	resume?: boolean;
 }
 
 type Step =
@@ -41,7 +43,7 @@ type Step =
  * Before a game: «تماشای ویدیو و دریافت X سکه» or «ادامه بدون تماشای ویدیو». The game opens only
  * after this flow ends, never behind it. The points come from the server, after it accepts the view.
  */
-export default function RewardOffer({ offer, gameName, placement, onPlay, onCancel, onBuyCoins, entry, checking = false }: Readonly<Props>) {
+export default function RewardOffer({ offer, gameName, placement, onPlay, onCancel, onBuyCoins, entry, checking = false, resume = false }: Readonly<Props>) {
 	const queryClient = useQueryClient();
 	const [step, setStep] = useState<Step>({ kind: "offer" });
 
@@ -132,7 +134,9 @@ export default function RewardOffer({ offer, gameName, placement, onPlay, onCanc
 						<p className="bd-reward-text">
 							{seconds ? `یک ویدیوی کوتاه (${fa(seconds)} ثانیه) ببین` : "یک ویدیوی کوتاه ببین"} و {fa(offer.reward_points)} سکه بگیر.
 						</p>
-						{entry && entry.cost > 0 ? (
+						{resume ? (
+							<p className="bd-reward-fee">بازی قبلی‌ات منتظر است؛ ادامه دادنش رایگان است و ورودی دوباره کم نمی‌شود.</p>
+						) : entry && entry.cost > 0 ? (
 							<p className="bd-reward-fee">
 								{entry.kind === "fee" ? `هزینهٔ ورود ${gameName}: ${fa(entry.cost)} سکه` : `کمترین شرط هر دست: ${fa(entry.cost)} سکه`}
 								{entry.balance !== null ? ` · موجودی تو: ${fa(entry.balance)} سکه` : ""}
@@ -156,7 +160,7 @@ export default function RewardOffer({ offer, gameName, placement, onPlay, onCanc
 							</button>
 						) : (
 							<button type="button" className="bd-sheet-item bd-sheet-cancel" disabled={step.kind !== "offer" || checking} onClick={onPlay}>
-								ادامه بدون تماشای ویدیو{entry?.kind === "fee" && entry.cost > 0 ? ` (${fa(entry.cost)} سکه)` : ""}
+								{resume ? "ادامهٔ بازی قبلی بدون ویدیو" : <>ادامه بدون تماشای ویدیو{entry?.kind === "fee" && entry.cost > 0 ? ` (${fa(entry.cost)} سکه)` : ""}</>}
 							</button>
 						)}
 						<small className="bd-reward-left">امروز {fa(offer.remaining_today)} ویدیوی جایزه‌دار دیگر داری.</small>

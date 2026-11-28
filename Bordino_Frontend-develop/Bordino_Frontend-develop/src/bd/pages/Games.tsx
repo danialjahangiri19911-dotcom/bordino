@@ -11,6 +11,7 @@ import { usePlayableAdOffer } from "../ads/api";
 import { goBuyCoins } from "../entryFee";
 import { fa } from "../format";
 import { priceLines, useGamePrices } from "../gamePrices";
+import { useResumable } from "../resumable";
 import { useCreatorDrafts } from "../gm/drafts";
 import { sortByUse, useGameUse } from "../gameUse";
 import { GAMES, type GameEntry } from "../games";
@@ -76,12 +77,12 @@ const cardLabel = (game: GameEntry, lines: { cost: string; pays: string } | null
 	lines ? `${game.pays === "free" ? "" : "بازی "}${game.name}، ${lines.cost}، ${lines.pays}` : `بازی ${game.name}`;
 
 /** Under a card's name: the cost (a coin chip) and what playing does to the coins. */
-function PriceLines({ lines }: { lines: { cost: string; pays: string } | null }) {
+function PriceLines({ lines, resume = false }: { lines: { cost: string; pays: string } | null; resume?: boolean }) {
 	if (!lines) return <div className="ng-game-price" aria-hidden="true" />;
 	return (
-		<div className="ng-game-price">
+		<div className="ng-game-price" data-resume={resume ? "true" : undefined}>
 			<span className="ng-cost">
-				<Icon name="coins" /> {lines.cost}
+				<Icon name={resume ? "play" : "coins"} /> {lines.cost}
 			</span>
 			<small>{lines.pays}</small>
 		</div>
@@ -136,12 +137,21 @@ export default function Games() {
 	const minBet = known?.min_bet ?? 0;
 	const need = fee > 0 ? fee : minBet;
 	const have = known ? Number(known.current_amount) : null;
-	const short = !!feeGame && have !== null && need > 0 && have < need;
-	const entry = feeGame && known ? { cost: need, kind: fee > 0 ? ("fee" as const) : ("bet" as const), balance: have } : null;
+	// Games with a paid game or round to go back to: continuing them is free (resumable.ts).
+	const resumable = useResumable();
+	// Continuing a paid game costs nothing: no fee line, no «خرید سکه».
+	const resume = !!picked && !!resumable[picked.id];
+	const short = !resume && !!feeGame && have !== null && need > 0 && have < need;
+	const entry = !resume && feeGame && known ? { cost: need, kind: fee > 0 ? ("fee" as const) : ("bet" as const), balance: have } : null;
 	// The games this player opens most come first (counted on this device: gameUse.ts).
 	const use = useGameUse();
 	// What each game costs and pays, from the server (shown on the cards before a game opens).
 	const prices = useGamePrices().data?.result?.games;
+	const linesOf = (game: GameEntry) => {
+		const lines = priceLines(game, game.price ? prices?.[game.price] : undefined);
+		if (!resumable[game.id]) return lines;
+		return { cost: game.pays === "bet" ? "دور باز داری — ادامه رایگان" : "ادامهٔ بازی قبلی — رایگان", pays: lines?.pays ?? "" };
+	};
 	// A creator's unfinished games (Game Master), one tap away (product review 2026-11-27).
 	const drafts = useCreatorDrafts();
 	const shown = (use ? sortByUse(GAMES, use) : GAMES).filter((game) => group === "all" || game.group === group);
@@ -219,7 +229,7 @@ export default function Games() {
 							href={game.href}
 							className="ng-game"
 							data-game={game.id}
-							aria-label={cardLabel(game, priceLines(game, game.price ? prices?.[game.price] : undefined))}
+							aria-label={cardLabel(game, linesOf(game))}
 							onClick={(event) => {
 								saveView(groupRef.current);
 								// A plain tap with an offer available: the offer first, then the game.
@@ -235,7 +245,7 @@ export default function Games() {
 								<b>{game.name}</b>
 								<small>{game.tag}</small>
 							</div>
-							<PriceLines lines={priceLines(game, game.price ? prices?.[game.price] : undefined)} />
+							<PriceLines lines={linesOf(game)} resume={!!resumable[game.id]} />
 						</Link>
 					))}
 					{group === "all" || group === "city"
@@ -260,7 +270,8 @@ export default function Games() {
 					placement={picked.id}
 					onCancel={() => setPicked(null)}
 					entry={entry}
-					checking={!!feeGame && !known}
+					resume={resume}
+					checking={!resume && !!feeGame && !known}
 					onBuyCoins={
 						short
 							? () => {

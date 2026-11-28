@@ -15,7 +15,7 @@
 #bordino-directions .bd-logomark{ display:grid; place-items:center; width:33px; height:33px; border-radius:10px; background:var(--bd-accent); color:var(--bd-on); font-size:21px; line-height:1}
 #bordino-directions .bd-header{ display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 30px; border-bottom:1px solid var(--bd-border)}
 #bordino-directions .bd-header-links{ display:flex; align-items:center; gap:23px; font-size:12px; color:var(--bd-muted)}
-#bordino-directions .bd-action{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:9px 19px; border-radius:12px; background:var(--bd-accent) !important; color:var(--bd-on) !important; text-decoration:none}
+#bordino-directions .bd-action{ display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:43px; padding:9px 19px; border-radius:12px; background:var(--bd-action, var(--bd-accent)) !important; color:var(--bd-on-action, var(--bd-on)) !important; text-decoration:none}
 #bordino-directions .bd-secondary{ display:inline-flex; justify-content:center; align-items:center; gap:7px; border:1px solid var(--bd-border) !important; border-radius:12px; padding:8px 16px; min-height:42px}
 #bordino-directions .bd-actions{ display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:23px}
 #bordino-directions .bd-muted{ color:var(--bd-muted)}
@@ -51,7 +51,7 @@
 #bordino-directions .bd-avatar{ width:34px; height:34px; border-radius:50%; background:var(--bd-tint); color:var(--bd-accent); display:grid; place-items:center}
 #bordino-directions .bd-shell{ display:grid; grid-template-columns:158px minmax(0,1fr)}
 #bordino-directions .bd-sidebar{ border-inline-end:1px solid var(--bd-border); padding:24px 14px; display:flex; flex-direction:column; gap:8px}
-#bordino-directions .bd-nav-item{ display:flex; gap:10px; align-items:center; text-align:right; border-radius:10px; min-height:43px; padding:10px !important; font-size:12px !important; color:var(--bd-muted) !important}
+#bordino-directions .bd-nav-item{ display:flex; gap:10px; align-items:center; text-align:right; border-radius:10px; min-height:43px; padding:10px !important; font-size:12px !important; color:var(--bd-nav-fg, var(--bd-muted)) !important}
 #bordino-directions .bd-nav-item[aria-pressed=true]{ color:var(--bd-accent) !important; background:var(--bd-tint) !important}
 #bordino-directions .bd-sidebar small{ margin-top:70px; color:var(--bd-muted); padding:10px}
 #bordino-directions .bd-dash{ padding:25px; min-width:0}

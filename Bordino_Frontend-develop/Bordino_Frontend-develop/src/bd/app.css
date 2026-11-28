@@ -26,7 +26,7 @@ body { margin: 0; }
 }
 /* The navigation stays reachable while a page scrolls (on phones it is the row under the header). */
 @media (max-width: 750px) {
-	#bordino-directions .bd-page .bd-sidebar { position: sticky; top: 0; z-index: 19; background: var(--bd-bg); flex-wrap: nowrap; }
+	#bordino-directions .bd-page .bd-sidebar { position: sticky; top: 0; z-index: 19; background: var(--bd-nav-bg, var(--bd-bg)); flex-wrap: nowrap; }
 	#bordino-directions .bd-page .bd-nav-item { flex: 1; justify-content: center; }
 }
 /* Five tabs do not fit side by side on a phone with their labels: icon above label, one line each. */
@@ -40,7 +40,12 @@ body { margin: 0; }
 #bordino-directions .bd-product a.bd-action,
 #bordino-directions .bd-product a.bd-secondary,
 #bordino-directions .bd-product a.bd-text-btn { cursor: pointer; }
-#bordino-directions .bd-nav-item[aria-current="page"] { color: var(--bd-accent-ink, var(--bd-accent)) !important; background: var(--bd-tint) !important; }
+#bordino-directions .bd-nav-item[aria-current="page"] { color: var(--bd-nav-active-fg, var(--bd-accent-ink, var(--bd-accent))) !important; background: var(--bd-nav-active-bg, var(--bd-tint)) !important; }
+/* A palette with its own navigation bar (Brutalism «سفارشی»: black) paints the whole bar — the desktop
+   sidebar here; the phones' sticky row already takes var(--bd-nav-bg, var(--bd-bg)) above. */
+@media (min-width: 751px) {
+	#bordino-directions .bd-product .bd-sidebar { background: var(--bd-nav-bg, transparent); }
+}
 #bordino-directions .bd-text-btn { cursor: pointer; }
 #bordino-directions .bd-product :is(button, a, input, select, summary, [tabindex]):focus-visible {
 	outline: 3px solid var(--bd-focus, var(--bd-accent)); outline-offset: 2px;
@@ -949,3 +954,6 @@ body { margin: 0; }
 
 /* The /pwa frame's wrappers while a page has no header (games, sign-in): no box of their own. */
 #bordino-directions .bd-frame-bare { display: contents; }
+
+/* A card whose paid game is waiting: «ادامهٔ بازی قبلی — رایگان» stands out (2026-11-28). */
+#bordino-directions .ng-game-price[data-resume] .ng-cost { color: var(--bd-positive, var(--bd-fg)); }

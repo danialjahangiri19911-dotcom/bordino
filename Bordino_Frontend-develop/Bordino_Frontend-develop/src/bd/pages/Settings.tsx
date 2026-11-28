@@ -319,7 +319,7 @@ function StylePreview({ style, scheme, custom }: { style: BdStyle; scheme: "ligh
 				<b>سکه‌های تو</b>
 				<small style={{ color: pal.muted }}>۲٬۰۰۰ سکه</small>
 			</span>
-			<span className="rt-pv-button" style={{ background: pal.primary, color: pal.onPrimary }}>
+			<span className="rt-pv-button" style={{ background: pal.action ?? pal.primary, color: pal.onAction ?? pal.onPrimary }}>
 				شروع
 			</span>
 		</span>
