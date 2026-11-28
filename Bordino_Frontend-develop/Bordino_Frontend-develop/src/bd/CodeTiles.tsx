@@ -1,0 +1,182 @@
+"use client";
+
+/*
+ * The animated sign-in code (from the caffemenu sign-in, components/glass-otp.tsx, 2026-11-28), in
+ * this app's colours and shapes (app.css «rt-otp-*»). Used by the player sign-in (/pwa/otp, 4 digits)
+ * and «بردینو ادمین» (/ops/login, 6 digits).
+ *   typing     the tiles; the next empty one glows (accent) and blinks a caret
+ *   verifying  the tiles leave the row and orbit the centre while the server checks
+ *   success    they collapse into one tile, a green ring pulses out, a check is drawn
+ *   error      the row snaps back and shakes red, then clears for another try
+ * Nothing here talks to the server: a page drives the phase with useCodePhase(), which holds each
+ * state long enough to be seen (a 60 ms answer would otherwise flash past as a glitch).
+ */
+import { type CSSProperties, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+
+import { fa } from "./format";
+
+export type CodePhase = "idle" | "verifying" | "success" | "error";
+
+const MIN_VERIFY_MS = 900; // one orbit
+const SUCCESS_MS = 1150; // collapse + ring + check, before the page moves on
+const ERROR_MS = 650; // the shake, then back to typing
+const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** Persian (۰–۹) and Arabic-Indic (٠–٩) digits → ASCII; everything else is dropped. */
+export function codeDigits(text: string): string {
+	return text
+		.replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+		.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+		.replace(/\D/g, "");
+}
+
+/**
+ * The phase machine. `begin()` when the code is sent; `succeed(then)` shows the tick (after at least
+ * one orbit) and runs `then` once it has been seen; `fail(show, cleared)` shakes red (`show` puts the
+ * message up), then goes back to typing and runs `cleared`. `holdLeft()`: how much longer the tick
+ * wants the screen.
+ */
+export function useCodePhase() {
+	const [phase, setPhase] = useState<CodePhase>("idle");
+	const startedAt = useRef(0);
+	const successAt = useRef(0);
+	const timers = useRef<number[]>([]);
+	useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+	const later = useCallback((ms: number, run: () => void) => {
+		timers.current.push(window.setTimeout(run, Math.max(0, ms)));
+	}, []);
+	const begin = useCallback(() => {
+		startedAt.current = Date.now();
+		setPhase("verifying");
+	}, []);
+	const succeed = useCallback(
+		(then?: () => void) => {
+			const reduced = reducedMotion();
+			later((reduced ? 0 : MIN_VERIFY_MS) - (Date.now() - startedAt.current), () => {
+				successAt.current = Date.now();
+				setPhase("success");
+				if (then) later(reduced ? 300 : SUCCESS_MS, then);
+			});
+		},
+		[later],
+	);
+	const fail = useCallback(
+		(show: () => void, cleared?: () => void) => {
+			const reduced = reducedMotion();
+			later((reduced ? 0 : 450) - (Date.now() - startedAt.current), () => {
+				show();
+				setPhase("error");
+				// The shake plays with the digits still shown; then they clear. Never 0 ms: React would
+				// fold error → idle into one render and the tiles would never clear.
+				later(reduced ? 400 : ERROR_MS, () => {
+					setPhase("idle");
+					cleared?.();
+				});
+			});
+		},
+		[later],
+	);
+	const holdLeft = useCallback(() => (phase === "success" ? (reducedMotion() ? 300 : SUCCESS_MS) - (Date.now() - successAt.current) : 0), [phase]);
+	return { phase, begin, succeed, fail, holdLeft };
+}
+
+/**
+ * The tiles. ONE real <input> lies over them (invisible), so SMS autofill (one-time-code), paste and
+ * screen readers work exactly as on a plain field; the tiles are only a picture of its value.
+ */
+export function CodeTiles({
+	length,
+	value,
+	phase,
+	onType,
+	inputRef,
+	readOnly,
+	label,
+	autoFocus = true,
+}: {
+	length: number;
+	value: string;
+	phase: CodePhase;
+	/** The field's new text (already ASCII digits, at most `length`). */
+	onType: (code: string) => void;
+	inputRef?: RefObject<HTMLInputElement>;
+	readOnly?: boolean;
+	label?: string;
+	autoFocus?: boolean;
+}) {
+	const own = useRef<HTMLInputElement>(null);
+	const field = inputRef ?? own;
+	const [focused, setFocused] = useState(false);
+	const keepCaretAtEnd = () => {
+		const el = field.current;
+		if (el && (el.selectionStart !== el.value.length || el.selectionEnd !== el.value.length)) el.setSelectionRange(el.value.length, el.value.length);
+	};
+	const active = focused && phase === "idle" && value.length < length ? value.length : -1;
+	const radius = length > 4 ? 50 : 40;
+	return (
+		<div className="rt-otp-stage" data-phase={phase} data-len={length} dir="ltr">
+			<input
+				ref={field}
+				className="rt-otp-input"
+				type="text"
+				inputMode="numeric"
+				pattern="[0-9]*"
+				autoComplete="one-time-code"
+				name="one-time-code"
+				dir="ltr"
+				aria-label={label ?? `کد ${fa(length)} رقمی`}
+				aria-invalid={phase === "error" || undefined}
+				value={value}
+				readOnly={readOnly || phase === "verifying" || phase === "success"}
+				autoFocus={autoFocus}
+				onChange={(event) => onType(codeDigits(event.target.value).slice(0, length))}
+				onFocus={() => {
+					setFocused(true);
+					keepCaretAtEnd();
+				}}
+				onBlur={() => setFocused(false)}
+				onSelect={keepCaretAtEnd}
+				onClick={keepCaretAtEnd}
+			/>
+			<div className="rt-otp-orbit" aria-hidden="true">
+				{Array.from({ length }, (_, i) => {
+					const deg = (360 / length) * i;
+					const rad = (deg * Math.PI) / 180;
+					const style = {
+						"--i": i,
+						"--col": i - (length - 1) / 2,
+						"--rot": `${deg}deg`,
+						"--ox": `${(Math.sin(rad) * radius).toFixed(2)}px`,
+						"--oy": `${(-Math.cos(rad) * radius).toFixed(2)}px`,
+					} as CSSProperties;
+					const d = value[i];
+					return (
+						<span key={i} className="rt-otp-tile" style={style} data-filled={d ? "" : undefined} data-active={i === active ? "" : undefined}>
+							{d ? (
+								<span key={d} className="rt-otp-digit">
+									{fa(Number(d))}
+								</span>
+							) : i === active ? (
+								<span className="rt-otp-caret" />
+							) : null}
+						</span>
+					);
+				})}
+			</div>
+			<div className="rt-otp-core" aria-hidden="true">
+				<span className="rt-otp-ring" />
+				{Array.from({ length: 8 }, (_, k) => (
+					<span key={k} className="rt-otp-dot" style={{ "--k": k } as CSSProperties} />
+				))}
+				<span className="rt-otp-core-tile">
+					<svg className="rt-otp-check" viewBox="0 0 24 24">
+						<path d="M5 12.5l4.2 4.2L19 7" />
+					</svg>
+				</span>
+			</div>
+			<span className="bd-visually-hidden" role="status" aria-live="polite">
+				{phase === "verifying" ? "در حال بررسی کد…" : phase === "success" ? "کد تأیید شد" : ""}
+			</span>
+		</div>
+	);
+}

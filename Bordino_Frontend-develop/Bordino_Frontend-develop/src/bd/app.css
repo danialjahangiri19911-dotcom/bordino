@@ -1003,8 +1003,8 @@ body { margin: 0; }
 #bordino-directions .st-neon .rt-otp-tile { background: color-mix(in srgb, var(--bd-surface) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 /* The heading and the badge turn to «ورود تأیید شد» with the tick. */
 #bordino-directions .rt-otp-swap { display: grid; }
-#bordino-directions .rt-otp-swap > div { grid-area: 1 / 1; transition: opacity .4s ease, transform .4s ease; }
-#bordino-directions .rt-otp-swap > div:not([data-show]) { opacity: 0; transform: translateY(6px); pointer-events: none; }
+#bordino-directions .rt-otp-swap > * { grid-area: 1 / 1; margin: 0; transition: opacity .4s ease, transform .4s ease; }
+#bordino-directions .rt-otp-swap > :not([data-show]) { opacity: 0; transform: translateY(6px); pointer-events: none; }
 #bordino-directions .rt-otp-swap h2, #bordino-directions .rt-otp-done-title { margin: 0; font-size: 22px; font-weight: 800; color: var(--bd-fg) !important; }
 #bordino-directions .rt-otp-done-title em { font-style: normal; color: var(--ok, var(--bd-positive)); }
 #bordino-directions .rt-otp-swap { --ok: var(--bd-positive, #1e7334); }
@@ -1023,8 +1023,16 @@ body { margin: 0; }
 @keyframes rt-otp-dot { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rt-otp-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-	#bordino-directions :is(.rt-otp-tile, .rt-otp-orbit, .rt-otp-digit, .rt-otp-caret, .rt-otp-core > span, .rt-otp-check, .rt-otp-swap > div) { animation: none !important; transition: none !important; }
+	#bordino-directions :is(.rt-otp-tile, .rt-otp-orbit, .rt-otp-digit, .rt-otp-caret, .rt-otp-core > span, .rt-otp-check, .rt-otp-swap > *) { animation: none !important; transition: none !important; }
 	#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(calc(var(--col) * var(--step)), 0); }
 	#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-core-tile { opacity: 1; }
 	#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-check { stroke-dashoffset: 0; }
 }
+
+/* 6-digit codes («بردینو ادمین»): smaller tiles, a wider orbit (CodeTiles sets the orbit radius). */
+#bordino-directions .rt-otp-stage[data-len="6"] { --step: 46px; --tw: 40px; --th: 48px; max-width: 300px; height: 150px; }
+#bordino-directions .rt-otp-stage[data-len="6"] .rt-otp-tile { font-size: 20px; }
+@media (max-width: 360px) { #bordino-directions .rt-otp-stage[data-len="6"] { --step: 42px; --tw: 36px; --th: 44px; } }
+#bordino-directions .ops-code-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--bd-fg); }
+#bordino-directions .ops-login-done { margin: 0; color: var(--bd-fg); }
+#bordino-directions .ops-login-done em { font-style: normal; font-weight: 800; color: var(--bd-positive, #1e7334); }

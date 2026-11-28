@@ -1,9 +1,10 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
+import { CodeTiles, useCodePhase } from "../CodeTiles";
 import Icon from "../Icon";
 import { fa } from "../format";
 import { AuthShell, R } from "../ui";
@@ -19,25 +20,11 @@ import useAuthStore from "@/libs/stores/authStore";
 import { useRegisterPhoneNumberStore } from "@/libs/stores/useUerRegisterPhoneNumber";
 import useUserStore from "@/libs/stores/userStore";
 import useCounter from "@/libs/uiHooks/useCounter";
-import { persianNumberConverter } from "@/libs/utils/persianNumberConverter";
 
 /** The server's OTP_LENGTH (main_app/settings.py, default 4; prod does not override it). */
 const OTP_LENGTH = 4;
 
-/*
- * The animated code step, from the caffemenu sign-in (components/glass-otp.tsx, 2026-11-28) in this
- * app's own colours and shapes:
- *   typing     four tiles; the next empty one glows (accent) and blinks a caret
- *   verifying  the tiles leave the row and orbit the centre while the server checks
- *   success    they collapse into one tile, a green ring pulses out, a check is drawn
- *   error      the row snaps back and shakes red, then clears for another try
- * Each state is held long enough to be seen (a 60 ms answer would flash past as a glitch).
- */
-type Phase = "idle" | "verifying" | "success" | "error";
-const MIN_VERIFY_MS = 900; // one orbit
-const SUCCESS_MS = 1150; // collapse + ring + check, before the page moves on
-const ERROR_MS = 650; // the shake, then back to typing
-const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/* The animated code step: bd/CodeTiles.tsx (from the caffemenu sign-in, 2026-11-28). */
 
 export default function Otp() {
 	const { push, replace } = useRouter();
@@ -47,21 +34,13 @@ export default function Otp() {
 	const { resendOtp } = useResendOtp();
 	const { counter, resetCounter, startFrom } = useCounter();
 	const [code, setCode] = useState("");
-	const [phase, setPhase] = useState<Phase>("idle");
-	const [focused, setFocused] = useState(false);
+	const { phase, begin, succeed, fail, holdLeft } = useCodePhase();
 	const [referral, setReferral] = useState("");
 	const [showReferral, setShowReferral] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [info, setInfo] = useState<string | null>(null);
 	const [signedIn, setSignedIn] = useState(false);
 	const field = useRef<HTMLInputElement>(null);
-	const startedAt = useRef(0);
-	const successAt = useRef(0);
-	const timers = useRef<number[]>([]);
-	const later = (ms: number, run: () => void) => {
-		timers.current.push(window.setTimeout(run, Math.max(0, ms)));
-	};
-	useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
 	useEffect(() => {
 		if (!phone_number) replace(R.login);
@@ -87,28 +66,24 @@ export default function Otp() {
 			// A new player completes the profile first (the remembered page waits for the end of it).
 			replace(p.registration_step === "ProfileSetup" ? R.onboarding : (takeDestination() ?? R.home));
 		};
-		const wait = phase === "success" ? (reducedMotion() ? 300 : SUCCESS_MS) - (Date.now() - successAt.current) : 0;
+		const wait = holdLeft();
 		if (wait <= 0) {
 			go();
 			return undefined;
 		}
 		const t = window.setTimeout(go, wait);
 		return () => window.clearTimeout(t);
-	}, [profile?.result, isLoggedIn, phase, replace, setUser]);
+	}, [profile?.result, isLoggedIn, phase, holdLeft, replace, setUser]);
 
-	const failed = (message: string) => {
-		const reduced = reducedMotion();
-		later((reduced ? 0 : 450) - (Date.now() - startedAt.current), () => {
-			setError(message);
-			setPhase("error");
-			// The shake plays with the digits still shown; then they clear and the keyboard is back.
-			later(reduced ? 400 : ERROR_MS, () => {
-				setPhase("idle");
+	// A wrong code: the red shake with the message, then the tiles clear and the keyboard is back.
+	const failed = (message: string) =>
+		fail(
+			() => setError(message),
+			() => {
 				setCode("");
 				field.current?.focus();
-			});
-		});
-	};
+			},
+		);
 
 	const { submitHandler, isSending } = useMutate<LoginApiDataResponse, { phone_number: string; otp: string; referral_code?: string }>({
 		url: AUTH_URLS.LOGIN,
@@ -122,10 +97,7 @@ export default function Otp() {
 			// The code is used up: the form stays locked while the profile loads (no second post).
 			setSignedIn(true);
 			login(tokens.access_token, tokens.refresh_token);
-			later((reducedMotion() ? 0 : MIN_VERIFY_MS) - (Date.now() - startedAt.current), () => {
-				successAt.current = Date.now();
-				setPhase("success");
-			});
+			succeed();
 		},
 		onError: (e) => failed(authErrorMessage(e)),
 	});
@@ -134,8 +106,7 @@ export default function Otp() {
 		if (value.length !== OTP_LENGTH || isSending || signedIn || phase !== "idle" || !phone_number) return;
 		setError(null);
 		setInfo(null);
-		startedAt.current = Date.now();
-		setPhase("verifying");
+		begin();
 		submitHandler({
 			phone_number,
 			otp: value,
@@ -143,23 +114,15 @@ export default function Otp() {
 		});
 	};
 
-	// One real field under the tiles (SMS autofill, paste, screen readers work as on a plain field);
-	// Persian and Arabic digits become ASCII.
-	const type = (text: string) => {
+	const type = (next: string) => {
 		if (phase !== "idle") return;
-		const next = persianNumberConverter(text).replace(/\D/g, "").slice(0, OTP_LENGTH);
 		setCode(next);
 		setError(null);
 		// The whole code arrived (typed, pasted or offered by the phone from the SMS): send it.
 		if (next.length === OTP_LENGTH && !showReferral) submit(next);
 	};
-	const keepCaretAtEnd = () => {
-		const el = field.current;
-		if (el && (el.selectionStart !== el.value.length || el.selectionEnd !== el.value.length)) el.setSelectionRange(el.value.length, el.value.length);
-	};
 	const busy = phase === "verifying" || phase === "success" || signedIn;
 	const done = phase === "success";
-	const active = focused && phase === "idle" && code.length < OTP_LENGTH ? code.length : -1;
 
 	return (
 		<AuthShell title="تأیید کد ورود">
@@ -188,70 +151,7 @@ export default function Otp() {
 						submit(code);
 					}}
 				>
-					<div className="rt-otp-stage" data-phase={phase} dir="ltr">
-						<input
-							ref={field}
-							className="rt-otp-input"
-							type="text"
-							inputMode="numeric"
-							pattern="[0-9]*"
-							autoComplete="one-time-code"
-							name="one-time-code"
-							dir="ltr"
-							aria-label={`کد ${fa(OTP_LENGTH)} رقمی`}
-							aria-invalid={phase === "error" || undefined}
-							value={code}
-							readOnly={busy}
-							autoFocus
-							onChange={(event) => type(event.target.value)}
-							onFocus={() => {
-								setFocused(true);
-								keepCaretAtEnd();
-							}}
-							onBlur={() => setFocused(false)}
-							onSelect={keepCaretAtEnd}
-							onClick={keepCaretAtEnd}
-						/>
-						<div className="rt-otp-orbit" aria-hidden="true">
-							{Array.from({ length: OTP_LENGTH }, (_, i) => {
-								const deg = (360 / OTP_LENGTH) * i;
-								const rad = (deg * Math.PI) / 180;
-								const style = {
-									"--i": i,
-									"--col": i - (OTP_LENGTH - 1) / 2,
-									"--rot": `${deg}deg`,
-									"--ox": `${(Math.sin(rad) * 40).toFixed(2)}px`,
-									"--oy": `${(-Math.cos(rad) * 40).toFixed(2)}px`,
-								} as CSSProperties;
-								const d = code[i];
-								return (
-									<span key={i} className="rt-otp-tile" style={style} data-filled={d ? "" : undefined} data-active={i === active ? "" : undefined}>
-										{d ? (
-											<span key={d} className="rt-otp-digit">
-												{fa(Number(d))}
-											</span>
-										) : i === active ? (
-											<span className="rt-otp-caret" />
-										) : null}
-									</span>
-								);
-							})}
-						</div>
-						<div className="rt-otp-core" aria-hidden="true">
-							<span className="rt-otp-ring" />
-							{Array.from({ length: 8 }, (_, k) => (
-								<span key={k} className="rt-otp-dot" style={{ "--k": k } as CSSProperties} />
-							))}
-							<span className="rt-otp-core-tile">
-								<svg className="rt-otp-check" viewBox="0 0 24 24">
-									<path d="M5 12.5l4.2 4.2L19 7" />
-								</svg>
-							</span>
-						</div>
-						<span className="bd-visually-hidden" role="status" aria-live="polite">
-							{phase === "verifying" ? "در حال بررسی کد…" : done ? "کد تأیید شد" : ""}
-						</span>
-					</div>
+					<CodeTiles length={OTP_LENGTH} value={code} phase={phase} onType={type} inputRef={field} readOnly={busy} />
 					{error ? (
 						<p className="au-error" role="alert">
 							{error}

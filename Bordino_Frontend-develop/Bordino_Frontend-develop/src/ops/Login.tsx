@@ -1,10 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { CodeTiles, useCodePhase } from "@/bd/CodeTiles";
 import Icon from "@/bd/Icon";
 import { styleClass, useBdStyle } from "@/bd/appearance";
 import { Notice } from "@/bd/ui";
@@ -26,6 +27,10 @@ export default function OpsLogin() {
 	const [busy, setBusy] = useState(false);
 	const [info, setInfo] = useState<string | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
+	// The code step animates as the player sign-in does (bd/CodeTiles.tsx), with 6 tiles.
+	const { phase, begin, succeed, fail } = useCodePhase();
+	const field = useRef<HTMLInputElement>(null);
+	const done = phase === "success";
 	useEffect(() => {
 		document.title = "ورود | بردینو ادمین";
 		if (session()?.access) router.replace(OPS.home);
@@ -44,19 +49,31 @@ export default function OpsLogin() {
 		}
 		setBusy(false);
 	};
-	const verify = async (e: FormEvent) => {
-		e.preventDefault();
+	const verify = async (e?: FormEvent, value = code) => {
+		e?.preventDefault();
+		if (busy || phase !== "idle" || value.length !== 6) return;
 		setBusy(true);
 		setProblem(null);
+		begin();
 		try {
-			const r = await ops<{ tokens: { access: string; refresh: string }; me: OpsMe }>("auth/verify/", "POST", { phone: latin(phone), code: latin(code) });
+			const r = await ops<{ tokens: { access: string; refresh: string }; me: OpsMe }>("auth/verify/", "POST", { phone: latin(phone), code: value });
 			// (nothing cached from an earlier session on this device survives a new sign-in)
 			queryClient.removeQueries({ queryKey: ["ops"] });
 			saveSession({ ...r.tokens, me: r.me });
-			router.replace(OPS.home);
+			// The tick is seen first, then the panel.
+			succeed(() => router.replace(OPS.home));
 		} catch (err) {
-			setProblem(errorText(err));
-			setBusy(false);
+			// Red shake with the message, then the tiles clear and the keyboard is back.
+			fail(
+				() => {
+					setProblem(errorText(err));
+					setBusy(false);
+				},
+				() => {
+					setCode("");
+					field.current?.focus();
+				},
+			);
 		}
 	};
 	return (
@@ -67,7 +84,14 @@ export default function OpsLogin() {
 						ب
 					</span>
 					<h1>بردینو ادمین</h1>
-					<p className="bd-muted">ورود کارکنان بردینو با کد پیامکی.</p>
+					<div className="rt-otp-swap">
+						<p className="bd-muted" data-show={!done ? "" : undefined} aria-hidden={done || undefined}>
+							ورود کارکنان بردینو با کد پیامکی.
+						</p>
+						<p className="ops-login-done" data-show={done ? "" : undefined} aria-hidden={!done || undefined}>
+							ورود <em>تأیید شد</em> — خوش آمدی!
+						</p>
+					</div>
 					{step === "phone" ? (
 						<form onSubmit={(e) => void send(e)}>
 							<label className="rt-field gm-field">
@@ -80,22 +104,25 @@ export default function OpsLogin() {
 						</form>
 					) : (
 						<form onSubmit={(e) => void verify(e)}>
-							{info ? <Notice tone="info">{info}</Notice> : null}
-							<label className="rt-field gm-field">
-								<span>کد ۶ رقمی</span>
-								<input
-									dir="ltr"
-									inputMode="numeric"
-									autoComplete="one-time-code"
-									maxLength={6}
-									value={code}
-									onChange={(e) => setCode(latin(e.target.value).replace(/\D/g, ""))}
-									autoFocus
-									required
-								/>
-							</label>
-							<button type="submit" className="bd-action" disabled={busy || code.length !== 6}>
-								{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="log-in" />} ورود
+							{info && !done ? <Notice tone="info">{info}</Notice> : null}
+							<p className="ops-code-label">کد ۶ رقمی</p>
+							<CodeTiles
+								length={6}
+								value={code}
+								phase={phase}
+								inputRef={field}
+								readOnly={busy}
+								label="کد ۶ رقمی"
+								onType={(next) => {
+									if (phase !== "idle") return;
+									setCode(next);
+									setProblem(null);
+									// The whole code arrived (typed, pasted or offered from the SMS): send it.
+									if (next.length === 6) void verify(undefined, next);
+								}}
+							/>
+							<button type="submit" className="bd-action rt-otp-btn" data-state={done ? "done" : busy ? "busy" : "idle"} disabled={busy || code.length !== 6}>
+								{done ? <Icon name="shield-check" /> : busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="log-in" />} {done ? "تأیید شد" : busy ? "در حال بررسی کد…" : "ورود"}
 							</button>
 							<div className="bd-actions">
 								<button type="button" className="bd-text-btn" disabled={busy} onClick={() => void send()}>
