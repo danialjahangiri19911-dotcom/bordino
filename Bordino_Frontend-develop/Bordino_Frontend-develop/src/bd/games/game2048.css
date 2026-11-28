@@ -24,3 +24,10 @@
 .g48 .g48-main-actions,.g48-brutal .g48-main-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .g48 .g48-main-actions button{min-height:50px}.g48-footer{max-width:460px;margin-inline:auto}
 @container(max-width:340px){.g48 .g48-main-actions{gap:10px}.g48 .g48-main-actions button{font-size:12px;min-height:48px}.g48 .g48-layout{gap:16px}}
+
+/* Undo and «بازی مجدد» above the score (2026-11-28); while a round is in play the whole game takes the
+   swipes (no page scroll or pull-to-refresh under the finger). */
+.g48 .g48-play > .g48-main-actions{margin-bottom:14px}
+.g48[data-swipe]{touch-action:none;user-select:none;-webkit-user-select:none}
+/* While playing, the top bar's handle floats at the top edge: the buttons start below it. */
+.g48[data-swipe] .g48-play > .g48-main-actions{margin-top:26px}

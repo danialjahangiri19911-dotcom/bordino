@@ -192,20 +192,45 @@ function View() {
 			move(dir);
 		}
 	};
-	const down = (e: PointerEvent<HTMLButtonElement>) => {
-		if (e.isPrimary === false || e.button !== 0) return;
+	// A swipe ANYWHERE on the game is a move, not only on the board (owner, 2026-11-28). Not captured
+	// (a captured pointer would turn every tap on a button into a tap on the page): the lift is read
+	// on the window. A swipe that began on a button moves and does not also press it.
+	const swipeOn = playing && !modal && !help;
+	const swallowClick = useRef(false);
+	const down = (e: PointerEvent<HTMLElement>) => {
+		if (!swipeOn || e.isPrimary === false || e.button !== 0) return;
+		const target = e.target as Element | null;
+		if (target?.closest('[role="dialog"], .gs-backdrop, .g48-help, input, select, textarea, a')) return;
 		press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-		e.currentTarget.setPointerCapture?.(e.pointerId);
 	};
-	const up = (e: PointerEvent<HTMLButtonElement>) => {
-		const p = press.current;
-		if (!p || p.id !== e.pointerId) return;
-		press.current = null;
-		const dx = e.clientX - p.x;
-		const dy = e.clientY - p.y;
-		if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-		move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
-	};
+	useEffect(() => {
+		const up = (e: globalThis.PointerEvent) => {
+			const p = press.current;
+			if (!p || p.id !== e.pointerId) return;
+			press.current = null;
+			const dx = e.clientX - p.x;
+			const dy = e.clientY - p.y;
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+			swallowClick.current = true;
+			window.setTimeout(() => (swallowClick.current = false), 400);
+			moveRef.current(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up");
+		};
+		const cancel = () => (press.current = null);
+		const click = (e: MouseEvent) => {
+			if (!swallowClick.current) return;
+			swallowClick.current = false;
+			e.preventDefault();
+			e.stopPropagation();
+		};
+		window.addEventListener("pointerup", up);
+		window.addEventListener("pointercancel", cancel);
+		window.addEventListener("click", click, true);
+		return () => {
+			window.removeEventListener("pointerup", up);
+			window.removeEventListener("pointercancel", cancel);
+			window.removeEventListener("click", click, true);
+		};
+	}, []);
 
 	// Tiles keep their engine id, so the design's CSS slides them; a changed value pops, a new one spawns.
 	// (compared with the values of the last committed render, so a re-render does not drop the effect)
@@ -226,7 +251,7 @@ function View() {
 
 	return (
 		<div className="bd-game-page">
-			<article className={`g48 ${gameStyleClass("g48", bdStyle)} ${scheme === "dark" ? "g48-dark" : ""}`} dir="rtl" aria-label="بازی ۲۰۴۸" onKeyDown={onKey}>
+			<article className={`g48 ${gameStyleClass("g48", bdStyle)} ${scheme === "dark" ? "g48-dark" : ""}`} dir="rtl" aria-label="بازی ۲۰۴۸" onKeyDown={onKey} onPointerDown={down} data-swipe={swipeOn ? "" : undefined}>
 				<GameSettings open={showSettings} onClose={() => setShowSettings(false)} game="۲۰۴۸" look={bdStyle} dark={scheme === "dark"} rows={[
 					{ kind: "toggle", id: "sound", label: "موسیقی و افکت‌ها", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
 					{ kind: "action", id: "new", label: "بازی تازه", hint: `صفحهٔ فعلی پاک می‌شود${playCost ? ` و بازی تازه ${fa(playCost)} سکه هزینه دارد` : ""}؛ رکوردت می‌ماند.`, button: "شروع دوباره…", disabled: game.isCharging || game.needsStart, onClick: () => { setShowSettings(false); setConfirm("reset"); } },
@@ -268,6 +293,18 @@ function View() {
 				</section>
 				<div className="g48-layout">
 					<section className="g48-play">
+						{/* At the top (owner, 2026-11-28): undo, and «بازی مجدد» behind its own question (it clears
+						    the board and costs a new entry). Leaving is the header's arrow and Back. */}
+						<div className="g48-main-actions" {...inertIf(!!modal)}>
+							<button type="button" className="g48-primary" disabled={!game.canUndo || !playing} onClick={undo}>
+								<Icon name="undo-2" />
+								یک حرکت به عقب
+							</button>
+							<button type="button" className="g48-secondary" disabled={game.isCharging || game.needsStart} onClick={() => setConfirm("reset")}>
+								<Icon name="rotate-ccw" />
+								بازی مجدد
+							</button>
+						</div>
 						<div className="g48-scorebar">
 							<div>
 								<span>امتیاز بازی</span>
@@ -288,11 +325,6 @@ function View() {
 								className="g48-board"
 								aria-label={`صفحهٔ ۲۰۴۸، امتیاز ${fa(game.score)}، بزرگ‌ترین کاشی ${fa(maxTile)}؛ کلیدهای جهت‌نما برای حرکت.`}
 								disabled={!!modal}
-								onPointerDown={down}
-								onPointerUp={up}
-								onPointerCancel={() => {
-									press.current = null;
-								}}
 							>
 								<span className="g48-grid" aria-hidden="true">
 									{Array.from({ length: 16 }, (_, i) => (
@@ -346,22 +378,8 @@ function View() {
 								</div>
 							) : null}
 						</div>
-						<p className="g48-hint">برای حرکت، روی زمین بکش یا از کلیدهای جهت‌نما استفاده کن.</p>
+						<p className="g48-hint">برای حرکت، هر جای صفحهٔ بازی بکش یا از کلیدهای جهت‌نما استفاده کن.</p>
 					</section>
-					<aside className="g48-side" {...inertIf(!!modal)}>
-						{/* During a game: undo first, a labelled way out second; «بازی تازه» lives in the game's
-						    menu, behind its own question (it clears the board and costs a new entry). */}
-						<div className="g48-main-actions">
-							<button type="button" className="g48-primary" disabled={!game.canUndo || !playing} onClick={undo}>
-								<Icon name="undo-2" />
-								یک حرکت عقب
-							</button>
-							<button type="button" className="g48-secondary" disabled={game.isCharging} onClick={() => (playing ? askExit() : quit())}>
-								<Icon name="log-out" />
-								{playing ? "خروج (بازی ذخیره می‌شود)" : "خروج از بازی"}
-							</button>
-						</div>
-					</aside>
 				</div>
 				<footer className="g48-footer">
 					<span>
