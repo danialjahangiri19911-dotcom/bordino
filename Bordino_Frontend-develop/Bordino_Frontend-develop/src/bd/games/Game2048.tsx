@@ -30,6 +30,8 @@ const digits = (n: number) => n.toLocaleString("fa-IR", { useGrouping: false });
 const bestKey = () => `2048-best-score:${currentUserId()}`;
 
 type Confirm = "" | "reset";
+/** How long a merged / new tile keeps its effect class (the jelly is .12 s delay + .6 s). */
+const EFFECT_MS = 800;
 
 function View() {
 	const game = useContext(GameContext);
@@ -53,6 +55,7 @@ function View() {
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const lastScore = useRef(game.score);
 	const seen = useRef<Map<string, number>>(new Map());
+	const flags = useRef<{ board: unknown; pop: Map<number | string, number>; spawn: Map<number | string, number> }>({ board: null, pop: new Map(), spawn: new Map() });
 
 	const playCost = costData?.result?.play_cost;
 	const points = costData?.result?.current_amount;
@@ -116,9 +119,6 @@ function View() {
 			if (sound && !hidden) music.current?.effect();
 		}
 	}, [game.score, sound, hidden]);
-	useEffect(() => {
-		seen.current = new Map(Object.values(game.tiles).map((t) => [t.id, t.value]));
-	}, [game.tiles]);
 	useEffect(() => {
 		if (modal) dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
 		else boardRef.current?.focus({ preventScroll: true });
@@ -244,14 +244,25 @@ function View() {
 		};
 	}, []);
 
-	// Tiles keep their engine id, so the design's CSS slides them; a changed value pops, a new one spawns.
-	// (compared with the values of the last committed render, so a re-render does not drop the effect)
+	// Tiles keep their engine id, so the design's CSS slides them; a merged tile (changed value) does the
+	// jelly bounce, a new one spawns. Each change is TIMESTAMPED and its class kept for the effect's
+	// length: the re-renders right after a merge (the «+12», the engine clearing the two old tiles) used
+	// to recompute against the already-updated values and take the class off within a frame, so the
+	// effect was cut short (2026-11-28). The tile's inner <b> is keyed by value, so a repeat restarts it.
 	const tiles = game.tilesByIds.map((id) => game.tiles[id]).filter(Boolean);
-	const previous = seen.current;
-	const drawn = tiles.map((t) => {
-		const before = previous.get(t.id);
-		return { ...t, pop: before !== undefined && before !== t.value, spawn: before === undefined && previous.size > 0 };
-	});
+	const now = Date.now();
+	if (flags.current.board !== game.tiles) {
+		const previous = seen.current;
+		for (const t of tiles) {
+			const before = previous.get(t.id);
+			if (before !== undefined && before !== t.value) flags.current.pop.set(t.id, now);
+			if (before === undefined && previous.size > 0) flags.current.spawn.set(t.id, now);
+		}
+		flags.current.board = game.tiles;
+		seen.current = new Map(tiles.map((t) => [t.id, t.value]));
+	}
+	const fresh = (at: number | undefined) => at !== undefined && now - at < EFFECT_MS;
+	const drawn = tiles.map((t) => ({ ...t, pop: fresh(flags.current.pop.get(t.id)), spawn: fresh(flags.current.spawn.get(t.id)) }));
 	const maxTile = tiles.length ? Math.max(...tiles.map((t) => t.value)) : 0;
 
 	const dialog: Record<string, [string, string]> = {
@@ -351,7 +362,8 @@ function View() {
 											data-value={t.value}
 											style={{ "--x": t.position[0], "--y": t.position[1] } as CSSProperties}
 										>
-											<b>{digits(t.value)}</b>
+											{/* keyed by value: a tile that merges on two moves in a row wobbles both times */}
+											<b key={t.value}>{digits(t.value)}</b>
 										</span>
 									))}
 								</span>

@@ -34,3 +34,17 @@
 
 /* While a 2048 round takes swipes the whole screen does (touch-action is intersected down the tree). */
 html.g48-swiping, html.g48-swiping body{touch-action:none;overscroll-behavior:none}
+
+/* Merge = jelly bounce (owner, 2026-11-28): once the tiles have slid together (160 ms), the new tile
+   squashes and stretches a few times and settles. Reduced motion: none (the rule above). */
+.g48-pop{z-index:3}
+.g48 .g48-pop b{animation:g48-jelly .6s cubic-bezier(.25,.8,.35,1) .12s both;transform-origin:50% 50%}
+@keyframes g48-jelly{
+	0%{transform:scale(1,1)}
+	22%{transform:scale(1.24,.78)}
+	38%{transform:scale(.8,1.2)}
+	52%{transform:scale(1.12,.9)}
+	66%{transform:scale(.95,1.05)}
+	80%{transform:scale(1.03,.98)}
+	100%{transform:scale(1,1)}
+}
