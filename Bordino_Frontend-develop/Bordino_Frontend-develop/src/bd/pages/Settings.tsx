@@ -303,6 +303,12 @@ const STYLES: [BdStyle, string, string][] = [
 	["brutal", "ماجراجویانه", "پوستر قرمز؛ خط‌های پررنگ"],
 	["neon", "نئونی", "نبض بنفش و فیروزه‌ای؛ روشن یا تیره"],
 ];
+/** Each style's description while «سفارشی» is chosen (its custom palette, bd/palettes.ts CUSTOM). */
+const CUSTOM_NOTE: Record<BdStyle, string> = {
+	neu: "نئومورفیسم؛ خاکستری‌آبی و دکمهٔ آبی",
+	brutal: "بروتالیسم؛ سیاه و سفید، لیمویی و بنفش",
+	neon: "شیشهٔ مایع؛ آبی تیره و بنفش",
+};
 
 /** A style's look in the scheme on screen now, drawn from the same palette as the app (bd/palettes.ts). */
 function StylePreview({ style, scheme, custom }: { style: BdStyle; scheme: "light" | "dark"; custom: boolean }) {
@@ -342,14 +348,14 @@ export function AppearancePage() {
 								<Icon name={style === value ? "circle-check" : "circle"} className="rt-style-mark" />
 								<b>{label}</b>
 							</span>
-							<small>{note}</small>
+							<small>{mode === "custom" ? CUSTOM_NOTE[value] : note}</small>
 						</button>
 					))}
 				</div>
 				<small className="bd-muted">طرح همهٔ صفحه‌ها و بازی‌ها عوض می‌شود؛ سکه و حسابت همان می‌ماند.</small>
 			</Panel>
-			<Panel title="روشن یا تیره">
-				<div className="rt-theme-options" role="radiogroup" aria-label="روشن یا تیره">
+			<Panel title="حالت رنگ">
+				<div className="rt-theme-options" role="radiogroup" aria-label="حالت رنگ">
 					{THEMES.map(([value, label, swatch]) => (
 						<button
 							key={value}
