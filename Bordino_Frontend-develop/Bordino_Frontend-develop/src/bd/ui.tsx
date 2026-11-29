@@ -1,5 +1,6 @@
 "use client";
 
+import BrandLoader from "./BrandLoader";
 import { type ReactNode, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -598,12 +599,8 @@ export function LoadState({
 	}
 	if (loading) {
 		return (
-			<div aria-busy="true">
-				<div className="rt-skeleton">
-					<span />
-					<span />
-					<span />
-				</div>
+			<div aria-busy="true" className="bd-loading-state">
+				<BrandLoader size={40} label="در حال دریافت اطلاعات" />
 				<small className="bd-muted">در حال دریافت اطلاعات…</small>
 			</div>
 		);

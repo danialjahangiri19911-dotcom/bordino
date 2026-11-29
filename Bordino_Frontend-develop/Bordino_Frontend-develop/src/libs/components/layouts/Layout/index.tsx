@@ -1,5 +1,6 @@
 "use client";
 
+import BrandLoader from "@/bd/BrandLoader";
 import type { ReactNode } from "react";
 import React, { memo, useCallback, useEffect } from "react";
 import { ToastContainer } from "react-toastify";
@@ -53,10 +54,8 @@ function Layout({ children }: Readonly<Props>) {
 					{hydrated ? (
 						children
 					) : (
-						<div className="bd-boot" role="status" aria-label="در حال بارگذاری">
-							<span className="bd-logomark" aria-hidden="true">
-								ب
-							</span>
+						<div className="bd-boot">
+							<BrandLoader size={64} />
 						</div>
 					)}
 					{hydrated && isPwa ? <InstallPrompt /> : null}
