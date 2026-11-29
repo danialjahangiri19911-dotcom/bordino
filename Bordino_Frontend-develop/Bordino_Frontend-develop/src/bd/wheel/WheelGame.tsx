@@ -1,5 +1,6 @@
 "use client";
 
+import { stretchPill } from "../stepperFx";
 import { CASH_WALLET_VISIBLE } from "../features";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -493,7 +494,7 @@ export default function WheelGame() {
 											type="button"
 											aria-label="کم کردن شرط"
 											disabled={spinning || !betOk || bet <= minBet}
-											onClick={() => setBet(Math.max(minBet, (Math.ceil(bet / step) - 1) * step))}
+											onClick={(e) => { setBet(Math.max(minBet, (Math.ceil(bet / step) - 1) * step)); stretchPill(e); }}
 										>
 											<Icon name="minus" />
 										</button>
@@ -511,7 +512,7 @@ export default function WheelGame() {
 											type="button"
 											aria-label="زیاد کردن شرط"
 											disabled={spinning || (betOk && bet >= maxBet)}
-											onClick={() => setBet(betOk ? Math.min(maxBet, (Math.floor(bet / step) + 1) * step) : minBet)}
+											onClick={(e) => { setBet(betOk ? Math.min(maxBet, (Math.floor(bet / step) + 1) * step) : minBet); stretchPill(e); }}
 										>
 											<Icon name="plus" />
 										</button>
