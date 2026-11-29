@@ -974,27 +974,27 @@ body { margin: 0; }
 #bordino-directions .rt-otp-input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; color: transparent; caret-color: transparent; background: transparent; cursor: text; -webkit-user-select: text; user-select: text; }
 #bordino-directions .rt-otp-input[readonly] { cursor: default; }
 #bordino-directions .rt-otp-orbit { position: absolute; inset: 0; }
-#bordino-directions .rt-otp-tile { position: absolute; left: 50%; top: 50%; width: var(--tw); height: var(--th); margin: calc(var(--th) / -2) 0 0 calc(var(--tw) / -2); box-sizing: border-box; border-radius: var(--tr); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; line-height: 1; color: var(--bd-fg); background: var(--bd-surface); border: 1.5px solid var(--bd-border); transform: translate(calc(var(--col) * var(--step)), 0); transition: transform .55s cubic-bezier(.2,.85,.25,1.12) calc(var(--i) * 45ms), opacity .35s ease, border-color .25s, box-shadow .25s, color .25s; }
-#bordino-directions .rt-otp-tile[data-filled] { border-color: color-mix(in srgb, var(--a) 60%, transparent); }
-#bordino-directions .rt-otp-tile[data-active] { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 20%, transparent), 0 0 18px color-mix(in srgb, var(--a) 45%, transparent); }
+#bordino-directions .rt-otp-tile { position: absolute; left: 50%; top: 50%; width: var(--tw); height: var(--th); margin: calc(var(--th) / -2) 0 0 calc(var(--tw) / -2); box-sizing: border-box; border-radius: var(--tr); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; line-height: 1; color: var(--bd-fg); background: var(--bd-surface); border: 1.5px solid var(--bd-border); transform: translate(calc(var(--col) * var(--step)), 0); transition: transform .95s cubic-bezier(.2,.85,.25,1.12) calc(var(--i) * 80ms), opacity .6s ease, border-color .3s, box-shadow .3s, color .3s; isolation: isolate; overflow: hidden; }
+#bordino-directions .rt-otp-tile[data-filled] { border-color: var(--a); border-color: color-mix(in srgb, var(--a) 60%, transparent); }
+#bordino-directions .rt-otp-tile[data-active] { border-color: var(--a); box-shadow: 0 0 0 3px var(--bd-tint, transparent), 0 0 14px var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 20%, transparent), 0 0 18px color-mix(in srgb, var(--a) 45%, transparent); }
 #bordino-directions .rt-otp-caret { width: 2px; height: 24px; border-radius: 1px; background: var(--a); animation: rt-otp-blink 1s steps(1, end) infinite; }
 #bordino-directions .rt-otp-digit { display: inline-block; animation: rt-otp-pop .22s cubic-bezier(.2,.9,.3,1.4); }
-#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(var(--ox), var(--oy)) rotate(var(--rot)) scale(.8); border-color: var(--a); box-shadow: 0 0 16px color-mix(in srgb, var(--a) 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--a) 20%, transparent); }
-#bordino-directions .rt-otp-stage:is([data-phase=verifying], [data-phase=success]) .rt-otp-orbit { animation: rt-otp-spin 1.1s cubic-bezier(.45,.05,.55,.95) .45s infinite; }
-#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-tile { transform: rotate(var(--rot)) scale(.4); opacity: 0; transition-delay: 0s; }
-#bordino-directions .rt-otp-stage[data-phase=error] .rt-otp-tile { transition: none; color: var(--bad); border-color: var(--bad); box-shadow: 0 0 14px color-mix(in srgb, var(--bad) 40%, transparent); }
-#bordino-directions .rt-otp-stage[data-phase=error] .rt-otp-orbit { animation: rt-otp-shake .45s cubic-bezier(.36,.07,.19,.97); }
+#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(var(--ox), var(--oy)) rotate(var(--rot)) scale(.8); border-color: transparent; background: transparent; box-shadow: 0 0 16px var(--a); box-shadow: 0 0 16px color-mix(in srgb, var(--a) 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--a) 20%, transparent); }
+#bordino-directions .rt-otp-stage:is([data-phase=verifying], [data-phase=success]) .rt-otp-orbit { animation: rt-otp-spin 2.4s cubic-bezier(.45,.05,.55,.95) .8s infinite; }
+#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-tile { transform: rotate(var(--rot)) scale(.4); opacity: 0; transition-delay: 0s; transition-duration: .7s; }
+#bordino-directions .rt-otp-stage[data-phase=error] .rt-otp-tile { transition: none; color: var(--bad); border-color: var(--bad); box-shadow: 0 0 14px var(--bad); box-shadow: 0 0 14px color-mix(in srgb, var(--bad) 40%, transparent); }
+#bordino-directions .rt-otp-stage[data-phase=error] .rt-otp-orbit { animation: rt-otp-shake .8s cubic-bezier(.36,.07,.19,.97); }
 #bordino-directions .rt-otp-core { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
 #bordino-directions .rt-otp-core > span { position: absolute; left: 0; top: 0; opacity: 0; transform: translate(-50%, -50%); }
-#bordino-directions .rt-otp-ring { width: 120px; height: 120px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ok); box-shadow: 0 0 26px color-mix(in srgb, var(--ok) 45%, transparent), inset 0 0 18px color-mix(in srgb, var(--ok) 20%, transparent); }
+#bordino-directions .rt-otp-ring { width: 120px; height: 120px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ok); box-shadow: 0 0 26px var(--ok); box-shadow: 0 0 26px color-mix(in srgb, var(--ok) 45%, transparent), inset 0 0 18px color-mix(in srgb, var(--ok) 20%, transparent); }
 #bordino-directions .rt-otp-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 #bordino-directions .rt-otp-core > .rt-otp-dot { transform: translate(-50%, -50%) rotate(calc(var(--k) * 45deg)) translateY(-47px); }
-#bordino-directions .rt-otp-core-tile { width: 56px; height: 56px; box-sizing: border-box; border-radius: calc(var(--tr) + 1px); display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--bd-surface)); box-shadow: 0 0 24px color-mix(in srgb, var(--ok) 45%, transparent); }
+#bordino-directions .rt-otp-core-tile { width: 56px; height: 56px; box-sizing: border-box; border-radius: calc(var(--tr) + 1px); display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ok); background: var(--bd-surface); background: color-mix(in srgb, var(--ok) 12%, var(--bd-surface)); box-shadow: 0 0 24px var(--ok); box-shadow: 0 0 24px color-mix(in srgb, var(--ok) 45%, transparent); }
 #bordino-directions .rt-otp-check { width: 28px; height: 28px; fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
-#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-core-tile { animation: rt-otp-core-in .38s cubic-bezier(.2,.9,.3,1.3) .18s both; }
-#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-ring { animation: rt-otp-ring .95s ease-out .12s both; }
-#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-dot { animation: rt-otp-dot .8s ease-out calc(.2s + var(--k) * 25ms) both; }
-#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-check { animation: rt-otp-draw .34s ease-out .42s forwards; }
+#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-core-tile { animation: rt-otp-core-in .6s cubic-bezier(.2,.9,.3,1.3) .35s both; }
+#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-ring { animation: rt-otp-ring 1.6s ease-out .25s both; }
+#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-dot { animation: rt-otp-dot 1.3s ease-out calc(.4s + var(--k) * 45ms) both; }
+#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-check { animation: rt-otp-draw .6s ease-out .8s forwards; }
 /* Style shapes: Soft = pressed-in wells; Brutalism = hard black edge and offset shadow; Glass = frosted. */
 #bordino-directions .st-neu .rt-otp-tile { border-color: transparent; box-shadow: inset 3px 3px 7px var(--bd-lo), inset -3px -3px 7px var(--bd-hi); }
 #bordino-directions .st-neu .rt-otp-tile[data-active] { border-color: var(--a); }
@@ -1027,6 +1027,8 @@ body { margin: 0; }
 	#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(calc(var(--col) * var(--step)), 0); }
 	#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-core-tile { opacity: 1; }
 	#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-check { stroke-dashoffset: 0; }
+	#bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-tile { opacity: 0; }
+	#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile::before { animation: none !important; background: conic-gradient(var(--a), #ff4f8b, #ffb13b, var(--a)); }
 }
 
 /* 6-digit codes («بردینو ادمین»): smaller tiles, a wider orbit (CodeTiles sets the orbit radius). */
@@ -1036,3 +1038,13 @@ body { margin: 0; }
 #bordino-directions .ops-code-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--bd-fg); }
 #bordino-directions .ops-login-done { margin: 0; color: var(--bd-fg); }
 #bordino-directions .ops-login-done em { font-style: normal; font-weight: 800; color: var(--bd-positive, #1e7334); }
+
+/* While the code is checked, a colourful bar runs round each tile's edge (the owner, 2026-11-29: «like an
+   Instagram video»): a spinning conic gradient behind an inner fill, clipped to the tile. The bar's
+   colours: the palette's accent, then pink and amber. */
+#bordino-directions .rt-otp-tile::before { content: ""; position: absolute; z-index: -2; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; margin: -80% 0 0 -80%; background: conic-gradient(from 0deg, transparent 0 30%, var(--a) 50%, #ff4f8b 72%, #ffb13b 90%, transparent 100%); opacity: 0; transition: opacity .35s ease; animation: rt-otp-spin 1.15s linear infinite; animation-play-state: paused; }
+#bordino-directions .rt-otp-tile::after { content: ""; position: absolute; z-index: -1; inset: 3.5px; border-radius: max(0px, calc(var(--tr) - 4px)); background: var(--bd-surface); opacity: 0; transition: opacity .35s ease; }
+#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile::before { opacity: 1; animation-play-state: running; }
+#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile::after { opacity: 1; }
+#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile:nth-child(2n)::before { animation-direction: reverse; }
+#bordino-directions .st-brutal .rt-otp-stage[data-phase=verifying] .rt-otp-tile { box-shadow: 3px 3px 0 var(--bd-fg); }

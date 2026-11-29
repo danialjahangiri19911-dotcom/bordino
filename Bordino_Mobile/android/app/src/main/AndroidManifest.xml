@@ -49,6 +49,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sign-in code: a short vibration for a right / wrong code (navigator.vibrate in the WebView). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Android 13+: asked from «مدیریت اعلان‌ها» when the player turns notifications on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- «معمای شهری»: «من اینجام» reads the phone's location, and «اسکن QR محل» the camera (each

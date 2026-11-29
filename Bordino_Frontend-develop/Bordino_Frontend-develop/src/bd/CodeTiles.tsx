@@ -5,21 +5,26 @@
  * this app's colours and shapes (app.css «rt-otp-*»). Used by the player sign-in (/pwa/otp, 4 digits)
  * and «بردینو ادمین» (/ops/login, 6 digits).
  *   typing     the tiles; the next empty one glows (accent) and blinks a caret
- *   verifying  the tiles leave the row and orbit the centre while the server checks
+ *   verifying  the tiles leave the row and orbit the centre while the server checks, a colourful bar
+ *              running round each tile's edge (reduced motion: no orbit, a still colourful ring)
  *   success    they collapse into one tile, a green ring pulses out, a check is drawn
  *   error      the row snaps back and shakes red, then clears for another try
+ * Right and wrong also vibrate where the phone can (bd/haptics.ts).
  * Nothing here talks to the server: a page drives the phase with useCodePhase(), which holds each
  * state long enough to be seen (a 60 ms answer would otherwise flash past as a glitch).
  */
 import { type CSSProperties, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
 import { fa } from "./format";
+import { haptic } from "./haptics";
 
 export type CodePhase = "idle" | "verifying" | "success" | "error";
 
-const MIN_VERIFY_MS = 900; // one orbit
-const SUCCESS_MS = 1150; // collapse + ring + check, before the page moves on
-const ERROR_MS = 650; // the shake, then back to typing
+// Slowed down 2026-11-29 (the owner: too fast; on an iPhone it went unnoticed).
+const MIN_VERIFY_MS = 2200; // into the circle, then about one slow turn with the colour bars running
+const SUCCESS_MS = 2000; // collapse + ring + check, before the page moves on
+const ERROR_MIN_MS = 1100; // a wrong answer still shows the checking first
+const ERROR_MS = 1100; // the shake, then back to typing
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Persian (۰–۹) and Arabic-Indic (٠–٩) digits → ASCII; everything else is dropped. */
@@ -52,10 +57,12 @@ export function useCodePhase() {
 	const succeed = useCallback(
 		(then?: () => void) => {
 			const reduced = reducedMotion();
-			later((reduced ? 0 : MIN_VERIFY_MS) - (Date.now() - startedAt.current), () => {
+			// Reduced motion still holds «checking» (the still colour ring) long enough to be seen.
+			later((reduced ? 1200 : MIN_VERIFY_MS) - (Date.now() - startedAt.current), () => {
 				successAt.current = Date.now();
 				setPhase("success");
-				if (then) later(reduced ? 300 : SUCCESS_MS, then);
+				haptic("success");
+				if (then) later(reduced ? 900 : SUCCESS_MS, then);
 			});
 		},
 		[later],
@@ -63,12 +70,13 @@ export function useCodePhase() {
 	const fail = useCallback(
 		(show: () => void, cleared?: () => void) => {
 			const reduced = reducedMotion();
-			later((reduced ? 0 : 450) - (Date.now() - startedAt.current), () => {
+			later((reduced ? 700 : ERROR_MIN_MS) - (Date.now() - startedAt.current), () => {
 				show();
 				setPhase("error");
+				haptic("error");
 				// The shake plays with the digits still shown; then they clear. Never 0 ms: React would
 				// fold error → idle into one render and the tiles would never clear.
-				later(reduced ? 400 : ERROR_MS, () => {
+				later(reduced ? 600 : ERROR_MS, () => {
 					setPhase("idle");
 					cleared?.();
 				});
@@ -76,7 +84,7 @@ export function useCodePhase() {
 		},
 		[later],
 	);
-	const holdLeft = useCallback(() => (phase === "success" ? (reducedMotion() ? 300 : SUCCESS_MS) - (Date.now() - successAt.current) : 0), [phase]);
+	const holdLeft = useCallback(() => (phase === "success" ? (reducedMotion() ? 900 : SUCCESS_MS) - (Date.now() - successAt.current) : 0), [phase]);
 	return { phase, begin, succeed, fail, holdLeft };
 }
 
