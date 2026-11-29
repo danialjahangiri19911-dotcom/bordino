@@ -441,15 +441,17 @@ export default function SudokuGame() {
 				</section>
 				<main className="sd-main">
 					<div className="sd-meta" {...inertIf(!!modal)}>
+						{/* Only the countdown and the hearts are shown (the owner, 2026-11-29: a page without scrolling);
+						    their names stay for screen readers. */}
 						<div className="sd-time-box">
-							<span>زمان باقی‌مانده</span>
+							<span className="sd-sr">زمان باقی‌مانده</span>
+							<Icon name="timer" className="sd-meta-icon" />
 							<strong>{game.maxTime > 0 ? clock(Math.max(0, game.timeRemaining)) : "—"}</strong>
 							<button type="button" className="sd-icon" aria-label="مکث بازی" disabled={!playing || game.paused} onClick={() => game.pause()}>
 								<Icon name="pause" />
 							</button>
 						</div>
 						<div>
-							<span>فرصت باقی‌مانده</span>
 							<strong className="sd-lives" aria-label={`${fa(lives)} فرصت باقی‌مانده`}>
 								{Array.from({ length: game.maxMistakes || 3 }, (_, i) => (i < lives ? "♥" : "♡")).join(" ")}
 							</strong>
@@ -603,9 +605,8 @@ export default function SudokuGame() {
 							const n = (i + 1) as CellValue;
 							const left = Math.max(0, 9 - (numberProgress[n] ?? 0));
 							return (
-								<button key={n} type="button" aria-label={`عدد ${fa(n)}`} disabled={!playing || fixed} className={left === 0 ? "sd-digit-complete" : ""} onClick={() => enter(n)}>
+								<button key={n} type="button" aria-label={`عدد ${fa(n)}، ${fa(left)} مانده`} disabled={!playing || fixed} className={left === 0 ? "sd-digit-complete" : ""} onClick={() => enter(n)}>
 									<b>{fa(n)}</b>
-									<small>{fa(left)} مانده</small>
 								</button>
 							);
 						})}

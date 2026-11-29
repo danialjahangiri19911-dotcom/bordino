@@ -17,3 +17,26 @@
 .sd .sd-cell>span.sd-fx-wrong{display:inline-block;animation:sd-wrong-shake .55s cubic-bezier(.36,.07,.19,.97) both}
 @keyframes sd-jelly{0%{transform:scale(1,1)}22%{transform:scale(1.35,.72)}38%{transform:scale(.78,1.28)}52%{transform:scale(1.15,.88)}66%{transform:scale(.94,1.06)}80%{transform:scale(1.03,.98)}100%{transform:scale(1,1)}}
 @keyframes sd-wrong-shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+/* A page without scrolling (the owner, 2026-11-29): the time and the hearts in one short row with no
+   captions (a timer icon instead; the names stay for screen readers), and all nine number keys in one
+   line without «… مانده» (it is in each key's name). */
+.sd .sd-meta{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sd .sd-meta>div{min-height:0;padding:8px 14px;flex-direction:row;align-items:center;justify-content:center;gap:8px}
+.sd .sd-meta strong{font-size:22px;line-height:1.25}
+.sd .sd-meta-icon{width:18px;height:18px;flex:none;color:var(--s-muted)}
+.sd-brutal .sd-meta>div:first-child .sd-meta-icon{color:inherit}
+.sd .sd-keypad,.sd-brutal .sd-keypad{flex-wrap:nowrap;gap:5px}
+.sd .sd-keypad button,.sd-brutal .sd-keypad button{flex:1 1 0;min-width:0;min-height:46px;padding:0}
+.sd .sd-keypad b{font-size:21px}
+.sd .sd-meta>.sd-time-box{padding-left:58px;min-height:52px}
+.sd .sd-time-box strong{align-self:center}
+.sd .sd-time-box .sd-icon{width:36px;min-width:36px;height:36px}
+/* (same pass) Tighter spacing everywhere, and on short screens the two information lines that the
+   start dialog already gives (the unlock note, the level/price footer) step aside. */
+.sd .sd-toolbox,.sd-brutal .sd-toolbox{margin:6px 0 10px}
+.sd .sd-toolbox button{min-height:46px;gap:3px}
+.sd .sd-actions{margin-top:12px}
+.sd .sd-actions :is(.sd-primary,.sd-level){min-height:44px}
+.sd .sd-unlock{padding-top:8px}
+@media (max-height:760px){.sd .sd-unlock,.sd .sd-footer{display:none}}
+.sd .sd-selection{min-height:24px;padding:6px 0 2px}
