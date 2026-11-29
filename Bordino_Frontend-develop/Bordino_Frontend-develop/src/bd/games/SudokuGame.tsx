@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -16,6 +16,7 @@ import { useDismissOutside } from "../dismiss";
 import { R, useRequireLogin } from "../ui";
 import { type Soundtrack, createSoundtrack } from "./soundtrack";
 import "./sudoku.css";
+import { haptic } from "../haptics";
 
 import { gameErrorMessage } from "@/api/games/request";
 import { sudokuApi } from "@/api/games/sudoku/api";
@@ -85,6 +86,61 @@ export default function SudokuGame() {
 	const unlockedLevel = (d: Difficulty) => d === "easy" || (d === "medium" && isMediumUnlocked()) || (d === "hard" && isHardUnlocked());
 	const completions = getCompletionCounts();
 	const { board, status, selectedCell, conflicts, numberProgress } = game;
+	// Cell effects (the owner, 2026-11-29: «jelly bounce like 2048»), worked out once per board change and
+	// TIMESTAMPED (a re-render must not cut them short, as it did in 2048): the number just placed does
+	// the jelly bounce, or shakes red with a buzz when it repeats in its row/column/box; a row, column or
+	// 3×3 box it completes bounces as a wave, outward from it. Prefilled numbers and a loaded or new
+	// board never animate.
+	const seenValues = useRef<Map<string, number | null>>(new Map());
+	const fxBoard = useRef<unknown>(null);
+	const cellFx = useRef<Map<string, { kind: "pop" | "wrong" | "wave"; at: number; delay: number }>>(new Map());
+	if (fxBoard.current !== board) {
+		const before = seenValues.current;
+		const now = Date.now();
+		const placed: [number, number][] = [];
+		if (before.size && board.length) {
+			board.forEach((row, x) =>
+				row.forEach((cell, y) => {
+					const v = cell?.value ?? null;
+					if (v !== null && !cell?.prefilled && before.get(`${x}-${y}`) !== v) placed.push([x, y]);
+				}),
+			);
+		}
+		// (one number at a time: more changes at once is a new or loaded board, not a move)
+		if (placed.length === 1) {
+			const [px, py] = placed[0];
+			const wrong = !!conflicts[px]?.[py];
+			cellFx.current.set(`${px}-${py}`, { kind: wrong ? "wrong" : "pop", at: now, delay: 0 });
+			if (wrong) haptic("error");
+			else {
+				const filled = (cells: [number, number][]) => cells.every(([x, y]) => board[x]?.[y]?.value && !conflicts[x]?.[y]);
+				const was = (cells: [number, number][]) => cells.every(([x, y]) => (x === px && y === py ? false : !!before.get(`${x}-${y}`)));
+				const bx = Math.floor(px / 3) * 3;
+				const by = Math.floor(py / 3) * 3;
+				const units: [number, number][][] = [
+					Array.from({ length: 9 }, (_, i) => [px, i] as [number, number]),
+					Array.from({ length: 9 }, (_, i) => [i, py] as [number, number]),
+					Array.from({ length: 9 }, (_, i) => [bx + Math.floor(i / 3), by + (i % 3)] as [number, number]),
+				];
+				for (const unit of units) {
+					if (!filled(unit) || was(unit)) continue;
+					for (const [x, y] of unit) {
+						if (x === px && y === py) continue;
+						const step = Math.max(Math.abs(x - px), Math.abs(y - py));
+						const prev = cellFx.current.get(`${x}-${y}`);
+						const delay = 120 + step * 45;
+						if (!prev || prev.at !== now || prev.delay > delay) cellFx.current.set(`${x}-${y}`, { kind: "wave", at: now, delay });
+					}
+				}
+			}
+		}
+		fxBoard.current = board;
+		seenValues.current = new Map(board.flatMap((row, x) => row.map((cell, y) => [`${x}-${y}`, cell?.value ?? null] as [string, number | null])));
+	}
+	const fxOf = (x: number, y: number) => {
+		const f = cellFx.current.get(`${x}-${y}`);
+		return f && Date.now() - f.at < 1400 + f.delay ? f : null;
+	};
 	const playing = status === "playing" && board.length > 0;
 	const modal: Modal = confirm || (status === "menu" || !board.length ? "ready" : status === "won" ? "won" : status === "lost" ? "lost" : game.paused && !asking ? "pause" : "");
 	// Android Back: closes the open question, asks «از بازی خارج شوی؟» mid-game, else leaves (as the
@@ -408,6 +464,7 @@ export default function SudokuGame() {
 									const wrong = !!value && !given && !!conflicts[x]?.[y];
 									const selected = sel?.x === x && sel?.y === y;
 									const notes = cell?.notes ? [...cell.notes] : [];
+									const fx = value ? fxOf(x, y) : null;
 									const cls = [
 										"sd-cell",
 										given ? "sd-given" : "sd-entry",
@@ -432,7 +489,13 @@ export default function SudokuGame() {
 											}}
 										>
 											{value ? (
-												<span>{fa(value)}</span>
+												<span
+													key={fx ? `${value}-${fx.kind}-${fx.at}` : value}
+													className={fx ? `sd-fx-${fx.kind}` : undefined}
+													style={fx?.delay ? ({ animationDelay: `${fx.delay}ms` } as CSSProperties) : undefined}
+												>
+													{fa(value)}
+												</span>
 											) : notes.length ? (
 												<span className="sd-notes" aria-hidden="true">
 													{Array.from({ length: 9 }, (_, n) => (

@@ -8,3 +8,12 @@
 @media(max-width:600px){.sd{padding:18px 13px;border-radius:20px}.sd-brutal{border-radius:4px}.sd-header{margin-bottom:19px}}@media(prefers-reduced-motion:reduce){.sd *{animation:none!important;transition:none!important}}
 
 .sd .sd-lives{color:var(--s-error);white-space:nowrap;font-size:23px;letter-spacing:2px}.sd-unlock{font-size:11px;color:var(--s-muted);text-align:center;padding-top:12px}.sd-footer{margin-top:14px}.sd-neon .sd-main{max-width:480px}.sd-brutal .sd-toolbox{margin-top:12px}.sd-brutal .sd-actions{grid-template-columns:1.1fr 1fr}
+/* Cell effects (2026-11-29, as 2048's merge): the number placed does a jelly bounce; a wrong one shakes
+   (red already, .sd-wrong) with a buzz; a completed row/column/box bounces as a wave from the new number
+   (each cell's delay is set inline). Only the digit moves, so the grid lines stay still. Reduced motion:
+   none (the rule above). */
+.sd .sd-cell>span:is(.sd-fx-pop,.sd-fx-wave){display:inline-block;transform-origin:50% 60%;animation:sd-jelly .6s cubic-bezier(.25,.8,.35,1) both}
+.sd .sd-cell>span.sd-fx-wave{animation-duration:.55s}
+.sd .sd-cell>span.sd-fx-wrong{display:inline-block;animation:sd-wrong-shake .55s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes sd-jelly{0%{transform:scale(1,1)}22%{transform:scale(1.35,.72)}38%{transform:scale(.78,1.28)}52%{transform:scale(1.15,.88)}66%{transform:scale(.94,1.06)}80%{transform:scale(1.03,.98)}100%{transform:scale(1,1)}}
+@keyframes sd-wrong-shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
