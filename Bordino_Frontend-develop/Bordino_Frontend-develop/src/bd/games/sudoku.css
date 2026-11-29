@@ -46,3 +46,10 @@
 .sd .sd-keypad small{display:block;font-size:10px;line-height:1;color:var(--s-muted)}
 .sd .sd-toolbox button{min-height:42px}
 .sd .sd-toolbox,.sd-brutal .sd-toolbox{margin:4px 0 8px}
+/* The number key used: a jelly bounce when right, a red shake when wrong; nothing is kept afterwards
+   (no fill-mode), so the key is back to its normal look when the effect ends. Reduced motion: none. */
+.sd .sd-keypad button.sd-key-pop b{display:inline-block;transform-origin:50% 60%;animation:sd-jelly .6s cubic-bezier(.25,.8,.35,1)}
+.sd .sd-keypad button.sd-key-wrong{animation:sd-key-wrong-bg .7s ease-out}
+.sd .sd-keypad button.sd-key-wrong b{display:inline-block;animation:sd-wrong-shake .55s cubic-bezier(.36,.07,.19,.97),sd-key-wrong-ink .7s ease-out}
+@keyframes sd-key-wrong-bg{0%,70%{background:var(--s-error-bg);box-shadow:inset 0 0 0 2px var(--s-error)}}
+@keyframes sd-key-wrong-ink{0%,70%{color:var(--s-error)}}

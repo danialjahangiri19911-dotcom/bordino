@@ -94,6 +94,9 @@ export default function SudokuGame() {
 	const seenValues = useRef<Map<string, number | null>>(new Map());
 	const fxBoard = useRef<unknown>(null);
 	const cellFx = useRef<Map<string, { kind: "pop" | "wrong" | "wave"; at: number; delay: number }>>(new Map());
+	// The number key used reacts as its cell does (the owner, 2026-11-29): a bounce when right, a red
+	// shake when wrong, back to its normal look when the effect ends.
+	const keyFx = useRef<{ n: number; kind: "pop" | "wrong"; at: number } | null>(null);
 	if (fxBoard.current !== board) {
 		const before = seenValues.current;
 		const now = Date.now();
@@ -111,6 +114,8 @@ export default function SudokuGame() {
 			const [px, py] = placed[0];
 			const wrong = !!conflicts[px]?.[py];
 			cellFx.current.set(`${px}-${py}`, { kind: wrong ? "wrong" : "pop", at: now, delay: 0 });
+			const placedValue = board[px]?.[py]?.value;
+			if (placedValue) keyFx.current = { n: placedValue, kind: wrong ? "wrong" : "pop", at: now };
 			if (wrong) haptic("error");
 			else {
 				const filled = (cells: [number, number][]) => cells.every(([x, y]) => board[x]?.[y]?.value && !conflicts[x]?.[y]);
@@ -604,8 +609,16 @@ export default function SudokuGame() {
 						{Array.from({ length: 9 }, (_, i) => {
 							const n = (i + 1) as CellValue;
 							const left = Math.max(0, 9 - (numberProgress[n] ?? 0));
+							const kf = keyFx.current && keyFx.current.n === n && Date.now() - keyFx.current.at < 1000 ? keyFx.current : null;
 							return (
-								<button key={n} type="button" aria-label={`عدد ${fa(n)}، ${fa(left)} مانده`} disabled={!playing || fixed} className={left === 0 ? "sd-digit-complete" : ""} onClick={() => enter(n)}>
+								<button
+									key={kf ? `${n}-${kf.at}` : n}
+									type="button"
+									aria-label={`عدد ${fa(n)}، ${fa(left)} مانده`}
+									disabled={!playing || fixed}
+									className={[left === 0 ? "sd-digit-complete" : "", kf ? `sd-key-${kf.kind}` : ""].join(" ").trim() || undefined}
+									onClick={() => enter(n)}
+								>
 									<b>{fa(n)}</b>
 									{/* how many of this number are left (the count only, no «مانده»: the owner, 2026-11-29) */}
 									<small aria-hidden="true">{fa(left)}</small>
