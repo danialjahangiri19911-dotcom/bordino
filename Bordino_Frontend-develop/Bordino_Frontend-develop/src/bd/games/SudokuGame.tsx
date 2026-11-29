@@ -607,6 +607,8 @@ export default function SudokuGame() {
 							return (
 								<button key={n} type="button" aria-label={`عدد ${fa(n)}، ${fa(left)} مانده`} disabled={!playing || fixed} className={left === 0 ? "sd-digit-complete" : ""} onClick={() => enter(n)}>
 									<b>{fa(n)}</b>
+									{/* how many of this number are left (the count only, no «مانده»: the owner, 2026-11-29) */}
+									<small aria-hidden="true">{fa(left)}</small>
 								</button>
 							);
 						})}

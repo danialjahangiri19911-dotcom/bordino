@@ -40,3 +40,9 @@
 .sd .sd-unlock{padding-top:8px}
 @media (max-height:760px){.sd .sd-unlock,.sd .sd-footer{display:none}}
 .sd .sd-selection{min-height:24px;padding:6px 0 2px}
+/* The count of each number left, back under it (without the word): keys 54 px; the tool row a touch lower to keep one screen. */
+.sd .sd-keypad button,.sd-brutal .sd-keypad button{min-height:54px;gap:2px}
+.sd .sd-keypad b{font-size:20px}
+.sd .sd-keypad small{display:block;font-size:10px;line-height:1;color:var(--s-muted)}
+.sd .sd-toolbox button{min-height:42px}
+.sd .sd-toolbox,.sd-brutal .sd-toolbox{margin:4px 0 8px}
