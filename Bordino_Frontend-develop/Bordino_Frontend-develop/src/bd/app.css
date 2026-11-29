@@ -1127,3 +1127,14 @@ body { margin: 0; }
 #bordino-directions .bd-boot .bd-flip { --tile: #d64142; --ink: #fff; }
 /* A page's own loading state: the flipping tile above its line. */
 #bordino-directions .bd-loading-state { display: grid; justify-items: center; gap: 6px; padding: 18px 0; }
+/* Sheet answers keep one look (the owner, 2026-11-29: «ادامهٔ بازی» was sometimes dark, sometimes light).
+   The safe answer takes the focus when a question opens; after the phone's Back key the browser shows
+   that focus (:focus-visible), after a tap it does not — and the focus style was a «selected» fill,
+   dark in some looks and with body text on it. Now: the same background always, focus as a ring, and
+   the hover fill (with its own text colour) only where there is a mouse. */
+#bordino-directions .bd-sheet .bd-sheet-item:hover, #bordino-directions .bd-sheet .bd-sheet-item:focus-visible { background: none; }
+#bordino-directions .bd-sheet .bd-sheet-cancel, #bordino-directions .bd-sheet .bd-sheet-cancel:hover, #bordino-directions .bd-sheet .bd-sheet-cancel:focus-visible { background: var(--bd-surface); }
+#bordino-directions .bd-sheet .bd-sheet-item:focus-visible { outline: 3px solid var(--bd-focus, var(--bd-accent)); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) {
+	#bordino-directions .bd-sheet .bd-sheet-item:hover { background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-fg)); }
+}

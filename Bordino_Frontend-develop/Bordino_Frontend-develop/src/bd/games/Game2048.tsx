@@ -427,12 +427,6 @@ function View() {
 						<p className="g48-hint">برای حرکت، هر جای صفحهٔ بازی بکش یا از کلیدهای جهت‌نما استفاده کن.</p>
 					</section>
 				</div>
-				<footer className="g48-footer">
-					<span>
-						<b>{fa(game.moveCount)}</b> حرکت
-					</span>
-					<span>{playCost !== undefined ? `هر بازی ${fa(playCost)} سکه` : ""}</span>
-				</footer>
 				<p className="g48-sr" aria-live="polite">
 					{game.status === "won" ? "۲۰۴۸ ساخته شد" : game.status === "lost" ? "بازی تمام شد" : `امتیاز ${fa(game.score)}`}
 				</p>
