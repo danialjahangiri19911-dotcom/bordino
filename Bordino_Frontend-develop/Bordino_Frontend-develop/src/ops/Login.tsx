@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { CodeTiles, useCodePhase } from "@/bd/CodeTiles";
+import { CodeButton, CodeTiles, ResendLine, useCodePhase } from "@/bd/CodeTiles";
 import Icon from "@/bd/Icon";
 import { styleClass, useBdStyle } from "@/bd/appearance";
 import { Notice } from "@/bd/ui";
@@ -31,6 +31,13 @@ export default function OpsLogin() {
 	const { phase, begin, succeed, fail } = useCodePhase();
 	const field = useRef<HTMLInputElement>(null);
 	const done = phase === "success";
+	// The server lets a new code go out a minute after the last one: «ارسال مجدد ۰۰:۵۹» counts it down.
+	const [wait, setWait] = useState(0);
+	useEffect(() => {
+		if (wait <= 0) return undefined;
+		const t = window.setTimeout(() => setWait((w) => w - 1), 1000);
+		return () => window.clearTimeout(t);
+	}, [wait]);
 	useEffect(() => {
 		document.title = "ورود | بردینو ادمین";
 		if (session()?.access) router.replace(OPS.home);
@@ -44,6 +51,7 @@ export default function OpsLogin() {
 			const r = await ops<{ message: string }>("auth/send/", "POST", { phone: latin(phone) });
 			setInfo(r.message);
 			setStep("code");
+			setWait(60);
 		} catch (err) {
 			setProblem(errorText(err));
 		}
@@ -51,7 +59,11 @@ export default function OpsLogin() {
 	};
 	const verify = async (e?: FormEvent, value = code) => {
 		e?.preventDefault();
-		if (busy || phase !== "idle" || value.length !== 6) return;
+		if (value.length !== 6) {
+			field.current?.focus();
+			return;
+		}
+		if (busy || phase !== "idle") return;
 		setBusy(true);
 		setProblem(null);
 		begin();
@@ -121,13 +133,9 @@ export default function OpsLogin() {
 									if (next.length === 6) void verify(undefined, next);
 								}}
 							/>
-							<button type="submit" className="bd-action rt-otp-btn" data-state={done ? "done" : busy ? "busy" : "idle"} disabled={busy || code.length !== 6}>
-								{done ? <Icon name="shield-check" /> : busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="log-in" />} {done ? "تأیید شد" : busy ? "در حال بررسی کد…" : "ورود"}
-							</button>
-							<div className="bd-actions">
-								<button type="button" className="bd-text-btn" disabled={busy} onClick={() => void send()}>
-									کد دوباره
-								</button>
+							<ResendLine seconds={wait} disabled={busy} onResend={() => void send()} />
+							<CodeButton phase={phase} busy={busy} disabled={busy} label="ورود" />
+							<div className="bd-actions ops-login-more">
 								<button
 									type="button"
 									className="bd-text-btn"

@@ -1048,3 +1048,34 @@ body { margin: 0; }
 #bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile::after { opacity: 1; }
 #bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile:nth-child(2n)::before { animation-direction: reverse; }
 #bordino-directions .st-brutal .rt-otp-stage[data-phase=verifying] .rt-otp-tile { box-shadow: 3px 3px 0 var(--bd-fg); }
+
+/* Sign-in (/pwa/register) on phones: the phone box comes first, at the top of the screen; the welcome
+   picture follows under it (the owner, 2026-11-29: they had to scroll past the picture to sign in). */
+@media (max-width: 750px) {
+	#bordino-directions .au-login .au-form-panel { order: -1; padding-top: 0; }
+	#bordino-directions .au-login .au-form-panel h2 { font-size: 24px; }
+}
+
+/* The code step as one centred card, laid out as the owner's reference video (2026-11-29). */
+#bordino-directions .rt-otp-card { max-width: 420px; padding: 28px 22px 20px; gap: 14px; text-align: center; }
+#bordino-directions .rt-otp-card .rt-auth-symbol { align-self: center; display: grid; place-items: center; width: 56px; height: 56px; border-radius: min(16px, var(--bd-radius, 16px)); background: var(--bd-tint); }
+#bordino-directions .rt-otp-card .rt-auth-symbol svg { width: 28px; height: 28px; }
+#bordino-directions .rt-otp-card form { display: flex; flex-direction: column; gap: 12px; }
+#bordino-directions .rt-otp-card .au-error { text-align: center; }
+#bordino-directions .rt-otp-card .bd-text-btn { align-self: center; }
+#bordino-directions .rt-otp-edit { font-size: 13px; }
+#bordino-directions .rt-otp-more { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; }
+/* Neon draws its main button dark; on this card it is filled with the accent, as in the video. */
+#bordino-directions .bd-night .rt-otp-btn:not([data-state=done]) { background: var(--bd-accent) !important; color: var(--bd-on) !important; border-color: var(--bd-accent) !important; }
+/* «ارسال مجدد»: small, centred, in the accent; with its timer while it cannot be used yet. */
+#bordino-directions .rt-otp-resend { margin: 2px 0 0; min-height: 32px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+#bordino-directions .rt-otp-resend :is(.rt-otp-resend-wait, .rt-otp-resend-btn) { color: var(--bd-accent); font-weight: 700; } /* (two classes: the looks' «text inherits» rules have one) */
+#bordino-directions .rt-otp-resend-wait bdi { font-variant-numeric: tabular-nums; margin-inline-start: 4px; }
+#bordino-directions .rt-otp-resend-btn { background: none; border: 0; padding: 6px 10px; font: inherit; font-weight: 700; min-height: 32px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+#bordino-directions .rt-otp-resend-btn:disabled { opacity: .5; cursor: default; }
+/* The button: full width; checking keeps the accent (not the faded «disabled» look); verified = green. */
+#bordino-directions .rt-otp-btn { width: 100%; min-height: 50px; font-weight: 700; }
+#bordino-directions .rt-otp-btn[data-state=busy]:disabled { opacity: 1 !important; filter: none !important; cursor: progress; }
+#bordino-directions .rt-otp-btn[data-state=done], #bordino-directions .bd-night .rt-otp-btn[data-state=done] { background: var(--bd-positive, #1e7334) !important; border-color: var(--bd-positive, #1e7334) !important; color: var(--bd-bg) !important; opacity: 1 !important; filter: none !important; transition: background .4s ease, color .4s ease; }
+/* The admin card: the same resend line above its button. */
+#bordino-directions .ops-login-card .rt-otp-btn { margin-top: 2px; }

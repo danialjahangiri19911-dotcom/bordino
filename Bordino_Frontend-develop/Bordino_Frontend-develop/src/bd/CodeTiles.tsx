@@ -15,6 +15,7 @@
  */
 import { type CSSProperties, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 
+import Icon from "./Icon";
 import { fa } from "./format";
 import { haptic } from "./haptics";
 
@@ -186,5 +187,48 @@ export function CodeTiles({
 				{phase === "verifying" ? "در حال بررسی کد…" : phase === "success" ? "کد تأیید شد" : ""}
 			</span>
 		</div>
+	);
+}
+
+const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+
+/** «ارسال مجدد ۰۰:۳۹» while the wait runs, then «ارسال مجدد» to tap: small, centred, in the accent,
+ * between the tiles and the button (as in the reference video). */
+export function ResendLine({ seconds, disabled, onResend }: { seconds: number; disabled?: boolean; onResend: () => void }) {
+	return (
+		<p className="rt-otp-resend" aria-live="polite">
+			{seconds > 0 ? (
+				<span className="rt-otp-resend-wait" aria-label={`ارسال مجدد تا ${fa(seconds)} ثانیهٔ دیگر`}>
+					ارسال مجدد <bdi dir="ltr">{clock(seconds)}</bdi>
+				</span>
+			) : (
+				<button type="button" className="rt-otp-resend-btn" disabled={disabled} onClick={onResend}>
+					ارسال مجدد
+				</button>
+			)}
+		</p>
+	);
+}
+
+/** The main button, step by step (as in the reference video): «label ←» in the accent → the same
+ * colour with a spinner «در حال بررسی کد…» → GREEN with a shield «تأیید شد». */
+export function CodeButton({ phase, busy, disabled, label }: { phase: CodePhase; busy: boolean; disabled: boolean; label: string }) {
+	const state = phase === "success" ? "done" : busy || phase === "verifying" ? "busy" : "idle";
+	return (
+		<button type="submit" className="bd-action rt-otp-btn" data-state={state} aria-busy={state === "busy" || undefined} disabled={disabled}>
+			{state === "done" ? (
+				<>
+					<Icon name="shield-check" /> تأیید شد
+				</>
+			) : state === "busy" ? (
+				<>
+					<Icon name="loader-circle" className="bd-spin" /> در حال بررسی کد…
+				</>
+			) : (
+				<>
+					{label} <Icon name="arrow-left" />
+				</>
+			)}
+		</button>
 	);
 }

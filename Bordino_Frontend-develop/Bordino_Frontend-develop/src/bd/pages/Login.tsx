@@ -58,7 +58,6 @@ export default function Login() {
 		<AuthShell title="ورود">
 			<div className="au-login au-layout-1">
 				<section className="au-welcome">
-					<span className="au-eyebrow">BORDINO / WELCOME</span>
 					<h2>
 						وقتِ یک
 						<br />
@@ -80,10 +79,6 @@ export default function Login() {
 					</div>
 				</section>
 				<section className="au-form-panel">
-					<span className="au-entry-icon">
-						<Icon name="smartphone" />
-					</span>
-					<span className="au-eyebrow">شروع از همین‌جا</span>
 					<h2>ورود به بردینو</h2>
 					<p className="au-form-description">شماره موبایلت را وارد کن تا کد ورود برایت ارسال شود.</p>
 					<form

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { CodeTiles, useCodePhase } from "../CodeTiles";
+import { CodeButton, CodeTiles, ResendLine, useCodePhase } from "../CodeTiles";
 import Icon from "../Icon";
 import { fa } from "../format";
 import { AuthShell, R } from "../ui";
@@ -103,7 +103,12 @@ export default function Otp() {
 	});
 
 	const submit = (value: string) => {
-		if (value.length !== OTP_LENGTH || isSending || signedIn || phase !== "idle" || !phone_number) return;
+		// (the button stays bright as in the reference video: tapped early, it hands the keyboard back)
+		if (value.length !== OTP_LENGTH) {
+			field.current?.focus();
+			return;
+		}
+		if (isSending || signedIn || phase !== "idle" || !phone_number) return;
 		setError(null);
 		setInfo(null);
 		begin();
@@ -123,10 +128,23 @@ export default function Otp() {
 	};
 	const busy = phase === "verifying" || phase === "success" || signedIn;
 	const done = phase === "success";
+	const resend = () =>
+		resendOtp(phone_number, {
+			onSuccess: () => {
+				markOtpSent(phone_number);
+				resetCounter();
+				setCode("");
+				setError(null);
+				setInfo("کد تازه فرستاده شد.");
+			},
+			onError: (e) => setError(authErrorMessage(e)),
+		});
 
 	return (
 		<AuthShell title="تأیید کد ورود">
-			<div className="rt-auth">
+			{/* One card, everything centred, laid out as the owner's reference video (2026-11-29): icon,
+			    heading, tiles, «ارسال مجدد» with its timer, then the button. */}
+			<div className="rt-auth bd-panel rt-otp-card">
 				<span className="rt-auth-symbol" data-done={done ? "" : undefined}>
 					<Icon name={done ? "shield-check" : "message-square-lock"} />
 				</span>
@@ -166,59 +184,25 @@ export default function Otp() {
 						</p>
 					) : null}
 					{info ? <p role="status">{info}</p> : null}
-					{!userAlreadyExist ? (
-						showReferral ? (
-							<label className="rt-field">
-								<span>کد معرف (اختیاری)</span>
-								<input type="text" dir="ltr" value={referral} onChange={(event) => setReferral(event.target.value)} />
-							</label>
-						) : (
-							<button type="button" className="bd-text-btn" onClick={() => setShowReferral(true)}>
-								کد معرف داری؟
-							</button>
-						)
+					{!userAlreadyExist && showReferral ? (
+						<label className="rt-field">
+							<span>کد معرف (اختیاری)</span>
+							<input type="text" dir="ltr" value={referral} onChange={(event) => setReferral(event.target.value)} />
+						</label>
 					) : null}
-					<button type="submit" className="bd-action rt-otp-btn" data-state={done ? "done" : busy ? "busy" : "idle"} aria-busy={phase === "verifying" || undefined} disabled={code.length !== OTP_LENGTH || busy || isSending}>
-						{done ? (
-							<>
-								<Icon name="shield-check" /> تأیید شد
-							</>
-						) : busy ? (
-							<>
-								<Icon name="loader-circle" className="bd-spin" /> در حال بررسی کد…
-							</>
-						) : (
-							"تأیید و ادامه"
-						)}
-					</button>
+					<ResendLine seconds={counter} disabled={busy} onResend={resend} />
+					<CodeButton phase={phase} busy={busy} disabled={busy || isSending} label="تأیید و ادامه" />
 				</form>
-				<button type="button" className="bd-text-btn" onClick={() => push(R.login)}>
-					ویرایش شمارهٔ همراه
-				</button>
-				{counter > 0 ? (
-					<p className="bd-muted" aria-live="polite">
-						ارسال دوباره تا {fa(counter)} ثانیهٔ دیگر
-					</p>
-				) : (
-					<button
-						type="button"
-						className="bd-text-btn"
-						onClick={() =>
-							resendOtp(phone_number, {
-								onSuccess: () => {
-									markOtpSent(phone_number);
-									resetCounter();
-									setCode("");
-									setError(null);
-									setInfo("کد تازه فرستاده شد.");
-								},
-								onError: (e) => setError(authErrorMessage(e)),
-							})
-						}
-					>
-						ارسال مجدد کد
+				<div className="rt-otp-more">
+					<button type="button" className="bd-text-btn rt-otp-edit" onClick={() => push(R.login)}>
+						ویرایش شمارهٔ همراه
 					</button>
-				)}
+					{!userAlreadyExist && !showReferral ? (
+						<button type="button" className="bd-text-btn rt-otp-edit" onClick={() => setShowReferral(true)}>
+							کد معرف داری؟
+						</button>
+					) : null}
+				</div>
 			</div>
 		</AuthShell>
 	);
