@@ -1148,3 +1148,10 @@ body { margin: 0; }
 @keyframes bd-pill-wobble { 0% { transform: scaleX(1); } 25% { transform: scaleX(1.22) scaleY(.86); } 45% { transform: scaleX(.88) scaleY(1.1); } 65% { transform: scaleX(1.06) scaleY(.96); } 82% { transform: scaleX(.98); } 100% { transform: none; } }
 @keyframes bd-pill-press { 0% { transform: scale(1); } 35% { transform: scale(.86); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bd-pill-stretch, .bd-pill-wobble, .bd-pill-press { animation: none !important; } }
+/* Landing page on the «selected» tint (2026-11-29: an iPhone user found the landing hard to read; the
+   scan found these in the «سفارشی» looks — Soft custom's tint is dark navy): step numbers, the
+   «ساخت بازی تولد» numbers and the closing band take «selectedText». Two classes: past the looks'
+   «text inherits» rules. */
+#bordino-directions .bd-product .bd-step-num, #bordino-directions .bd-product .bd-step-num svg,
+#bordino-directions .bd-product .bd-make-steps b,
+#bordino-directions .bd-product .bd-feature-band :is(h2, h3, p) { color: var(--bd-accent-ink, var(--bd-fg)); }
