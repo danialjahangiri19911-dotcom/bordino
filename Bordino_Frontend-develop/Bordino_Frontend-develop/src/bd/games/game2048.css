@@ -48,3 +48,13 @@ html.g48-swiping, html.g48-swiping body{touch-action:none;overscroll-behavior:no
 	80%{transform:scale(1.03,.98)}
 	100%{transform:scale(1,1)}
 }
+
+/* Game over (2026-11-29): the board shakes with a red edge first (as a wrong sign-in code), then the
+   dialog fades in; the overlay and the dialog are see-through enough to show the final board behind
+   (the dialog keeps a frosted panel under its text). Reduced motion: the red edge only (rule above). */
+.g48 .g48-board-frame[data-end] .g48-board{animation:g48-end-shake .8s cubic-bezier(.36,.07,.19,.97);outline:3px solid #e5484d;outline-offset:3px}
+@keyframes g48-end-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.g48 .g48-overlay{background:color-mix(in srgb,var(--g-bg) 18%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;animation:g48-fade-in .35s ease both}
+.g48 .g48-dialog{background:var(--g-panel);background:color-mix(in srgb,var(--g-panel) 80%,transparent);-webkit-backdrop-filter:blur(10px) saturate(130%);backdrop-filter:blur(10px) saturate(130%);animation:g48-dialog-in .4s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes g48-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes g48-dialog-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}

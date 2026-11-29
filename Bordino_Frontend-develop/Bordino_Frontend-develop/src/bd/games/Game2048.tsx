@@ -10,6 +10,7 @@ import GameSettings, { GameSettingsButton } from "../GameSettings";
 import { fa } from "../format";
 import { withCost } from "../gamePrices";
 import { GameBar } from "../autoHide";
+import { haptic } from "../haptics";
 import { askLeave, useBackHandler } from "../back";
 import { EntryFeeNote, askBuyCoins } from "../entryFee";
 import { useDismissOutside } from "../dismiss";
@@ -83,7 +84,28 @@ function View() {
 		push(R.games);
 	};
 	useBackHandler(true, () => (game.isCharging ? undefined : confirm ? setConfirm("") : playing ? askExit() : quit()));
-	const modal: "" | "ready" | "win" | "lost" | Confirm = confirm || (game.needsStart ? "ready" : game.status === "won" ? "win" : game.status === "lost" ? "lost" : "");
+	// Game over (the owner, 2026-11-29): the board shakes with a red edge and the phone buzzes, as a
+	// wrong sign-in code does; «این دور تمام شد» comes after the shake. A game that was already over when
+	// the page opened shows it at once.
+	// Decided in the same render as the losing move (an effect ran a frame late: the dialog flashed first).
+	const lastStatus = useRef(game.status);
+	const lostAt = useRef(0);
+	if (lastStatus.current !== game.status) {
+		// (only a loss played here: a saved game that loads in already over is not "just lost")
+		if (lastStatus.current === "ongoing" && game.status === "lost" && !game.needsStart && interacted.current) lostAt.current = Date.now();
+		lastStatus.current = game.status;
+	}
+	const endMs = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 500 : 950;
+	const endFx = Date.now() - lostAt.current < endMs;
+	const [, redraw] = useState(0);
+	useEffect(() => {
+		if (!endFx) return undefined;
+		haptic("error");
+		const t = window.setTimeout(() => redraw((n) => n + 1), Math.max(0, endMs - (Date.now() - lostAt.current)));
+		return () => window.clearTimeout(t);
+	}, [endFx, endMs]);
+	const modal: "" | "ready" | "win" | "lost" | Confirm =
+		confirm || (game.needsStart ? "ready" : game.status === "won" ? "win" : game.status === "lost" && !endFx ? "lost" : "");
 	// A tap outside a question answers «stay» (its second button); start, win and loss need a choice.
 	useDismissOutside(!!confirm, dialogRef, () => setConfirm(""));
 	// The top bar is out of the way while playing (GameBar: handle / pull at the top).
@@ -341,7 +363,7 @@ function View() {
 								<strong>{fa(best)}</strong>
 							</div>
 						</div>
-						<div className="g48-board-frame">
+						<div className="g48-board-frame" data-end={endFx ? "" : undefined}>
 							<button
 								type="button"
 								ref={boardRef}
