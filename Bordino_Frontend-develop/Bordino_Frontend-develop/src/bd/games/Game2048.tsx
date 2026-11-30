@@ -13,6 +13,9 @@ import { GameBar } from "../autoHide";
 import { haptic } from "../haptics";
 import { askLeave, useBackHandler } from "../back";
 import { EntryFeeNote, askBuyCoins } from "../entryFee";
+import { useGamePrices } from "../gamePrices";
+import UndoCoinsSheet from "./UndoCoinsSheet";
+import { chargeUndo, pendingUndo, undoStatus } from "./paidUndo";
 import { useDismissOutside } from "../dismiss";
 import { R, useRequireLogin } from "../ui";
 import { inertIf } from "./SudokuGame";
@@ -59,6 +62,15 @@ function View() {
 	const flags = useRef<{ board: unknown; pop: Map<number | string, number>; spawn: Map<number | string, number> }>({ board: null, pop: new Map(), spawn: new Map() });
 
 	const playCost = costData?.result?.play_cost;
+	// The paid undo (2026-11-30 pricing): its price from the server's configuration (null until known).
+	const undoPrice = useGamePrices().data?.result?.games?.game_2048?.undo_cost ?? null;
+	const [undoBusy, setUndoBusy] = useState(false);
+	const [undoNote, setUndoNote] = useState<string | null>(null);
+	const [coinsSheet, setCoinsSheet] = useState(false);
+	// An undo whose answer is not settled yet (kept per account): no move until it is.
+	const [pending, setPending] = useState<string | null>(null);
+	const gameRef = useRef(game);
+	gameRef.current = game;
 	const points = costData?.result?.current_amount;
 	const playing = !game.needsStart && game.status === "ongoing";
 	// Android Back: closes the open question, asks «از بازی خارج شوی؟» mid-game, else leaves (as the
@@ -162,17 +174,79 @@ function View() {
 		} else setProblem("بازی شروع نشد؛ موجودی سکه یا اتصال را بررسی کن.");
 	};
 	const move = (dir: Direction) => {
-		if (!playing || modal) return;
+		if (!playing || modal || pending || undoBusy) return;
 		interacted.current = true;
 		game.move(dir);
 	};
 	// Undo, then the keyboard is the board's again (playtest 2026-11-27: the undo button disables
 	// itself once there is nothing left to undo, the focus fell to the page, and the next arrow did nothing).
-	const undo = () => {
-		interacted.current = true;
-		game.undo();
-		requestAnimationFrame(() => boardRef.current?.focus({ preventScroll: true }));
+	const focusBoard = () => requestAnimationFrame(() => boardRef.current?.focus({ preventScroll: true }));
+	const user = currentUserId() ?? "guest";
+	/** Steps back from the entry `key` — only if it is still the one on screen (never a second step). */
+	const stepBack = (key: string) => {
+		if (gameRef.current.undoKey === key) gameRef.current.undo();
+		pendingUndo.set(user, null);
+		setPending(null);
+		focusBoard();
 	};
+	// The paid undo: charged once on the server (the entry's id is the request id), THEN the board
+	// steps back. Too few coins: a sheet (free play goes on; a video only where one can be played).
+	const undo = async () => {
+		const key = pending ?? game.undoKey;
+		if (undoBusy || !key || !playing || game.committing || (!pending && !game.canUndo)) return;
+		interacted.current = true;
+		setUndoNote(null);
+		if (undoPrice === 0) return stepBack(key); // (an undo price of 0 in the configuration: free)
+		if (undoPrice === null) return;
+		setUndoBusy(true);
+		pendingUndo.set(user, key);
+		setPending(key);
+		const result = await chargeUndo(key, undoPrice);
+		setUndoBusy(false);
+		if (result.kind === "paid") {
+			stepBack(key);
+			setUndoNote(result.balance !== null ? `−${fa(undoPrice)} سکه · موجودی ${fa(result.balance)}` : `−${fa(undoPrice)} سکه`);
+		} else if (result.kind === "coins") {
+			pendingUndo.set(user, null);
+			setPending(null);
+			setCoinsSheet(true);
+		} else if (result.kind === "refused") {
+			pendingUndo.set(user, null);
+			setPending(null);
+			setUndoNote(result.message);
+		} else {
+			// No answer and the server could not be asked: kept; tapping again sends the same id (never twice).
+			setUndoNote("اتصال برقرار نشد. «برگشت یک حرکت» را دوباره بزن؛ دوبار حساب نمی‌شود.");
+		}
+	};
+	// The balance note goes away by itself (no box after every undo).
+	useEffect(() => {
+		if (!undoNote || pending) return undefined;
+		const t = window.setTimeout(() => setUndoNote(null), 3500);
+		return () => window.clearTimeout(t);
+	}, [undoNote, pending]);
+	// A reload with an undo unsettled: ask the server first. Paid → the undo is given (once); not → nothing was taken.
+	const settled = useRef(false);
+	useEffect(() => {
+		if (settled.current || game.isLoading || game.needsStart) return;
+		settled.current = true;
+		const key = pendingUndo.get(user);
+		if (!key) return;
+		setPending(key);
+		void undoStatus(key).then((status) => {
+			if (status === null) {
+				setUndoNote("اتصال برقرار نشد. «برگشت یک حرکت» را دوباره بزن؛ دوبار حساب نمی‌شود.");
+				return;
+			}
+			if (status.charged) stepBack(key);
+			else {
+				pendingUndo.set(user, null);
+				setPending(null);
+			}
+		});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [game.isLoading, game.needsStart]);
+	const undoLabel = undoPrice ? `برگشت یک حرکت · ${fa(undoPrice)} سکه` : "برگشت یک حرکت";
 	// Arrows also work when the focus is on nothing in particular (the page itself).
 	const moveRef = useRef(move);
 	moveRef.current = move;
@@ -288,10 +362,10 @@ function View() {
 	const maxTile = tiles.length ? Math.max(...tiles.map((t) => t.value)) : 0;
 
 	const dialog: Record<string, [string, string]> = {
-		ready: ["عددها را به هم برسان", playCost !== undefined ? `هر بازی ${fa(playCost)} سکه${points !== undefined ? ` · موجودی تو ${fa(points)} سکه` : ""}` : "هزینهٔ بازی در حال دریافت است…"],
+		ready: ["عددها را به هم برسان", playCost === undefined ? "هزینهٔ بازی در حال دریافت است…" : playCost ? `هر بازی ${fa(playCost)} سکه${points !== undefined ? ` · موجودی تو ${fa(points)} سکه` : ""}` : "بازی رایگان است."],
 		win: ["۲۰۴۸ را ساختی!", `امتیاز این بازی: ${fa(game.score)}. یک رکورد بزرگ‌تر؟`],
 		lost: ["این دور تمام شد", `حرکتی باقی نمانده؛ امتیاز نهایی ${fa(game.score)}.`],
-		reset: ["از نو شروع کنیم؟", `صفحهٔ فعلی پاک می‌شود و بازی تازه${playCost !== undefined ? ` ${fa(playCost)} سکه` : ""} هزینه دارد؛ رکوردت می‌ماند.`],
+		reset: ["از نو شروع کنیم؟", playCost ? `صفحهٔ فعلی پاک می‌شود و بازی تازه ${fa(playCost)} سکه هزینه دارد؛ رکوردت می‌ماند.` : "صفحهٔ فعلی پاک می‌شود و بازی تازه شروع می‌شود؛ رکوردت می‌ماند."],
 	};
 
 	return (
@@ -333,7 +407,10 @@ function View() {
 				<section className="g48-help" hidden={!help}>
 					<b>یک حرکت، یک ترکیب</b>
 					<p>عددهای یکسان را با کشیدن روی صفحه یا کلیدهای جهت‌نما به هم برسان. هر ترکیب به امتیاز بازی اضافه می‌شود. هدف، ساختن کاشی ۲۰۴۸ است؛ زمان محدودی ندارد.</p>
-					<small>هر بازی از سکه‌های کیف کم می‌کند؛ امتیاز و رکورد خود بازی به کیف اضافه نمی‌شوند.</small>
+					<small>
+						{playCost ? `هر بازی ${fa(playCost)} سکه از کیف کم می‌کند` : "بازی رایگان است"}
+						{undoPrice ? `؛ هر «برگشت یک حرکت» ${fa(undoPrice)} سکه.` : "."} امتیاز و رکورد خود بازی به کیف اضافه نمی‌شوند.
+					</small>
 					<EntryFeeNote fee={playCost} />
 				</section>
 				<div className="g48-layout">
@@ -341,15 +418,24 @@ function View() {
 						{/* At the top (owner, 2026-11-28): undo, and «بازی مجدد» behind its own question (it clears
 						    the board and costs a new entry). Leaving is the header's arrow and Back. */}
 						<div className="g48-main-actions" {...inertIf(!!modal)}>
-							<button type="button" className="g48-primary" disabled={!game.canUndo || !playing} onClick={undo}>
-								<Icon name="undo-2" />
-								یک حرکت به عقب
+							<button
+								type="button"
+								className="g48-primary"
+								disabled={undoBusy || undoPrice === null || !playing || game.committing || (!pending && !game.canUndo)}
+								aria-busy={undoBusy || undefined}
+								onClick={() => void undo()}
+							>
+								<Icon name={undoBusy ? "loader-circle" : "undo-2"} className={undoBusy ? "bd-spin" : undefined} />
+								{undoLabel}
 							</button>
 							<button type="button" className="g48-secondary" disabled={game.isCharging || game.needsStart} onClick={() => setConfirm("reset")}>
 								<Icon name="rotate-ccw" />
 								بازی مجدد
 							</button>
 						</div>
+						<p className="g48-undo-note" role="status" aria-live="polite">
+							{undoNote ?? ""}
+						</p>
 						<div className="g48-scorebar">
 							<div>
 								<span>امتیاز بازی</span>
@@ -414,8 +500,8 @@ function View() {
 															ادامهٔ همین بازی
 														</button>
 													) : modal === "lost" && game.canUndo ? (
-														<button type="button" className="g48-secondary" onClick={undo}>
-															برگشت یک حرکت
+														<button type="button" className="g48-secondary" disabled={undoBusy || undoPrice === null} onClick={() => void undo()}>
+															{undoLabel}
 														</button>
 													) : null}
 											</>
@@ -427,6 +513,7 @@ function View() {
 						<p className="g48-hint">برای حرکت، هر جای صفحهٔ بازی بکش یا از کلیدهای جهت‌نما استفاده کن.</p>
 					</section>
 				</div>
+				{coinsSheet && undoPrice ? <UndoCoinsSheet price={undoPrice} onClose={() => { setCoinsSheet(false); focusBoard(); }} /> : null}
 				<p className="g48-sr" aria-live="polite">
 					{game.status === "won" ? "۲۰۴۸ ساخته شد" : game.status === "lost" ? "بازی تمام شد" : `امتیاز ${fa(game.score)}`}
 				</p>

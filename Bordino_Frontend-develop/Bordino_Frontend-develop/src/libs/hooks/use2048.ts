@@ -123,6 +123,8 @@ export function use2048(initialState?: StoredGameState | null) {
 			historyLength: 0,
 			canUndo: false,
 			canRedo: false,
+			undoKey: undefined,
+			committing: false,
 			move: (direction: Direction) => engineRef.current?.move(direction),
 			startGame: () => engineRef.current?.startGame(),
 			undo: () => engineRef.current?.undo(),
@@ -144,6 +146,9 @@ export function use2048(initialState?: StoredGameState | null) {
 		history,
 		historyIndex,
 		isLoading: false,
+		// (2026-11-30, paid undo) the entry on screen, and whether a move is still being committed
+		undoKey: engineRef.current?.currentKey(),
+		committing: !!state.hasChanged,
 		move: (direction: Direction) => engineRef.current?.move(direction),
 		startGame: () => engineRef.current?.startGame(),
 		undo: () => engineRef.current?.undo(),

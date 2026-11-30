@@ -97,3 +97,26 @@ class GamePlayChargeView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class GamePlayChargeStatusView(APIView):
+    """Was this request charged? (2026-11-30: a paid 2048 undo whose answer was lost asks here before
+    it tries again — the board steps back only for an undo that was paid, and never twice.)"""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        from apps.wallet.models import GamePlayCharge  # pylint: disable=import-outside-toplevel
+
+        request_id = (request.query_params.get("request_id") or "").strip()
+        if not request_id:
+            return Response({"detail": "request_id"}, status=status.HTTP_400_BAD_REQUEST)
+        charge = GamePlayCharge.objects.filter(customer=request.user.customer, request_id=request_id).first()
+        account = balance.points_account(request.user)
+        return Response({
+            "request_id": request_id,
+            "charged": bool(charge),
+            "game_name": charge.game_name if charge else None,
+            "cost": int(charge.cost) if charge else None,
+            "current_amount": int(account.amount) if account else 0,
+        })

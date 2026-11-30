@@ -58,3 +58,6 @@ html.g48-swiping, html.g48-swiping body{touch-action:none;overscroll-behavior:no
 .g48 .g48-dialog{background:var(--g-panel);background:color-mix(in srgb,var(--g-panel) 80%,transparent);-webkit-backdrop-filter:blur(10px) saturate(130%);backdrop-filter:blur(10px) saturate(130%);animation:g48-dialog-in .4s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes g48-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes g48-dialog-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+
+/* The paid undo's balance note (2026-11-30): one quiet line under the buttons, gone by itself. */
+.g48 .g48-undo-note{min-height:18px;margin:-6px 0 6px;font-size:12px;text-align:center;color:var(--g-muted)}

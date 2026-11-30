@@ -26,4 +26,8 @@ export type GameState = {
 };
 
 // Snapshot used for undo/redo – excludes the real‑time timer
-export type GameStateSnapshot = Omit<GameState, "timeRemaining">;
+export type GameStateSnapshot = Omit<GameState, "timeRemaining"> & {
+	/** This entry's own id (2026-11-30): the request id of a paid undo back FROM it — one charge per
+	 * undo, the same id on every retry, a new one for every new move. */
+	key?: string;
+};

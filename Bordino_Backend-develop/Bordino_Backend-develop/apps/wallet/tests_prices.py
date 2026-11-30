@@ -24,7 +24,7 @@ class GamePricesTests(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         games = r.json()["result"]["games"]
         self.assertEqual(games["sudoku"], {"fee_min": 1500, "fee_max": 3000, "reward_min": 500, "reward_max": 1200})
-        self.assertEqual(games["game_2048"], {"fee_min": 2000, "fee_max": 2000})
+        self.assertEqual(games["game_2048"], {"fee_min": 2000, "fee_max": 2000, "undo_cost": 0})  # (no undo price set here)
         self.assertEqual(games["spy"], {"fee_min": 0, "fee_max": 0})  # no price set: free
         self.assertIn("min_bet", games["crash"])
         self.assertEqual(APIClient().get("/api/v1/wallet/games/prices/").status_code, 401)

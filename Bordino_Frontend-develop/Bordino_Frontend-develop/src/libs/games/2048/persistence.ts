@@ -25,6 +25,8 @@ export interface StoredGameState {
 		score: number;
 		moveCount: number;
 		status: "ongoing" | "won" | "lost";
+		/** the entry's id (paid undo); missing in saves from before 2026-11-30 */
+		key?: string;
 	}>;
 	historyIndex: number;
 }

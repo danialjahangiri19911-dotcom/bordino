@@ -275,6 +275,11 @@ def report(user, round_id, board: list[list[int]]) -> tuple[SudokuRound, list[Aw
                 round_.save(update_fields=["status", "finished_at", "update_time"])
                 due += ["win_game", f"{round_.difficulty}_level_completed"]
         awarded = []
+        # Free play (2026-11-30 pricing): a round started at no cost records its rows, its win and the
+        # level progress, but pays no coins. A round paid for under the old price keeps the rewards it
+        # was started with.
+        if not round_.charge.cost:
+            due = []
         for action in due:
             if ActivityTransaction.objects.filter(customer=customer, section=SECTION, action_type=action).exists():
                 continue  # each reward pays once per player

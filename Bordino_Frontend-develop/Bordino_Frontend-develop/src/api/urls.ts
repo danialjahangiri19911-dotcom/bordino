@@ -29,6 +29,10 @@ export const WALLET = {
 	WITHDRAW_CURRENCY: "wallet/currency/withdraw/",
 	GAME_PLAY_COST: "wallet/games/charge/",
 	GAME_PLAY_CHARGE: "wallet/games/charge/",
+	/** Was this request charged? (a paid 2048 undo checks before retrying) */
+	GAME_PLAY_CHARGE_STATUS: "wallet/games/charge/status/",
+	/** Host sessions (Dowr, Pantomime): GET the offer/state, POST buys (2026-11-30) */
+	HOST_SESSION: (game: string) => `wallet/host-sessions/${game}/`,
 };
 
 export const LOTTERY = {

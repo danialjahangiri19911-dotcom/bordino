@@ -32,6 +32,13 @@ def prices() -> dict:
         )
     ]
     out["sudoku"].update({"reward_min": min(paid) if paid else 0, "reward_max": max(paid) if paid else 0})
+    # (2026-11-30 pricing) the paid 2048 undo and the host sessions, from the same configuration
+    from apps.wallet.services import host_session  # pylint: disable=import-outside-toplevel
+    from apps.wallet.services.game_play.charge import GamePlayChargeService  # pylint: disable=import-outside-toplevel
+
+    out["game_2048"]["undo_cost"] = GamePlayChargeService.price("game_2048_undo")
+    for game in host_session.PRICE_NAMES:
+        out[game].update({"host_cost": host_session.price(game), "host_hours": host_session.HOURS})
     return out
 
 

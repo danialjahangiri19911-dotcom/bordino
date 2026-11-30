@@ -23,7 +23,17 @@ from apps.wallet.models import (
 )
 from apps.wallet.services.balance import POINTS_SYMBOL
 
-GAME_TITLES = {"sudoku": "بازی سودوکو", "game_2048": "بازی ۲۰۴۸", "pantomime": "بازی پانتومیم", "dowr": "بازی دُور", "spy": "بازی جاسوس"}
+GAME_TITLES = {
+    "sudoku": "بازی سودوکو",
+    "game_2048": "بازی ۲۰۴۸",
+    "pantomime": "بازی پانتومیم",
+    "dowr": "بازی دُور",
+    "spy": "بازی جاسوس",
+    # (2026-11-30 pricing) a paid undo and the host sessions
+    "game_2048_undo": "برگشت یک حرکت در ۲۰۴۸",
+    "dowr_host": "جلسهٔ میزبان دُور (۳ ساعت)",
+    "pantomime_host": "جلسهٔ میزبان پانتومیم (۳ ساعت)",
+}
 ACTIVITY_TITLES = {"sudoku": "سکهٔ سودوکو", "game_2048": "سکهٔ ۲۰۴۸", "rewarded_ad": "جایزهٔ تماشای ویدیو", "mission": "جایزهٔ مأموریت", "admin_adjust": "تنظیم سکه توسط پشتیبانی", "coin_purchase": "خرید سکه", "coin_rescale": "تبدیل به سکهٔ جدید (۱ سکه = ۱ تومان)", "lottery_prize": "جایزهٔ قرعه‌کشی"}
 WITHDRAWAL_STATUS = {
     CurrencyTransaction.Status.PENDING: "در انتظار واریز",

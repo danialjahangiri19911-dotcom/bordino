@@ -11,6 +11,12 @@ import { MAX_HISTORY_SIZE } from "@/constants/2048";
 
 type Listener = (state: GameState) => void;
 
+/** A history entry's id (paid undo's request id). */
+const newKey = () =>
+	typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+		? crypto.randomUUID()
+		: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
 export class GameEngine {
 	private state: GameState;
 	private listeners: Listener[] = [];
@@ -66,7 +72,7 @@ export class GameEngine {
 		// Remove timeRemaining – it's not part of the snapshot
 		const { timeRemaining, ...snapshotWithoutTime } = snapshot;
 
-		this.history.push(snapshotWithoutTime);
+		this.history.push({ ...snapshotWithoutTime, key: newKey() });
 
 		// Enforce size limit
 		if (this.history.length > this.maxHistorySize) {
@@ -86,6 +92,11 @@ export class GameEngine {
 
 	public getHistory() {
 		return this.history;
+	}
+
+	/** The id of the entry on screen (the one an undo would step back from). */
+	public currentKey(): string | undefined {
+		return this.history[this.currentHistoryIndex]?.key;
 	}
 
 	public getHistoryIndex() {
@@ -122,9 +133,10 @@ export class GameEngine {
 				historyLength: snapshot.history.length,
 			};
 
-			// Restore history
+			// Restore history (a save from before 2026-11-30 has no entry ids: each gets one now)
 			this.history = snapshot.history.map((entry) => ({
 				...entry,
+				key: (entry as { key?: string }).key || newKey(),
 			})) as unknown as GameStateSnapshot[];
 			this.currentHistoryIndex = snapshot.historyIndex;
 

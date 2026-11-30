@@ -38,7 +38,9 @@ MIN_VIEW = timedelta(seconds=10)
 DEFAULTS = {
     "AD_REWARD_ENABLED": True,
     "AD_REWARD_PROVIDER": "demo",
-    "AD_REWARD_POINTS": 500,  # (1 coin = 1 toman since 2026-11-12)
+    # 20 coins per verified view (2026-11-30 pricing: the publisher pays ~50,000 toman per 1,000 views;
+    # 1 coin = 1 toman). A session keeps the amount it was started with (reward_points).
+    "AD_REWARD_POINTS": 20,
     "AD_REWARD_DAILY_LIMIT": 5,
     "AD_DEMO_VIDEO_URL": "/bd/ads/demo-ad.mp4",
     "AD_DEMO_SECONDS": 15,

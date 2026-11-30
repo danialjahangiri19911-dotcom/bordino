@@ -17,6 +17,10 @@ interface GameContextValue extends GameState {
 	undo: () => void;
 	redo: () => void;
 	canUndo: boolean;
+	/** The entry on screen's id: a paid undo's request id (2026-11-30). */
+	undoKey?: string;
+	/** A move is still being committed (its tile not added yet): no undo until it is. */
+	committing?: boolean;
 	canRedo: boolean;
 	history: any[];
 	historyIndex: number;

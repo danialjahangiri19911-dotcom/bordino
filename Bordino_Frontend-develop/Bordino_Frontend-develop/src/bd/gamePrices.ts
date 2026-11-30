@@ -13,6 +13,11 @@ export interface GamePrice {
 	max_bet?: number | null;
 	reward_min?: number;
 	reward_max?: number;
+	/** 2048: the price of one «برگشت یک حرکت» (2026-11-30) */
+	undo_cost?: number;
+	/** Dowr, Pantomime: the host session's price and hours (2026-11-30) */
+	host_cost?: number;
+	host_hours?: number;
 }
 
 export function useGamePrices() {
