@@ -1,5 +1,6 @@
 "use client";
 
+import LiquidFill from "../LiquidFill";
 import { stretchPill } from "../stepperFx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -764,7 +765,7 @@ export default function CrashGame() {
 						<div className="cr-actions">
 							<button
 								type="button"
-								className={`cr-primary ${main.cash ? "cr-cash-button" : ""}`}
+								className={`cr-primary ${main.cash ? "cr-cash-button bd-liquid-host" : ""}`}
 								disabled={main.disabled}
 								onClick={() => {
 									setUnlocked(true);
@@ -772,6 +773,8 @@ export default function CrashGame() {
 									main.run();
 								}}
 							>
+								{/* the climb as a rising liquid (the owner's «Liquid Fill»): full at the auto cash-out, else at ×10 */}
+								{main.cash ? <LiquidFill level={target && target > 1 ? (multiplier - 1) / (target - 1) : Math.log(Math.max(1, multiplier)) / Math.log(10)} /> : null}
 								{main.label}
 							</button>
 							{autoRunning ? (

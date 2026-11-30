@@ -1155,3 +1155,31 @@ body { margin: 0; }
 #bordino-directions .bd-product .bd-step-num, #bordino-directions .bd-product .bd-step-num svg,
 #bordino-directions .bd-product .bd-make-steps b,
 #bordino-directions .bd-product .bd-feature-band :is(h2, h3, p) { color: var(--bd-accent-ink, var(--bd-fg)); }
+
+/* ── «Liquid Fill» (bd/LiquidFill.tsx): behind a box's content, a liquid at --level with a moving wavy
+   surface. The host keeps its own background; the liquid is a see-through tint of --liquid so the
+   text on top keeps its colour and contrast. ── */
+.bd-liquid-host { position: relative; isolation: isolate; overflow: hidden; }
+.bd-liquid { position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.bd-liquid-body { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--level, 0) * 100%); background: color-mix(in srgb, var(--liquid, var(--bd-accent, #d64142)) 24%, transparent); transition: height .5s linear; }
+.bd-liquid-wave { position: absolute; left: 0; bottom: calc(100% - 1px); width: 200%; height: 14px; fill: color-mix(in srgb, var(--liquid, var(--bd-accent, #d64142)) 24%, transparent); animation: bd-liquid-wave 2.4s linear infinite; }
+.bd-liquid-wave-back { height: 18px; opacity: .6; animation-duration: 3.6s; animation-direction: reverse; }
+@keyframes bd-liquid-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+/* (an empty box shows no wave line at its foot) */
+.bd-liquid[data-empty] .bd-liquid-wave { display: none; }
+@media (prefers-reduced-motion: reduce) { .bd-liquid-wave { animation: none; } .bd-liquid-body { transition: none; } }
+/* Where it is used: Sudoku's countdown, Pantomime's and Dowr's word box (the time left, draining),
+   Crash's «برداشت» button while the multiplier climbs (rising). */
+.sd .sd-time-box { --liquid: var(--s-accent); }
+.pm-word-stage, .dr-word-stage { --liquid: var(--p-accent); }
+/* Crash's button is solid green with white text (dark text in the dark look): the liquid darkens it
+   under white text and lightens it under dark text, so the text only gains contrast. */
+.cr .cr-cash-button .bd-liquid-body { background: rgb(0 0 0 / .2); }
+.cr .cr-cash-button .bd-liquid-wave { fill: rgb(0 0 0 / .2); }
+.cr-dark .cr-cash-button .bd-liquid-body { background: rgb(255 255 255 / .3); }
+.cr-dark .cr-cash-button .bd-liquid-wave { fill: rgb(255 255 255 / .3); }
+.sd-brutal .sd-time-box { --liquid: var(--s-ink); }
+/* (the games size every svg as an icon — 20×20 — which shrank the wave to a dot: the wave's own size wins) */
+.bd-liquid .bd-liquid-wave { width: 200% !important; height: 14px !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; display: block; flex: none; }
+.bd-liquid .bd-liquid-wave.bd-liquid-wave-back { height: 18px !important; }
+.bd-liquid[data-empty] .bd-liquid-wave { display: none !important; }

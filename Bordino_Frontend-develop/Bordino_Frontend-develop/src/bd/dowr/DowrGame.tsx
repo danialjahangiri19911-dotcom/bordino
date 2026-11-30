@@ -1,5 +1,6 @@
 "use client";
 
+import { liquidMarkup, setLiquid } from "../LiquidFill";
 import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -272,6 +273,19 @@ export default function DowrGame() {
 				let chosen: Chosen | null = null;
 				const livePhase = () => game.current?.getState()?.phase ?? "setup";
 				polish.current = () => {
+					// The word box: the time left as a draining liquid behind the word (the owner's «Liquid
+					// Fill», 2026-11-30), levelled by the module's own clock ring (its dash offset 0…100).
+					const stage = root.querySelector<HTMLElement>(".dr-word-stage");
+					if (stage) {
+						if (!stage.querySelector(".bd-liquid")) {
+							stage.classList.add("bd-liquid-host");
+							stage.insertAdjacentHTML("afterbegin", liquidMarkup());
+						}
+						const ring = root.querySelector<SVGElement>("[data-ring]");
+						const left = ring ? 1 - Number(ring.style.strokeDashoffset || 0) / 100 : 1;
+						const liquid = stage.querySelector<HTMLElement>(".bd-liquid");
+						if (liquid) setLiquid(liquid, left);
+					}
 					const now = cfgRef.current;
 					if (now) applyLimits(root, now.limits);
 					// The fee under the setup's heading (one note; its text follows the server's price).

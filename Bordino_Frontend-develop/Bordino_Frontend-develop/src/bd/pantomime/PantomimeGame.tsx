@@ -1,5 +1,6 @@
 "use client";
 
+import LiquidFill from "../LiquidFill";
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
@@ -1084,7 +1085,9 @@ export default function PantomimeGame() {
 					<div className="pm-timer-track">
 						<div className="pm-timer-bar" style={{ width: `${(100 * g.remaining) / (g.turnSeconds * 1000)}%` }} />
 					</div>
-					<div className={`pm-stage pm-word-stage ${paused ? "pm-paused" : ""}`}>
+					<div className={`pm-stage pm-word-stage bd-liquid-host ${paused ? "pm-paused" : ""}`}>
+						{/* the turn's time left as a draining liquid behind the word (the owner's «Liquid Fill») */}
+						<LiquidFill level={g.turnSeconds > 0 ? g.remaining / (g.turnSeconds * 1000) : 0} />
 						<span className="pm-kicker">
 							{paused
 								? "یک نفس تازه کن"
