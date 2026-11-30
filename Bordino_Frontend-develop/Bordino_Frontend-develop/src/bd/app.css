@@ -1183,3 +1183,4 @@ body { margin: 0; }
 .bd-liquid .bd-liquid-wave { width: 200% !important; height: 14px !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; display: block; flex: none; }
 .bd-liquid .bd-liquid-wave.bd-liquid-wave-back { height: 18px !important; }
 .bd-liquid[data-empty] .bd-liquid-wave { display: none !important; }
+.cr .cr-input-row:has(> .cr-field:only-child) { grid-template-columns: 1fr; } /* manual mode: the coin field alone, full width */

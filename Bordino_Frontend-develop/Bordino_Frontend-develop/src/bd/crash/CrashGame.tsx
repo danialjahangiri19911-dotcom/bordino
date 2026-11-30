@@ -367,7 +367,8 @@ export default function CrashGame() {
 		const value = Math.max(1.01, Math.min(limits.maxMultiplier, (Number.isFinite(current) ? current : 2) + delta));
 		update({ target: (Math.round(value * 100) / 100).toFixed(2) });
 	};
-	const targetOn = form.autoCash || mode === "auto";
+	// Only automatic play has a cash-out multiplier (manual play is fully manual: the owner, 2026-11-30).
+	const targetOn = mode === "auto";
 	const lastFinished = round?.revealed ? round : history[0] ?? null;
 
 	const status = {
@@ -666,16 +667,10 @@ export default function CrashGame() {
 										</button>
 									</span>
 								</label>
+								{targetOn ? (
 								<label className="cr-field">
 									<span className="cr-cash-label">
 										<span>برداشت در ضریب</span>
-										<input
-											type="checkbox"
-											aria-label="برداشت خودکار در این ضریب"
-											checked={targetOn}
-											disabled={mode === "auto"}
-											onChange={(e) => update({ autoCash: e.target.checked })}
-										/>
 									</span>
 									<span className="cr-stepper">
 										<button type="button" aria-label="کم کردن ضریب" disabled={!targetOn} onClick={(e) => { stepTarget(-0.1); stretchPill(e); }}>
@@ -694,6 +689,7 @@ export default function CrashGame() {
 										</button>
 									</span>
 								</label>
+								) : null}
 							</div>
 							{mode === "auto" ? (
 								<div className="cr-auto-settings">
@@ -773,8 +769,8 @@ export default function CrashGame() {
 									main.run();
 								}}
 							>
-								{/* the climb as a rising liquid (the owner's «Liquid Fill»): full at the auto cash-out, else at ×10 */}
-								{main.cash ? <LiquidFill level={target && target > 1 ? (multiplier - 1) / (target - 1) : Math.log(Math.max(1, multiplier)) / Math.log(10)} /> : null}
+								{/* the climb as a rising liquid (the owner's «Liquid Fill»): full at ×10, and stays full above it */}
+								{main.cash ? <LiquidFill level={Math.log(Math.max(1, multiplier)) / Math.log(10)} /> : null}
 								{main.label}
 							</button>
 							{autoRunning ? (

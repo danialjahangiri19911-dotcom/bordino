@@ -50,7 +50,9 @@ export function validate(form: CrashForm, limits: Limits, auto: boolean) {
 	if (!Number.isInteger(stake) || stake < limits.minBet || stake > limits.maxBet)
 		return `سکهٔ شرط باید عددی بین ${fa(limits.minBet)} و ${fa(limits.maxBet)} باشد.`;
 	if (stake > limits.balance) return `سکهٔ کافی نداری (موجودی ${fa(limits.balance)}).`;
-	if (form.autoCash || auto) {
+	// (manual play is fully manual — the owner, 2026-11-30: only automatic play has a cash-out multiplier,
+	// whatever an older saved form says)
+	if (auto) {
 		const target = num(form.target);
 		if (!Number.isFinite(target) || target < 1.01 || target > limits.maxMultiplier)
 			return `ضریب برداشت باید بین ۱٫۰۱ و ${fa(limits.maxMultiplier)} باشد.`;
@@ -69,7 +71,7 @@ export function validate(form: CrashForm, limits: Limits, auto: boolean) {
 
 /** The cash-out multiplier to send with the bet («2.00»), or null for a manual cash-out. */
 export function autoCashout(form: CrashForm, auto: boolean) {
-	if (!form.autoCash && !auto) return null;
+	if (!auto) return null; // manual play: the player cashes out (a saved «autoCash» no longer applies)
 	return (Math.round(num(form.target) * 100) / 100).toFixed(2);
 }
 

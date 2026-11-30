@@ -21,8 +21,11 @@ describe("crash form", () => {
 		expect(validate(off, limits, false)).toBe("");
 		expect(autoCashout(off, false)).toBeNull();
 		expect(validate(off, limits, true)).toMatch("ضریب"); // automatic play always cashes out
-		expect(validate({ ...DEFAULT_FORM, target: "1" }, limits, false)).toMatch("ضریب");
-		expect(autoCashout({ ...DEFAULT_FORM, target: "۲٫۵" }, false)).toBe("2.50");
+		// manual play never cashes out by itself, whatever the saved form says (2026-11-30)
+		expect(validate({ ...DEFAULT_FORM, target: "1" }, limits, false)).toBe("");
+		expect(validate({ ...DEFAULT_FORM, target: "1" }, limits, true)).toMatch("ضریب");
+		expect(autoCashout({ ...DEFAULT_FORM, autoCash: true, target: "۲٫۵" }, false)).toBeNull();
+		expect(autoCashout({ ...DEFAULT_FORM, target: "۲٫۵" }, true)).toBe("2.50");
 	});
 });
 
