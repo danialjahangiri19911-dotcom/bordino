@@ -1,5 +1,6 @@
 "use client";
 
+import { liquidMarkup, setLiquid } from "../LiquidFill";
 import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -222,6 +223,21 @@ export default function SpyGame() {
 				setMounted(true);
 				const polish = () => {
 					applyLook(root, lookRef.current);
+					// The round's timer: the time as a liquid rising from the bottom inside its ring (the owner's
+					// «Liquid Fill», 2026-11-30), levelled by the module's own progress ring.
+					const timer = root.querySelector<HTMLElement>(".sp-timer");
+					if (timer) {
+						if (!timer.querySelector(".bd-liquid")) {
+							timer.classList.add("bd-liquid-host");
+							// (at the END: the module updates «the first svg in .sp-timer» each second — its ring)
+							timer.insertAdjacentHTML("beforeend", liquidMarkup());
+						}
+						// the ring's dash offset is the share of the time gone (0…100), updated every frame
+						const ring = timer.querySelector<SVGElement>(".sp-progress");
+						const gone = Number.parseFloat(ring?.style.strokeDashoffset ?? "");
+						const liquid = timer.querySelector<HTMLElement>(".bd-liquid");
+						if (liquid && Number.isFinite(gone)) setLiquid(liquid, gone / 100);
+					}
 					// The fee under the home screen's introduction (one note; it follows the server's price).
 					const fee = entryRef.current.fee;
 					const hero = root.querySelector(".sp-hero");

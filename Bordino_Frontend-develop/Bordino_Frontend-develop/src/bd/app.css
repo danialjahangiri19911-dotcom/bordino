@@ -1184,3 +1184,8 @@ body { margin: 0; }
 .bd-liquid .bd-liquid-wave.bd-liquid-wave-back { height: 18px !important; }
 .bd-liquid[data-empty] .bd-liquid-wave { display: none !important; }
 .cr .cr-input-row:has(> .cr-field:only-child) { grid-template-columns: 1fr; } /* manual mode: the coin field alone, full width */
+
+/* Spy's timer (a ring in a square): the liquid is a disc just inside the ring. */
+.sp-timer { --liquid: var(--sp-accent); }
+.sp-timer.bd-liquid-host { overflow: visible; }
+.sp-timer > .bd-liquid { inset: 5%; border-radius: 50%; }

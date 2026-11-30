@@ -1086,8 +1086,9 @@ export default function PantomimeGame() {
 						<div className="pm-timer-bar" style={{ width: `${(100 * g.remaining) / (g.turnSeconds * 1000)}%` }} />
 					</div>
 					<div className={`pm-stage pm-word-stage bd-liquid-host ${paused ? "pm-paused" : ""}`}>
-						{/* the turn's time left as a draining liquid behind the word (the owner's «Liquid Fill») */}
-						<LiquidFill level={g.turnSeconds > 0 ? g.remaining / (g.turnSeconds * 1000) : 0} />
+						{/* the turn's time as a liquid rising from the bottom behind the word (the owner's «Liquid
+						    Fill»; empty at the start, full when the time is up — 2026-11-30) */}
+						<LiquidFill level={g.turnSeconds > 0 ? 1 - g.remaining / (g.turnSeconds * 1000) : 0} />
 						<span className="pm-kicker">
 							{paused
 								? "یک نفس تازه کن"

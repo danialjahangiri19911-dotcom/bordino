@@ -273,8 +273,9 @@ export default function DowrGame() {
 				let chosen: Chosen | null = null;
 				const livePhase = () => game.current?.getState()?.phase ?? "setup";
 				polish.current = () => {
-					// The word box: the time left as a draining liquid behind the word (the owner's «Liquid
-					// Fill», 2026-11-30), levelled by the module's own clock ring (its dash offset 0…100).
+					// The word box: the turn's time as a liquid rising from the bottom behind the word (the owner's
+					// «Liquid Fill», 2026-11-30: empty at the start, full when the time is up), levelled by the
+					// module's own clock ring (its dash offset 0…100 = the share of the time gone).
 					const stage = root.querySelector<HTMLElement>(".dr-word-stage");
 					if (stage) {
 						if (!stage.querySelector(".bd-liquid")) {
@@ -282,9 +283,9 @@ export default function DowrGame() {
 							stage.insertAdjacentHTML("afterbegin", liquidMarkup());
 						}
 						const ring = root.querySelector<SVGElement>("[data-ring]");
-						const left = ring ? 1 - Number(ring.style.strokeDashoffset || 0) / 100 : 1;
+						const gone = ring ? Number(ring.style.strokeDashoffset || 0) / 100 : 0;
 						const liquid = stage.querySelector<HTMLElement>(".bd-liquid");
-						if (liquid) setLiquid(liquid, left);
+						if (liquid) setLiquid(liquid, gone);
 					}
 					const now = cfgRef.current;
 					if (now) applyLimits(root, now.limits);
