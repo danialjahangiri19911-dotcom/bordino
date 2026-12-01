@@ -296,7 +296,8 @@ class AvatarTests(TestCase):
         path = stored.file.path
         r = self.api.delete("/api/v1/customer/profile-image/me/")
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertIsNone(result(r)["image_url"])
+        # without a photo the player's avatar shows (2026-12-01)
+        self.assertRegex(result(r)["image_url"], r"/bd/avatars/(female|male)_0\d\d\.webp$")
         self.user.customer.refresh_from_db()
         self.assertIsNone(self.user.customer.image)
         self.assertTrue(Customer.objects.filter(user=self.user).exists())
@@ -542,3 +543,68 @@ class SecurityAuditLoginTests(TestCase):
         OTPCommandRepository.create(self.user.phone_number, "4321")
         r = self.api.post(LOGIN, {"phone_number": "۰۹۱۲۰۰۰۴۱۰۱", "otp": "4321"}, format="json")
         self.assertEqual(r.status_code, 200, r.content)
+
+
+@override_settings(CACHES=LOCMEM)
+class StylizedAvatarTests(AvatarTests):
+    """The 100 stylized avatars (2026-12-01): a random one per player for their gender, a picked one
+    instead, and an uploaded photo before either."""
+
+    PROFILE = "/api/v1/customer/profile/me/"
+
+    def profile(self):
+        return result(self.api.get(self.PROFILE))
+
+    def test_a_random_avatar_for_the_gender_stable_and_following_the_gender(self):
+        from apps.users import avatars  # pylint: disable=import-outside-toplevel
+
+        first = self.profile()
+        self.assertFalse(first["has_photo"])
+        self.assertFalse(first["avatar_chosen"])
+        self.assertIn(first["avatar"], avatars.ALL)  # gender not set yet: any of the 100
+        self.assertTrue(first["image_url"].endswith(f"/bd/avatars/{first['avatar']}.webp"))
+        self.assertEqual(self.profile()["avatar"], first["avatar"])  # the same every time
+        for gender, prefix in (("F", "female_"), ("M", "male_")):
+            r = self.api.patch(self.PROFILE, {"gender": gender}, format="json")
+            self.assertEqual(r.status_code, 200, r.content)
+            self.assertTrue(result(r)["avatar"].startswith(prefix), result(r)["avatar"])
+        # players get different ones (random per player, not one for everybody)
+        seen = set()
+        for i in range(12):
+            c = Customer.objects.get(user=make_customer(f"91200007{i:02d}"))
+            c.gender = "F"
+            seen.add(avatars.avatar_for(c))
+        self.assertGreater(len(seen), 6)
+        self.assertTrue(all(a.startswith("female_") for a in seen))
+
+    def test_picking_an_avatar(self):
+        r = self.api.patch(self.PROFILE, {"avatar": "male_017"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        body = result(r)
+        self.assertEqual((body["avatar"], body["avatar_chosen"]), ("male_017", True))
+        self.assertTrue(body["image_url"].endswith("/bd/avatars/male_017.webp"))
+        # a later gender choice keeps the picked one
+        self.api.patch(self.PROFILE, {"gender": "F"}, format="json")
+        self.assertEqual(self.profile()["avatar"], "male_017")
+        # only the 100 exist
+        for bad in ("male_051", "female_000", "../x", ""):
+            self.assertEqual(self.api.patch(self.PROFILE, {"avatar": bad}, format="json").status_code, 400, bad)
+        self.assertEqual(self.profile()["avatar"], "male_017")
+
+    def test_a_photo_comes_first_and_an_avatar_replaces_it(self):
+        self.assertEqual(self.upload(self.png((64, 64))).status_code, 200)
+        body = self.profile()
+        self.assertTrue(body["has_photo"])
+        self.assertIn("/media/", body["image_url"])
+        self.user.customer.refresh_from_db()
+        path = self.user.customer.image.file.path
+        r = self.api.patch(self.PROFILE, {"avatar": "female_003"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(result(r)["has_photo"])
+        self.assertTrue(result(r)["image_url"].endswith("/bd/avatars/female_003.webp"))
+        import os  # pylint: disable=import-outside-toplevel
+
+        self.assertFalse(os.path.exists(path))  # the photo is removed, as «حذف عکس» does
+        # and a new photo comes first again
+        self.assertEqual(self.upload(self.png((64, 64))).status_code, 200)
+        self.assertIn("/media/", self.profile()["image_url"])

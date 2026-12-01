@@ -276,12 +276,10 @@ def _row(run, position: int, me_id, cfg: dict, request=None) -> dict:
     user = getattr(run.customer, "user", None)
     name = (user.username if user else "") or ""
     avatar = None
-    if show["avatar"] and public and run.customer.image_id and getattr(run.customer.image, "file", None):
-        try:
-            url = run.customer.image.file.url
-            avatar = request.build_absolute_uri(url) if request else url
-        except ValueError:
-            avatar = None
+    if show["avatar"] and public:
+        from apps.users.avatars import picture_url  # pylint: disable=import-outside-toplevel
+
+        avatar = picture_url(run.customer, request)  # the photo, else the avatar
     took = run.took.total_seconds() if run.took is not None and run.status == RunStatus.COMPLETED else None
     return {
         "position": position,

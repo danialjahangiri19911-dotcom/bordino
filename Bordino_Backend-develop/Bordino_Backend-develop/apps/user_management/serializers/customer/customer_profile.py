@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.django_helper.drf.serializers import BaseModelSerializer
+from apps.users import avatars
 from apps.users.models.customer import Customer
 
 
@@ -12,7 +13,11 @@ class CustomerProfileSerializer(BaseModelSerializer):
     favorite_categories = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     username = serializers.CharField(source="user.username", read_only=True)
     phone_number = serializers.CharField(source="user.phone_number", read_only=True)
+    # The photo, or else the avatar (2026-12-01): always a picture to show.
     image_url = serializers.SerializerMethodField(read_only=True)
+    has_photo = serializers.SerializerMethodField(read_only=True)
+    avatar = serializers.SerializerMethodField(read_only=True)
+    avatar_chosen = serializers.SerializerMethodField(read_only=True)
     consecutive_active_days = serializers.CharField(read_only=True)
     max_consecutive_days = serializers.CharField(read_only=True)
     referral_code = serializers.CharField(read_only=True)
@@ -36,6 +41,9 @@ class CustomerProfileSerializer(BaseModelSerializer):
             "signup_reasons",
             "favorite_categories",
             "image_url",
+            "has_photo",
+            "avatar",
+            "avatar_chosen",
             "referral_code",
             "referral_count",
             "tickets_total",
@@ -47,9 +55,16 @@ class CustomerProfileSerializer(BaseModelSerializer):
         return Ticket.objects.filter(customer=obj).count()
 
     def get_image_url(self, obj):
-        if obj.image and obj.image.file:
-            return self.context["request"].build_absolute_uri(obj.image.file.url)
-        return None
+        return avatars.picture_url(obj, self.context.get("request"))
+
+    def get_has_photo(self, obj) -> bool:
+        return avatars.has_photo(obj)
+
+    def get_avatar(self, obj) -> str:
+        return avatars.avatar_for(obj)
+
+    def get_avatar_chosen(self, obj) -> bool:
+        return obj.avatar in avatars.ALL
 
     def to_representation(self, instance):
         representation = super().to_representation(instance)

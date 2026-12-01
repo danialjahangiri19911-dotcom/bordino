@@ -5,6 +5,7 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import AvatarEditor from "../AvatarEditor";
+import { avatarSrc, avatarsFor } from "../avatars";
 import Icon from "../Icon";
 import { useBackHandler } from "../back";
 import { useGmProfile } from "../gm/api";
@@ -24,13 +25,84 @@ import useUserStore from "@/libs/stores/userStore";
 type ImageAnswer = ResponseApiData<{ image_url: string | null }>;
 
 /**
+ * «انتخاب آواتار» (2026-12-01): the 50 avatars for the player's gender (all 100 while it is not set),
+ * the current one marked. Picking one saves it on the server, in place of a photo.
+ */
+function AvatarGrid({ current, gender, onClose, onPicked }: { current?: string; gender?: string | null; onClose: () => void; onPicked: (imageUrl: string | null) => void }) {
+	const queryClient = useQueryClient();
+	const [picking, setPicking] = useState<string | null>(null);
+	const [problem, setProblem] = useState<string | null>(null);
+	const save = useMutate<ResponseApiData<{ image_url: string | null }>, { avatar: string }>({
+		url: `${CUSTOMER_URLS.PROFILE}/`,
+		method: "PATCH",
+		onSuccess: (data) => {
+			onPicked(data?.result?.image_url ?? null);
+			queryClient.invalidateQueries();
+		},
+		onError: (e) => {
+			setPicking(null);
+			setProblem(`آواتار ذخیره نشد: ${gameErrorMessage(e)}`);
+		},
+	});
+	useBackHandler(!save.isSending, onClose);
+	const keys = avatarsFor(gender);
+	return (
+		<div className="bd-sheet-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && !save.isSending && onClose()}>
+			<div className="bd-sheet bd-avatar-sheet" role="dialog" aria-modal="true" aria-labelledby="avatar-grid-title">
+				<p className="bd-sheet-title" id="avatar-grid-title">
+					انتخاب آواتار
+				</p>
+				<div className="bd-avatar-grid" role="listbox" aria-label="آواتارها">
+					{keys.map((key, i) => {
+						const on = (picking ?? current) === key;
+						return (
+							<button
+								key={key}
+								type="button"
+								role="option"
+								aria-selected={on}
+								aria-label={`آواتار ${i + 1}`}
+								className="bd-avatar-option"
+								disabled={save.isSending}
+								onClick={() => {
+									if (key === current) return onClose();
+									setProblem(null);
+									setPicking(key);
+									save.submitHandler({ avatar: key });
+								}}
+							>
+								<img src={avatarSrc(key)} alt="" loading="lazy" decoding="async" width={64} height={64} />
+								{on ? (
+									<span className="bd-avatar-option-mark" aria-hidden="true">
+										{picking === key && save.isSending ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="check" />}
+									</span>
+								) : null}
+							</button>
+						);
+					})}
+				</div>
+				{problem ? (
+					<p className="bd-host-problem" role="alert">
+						{problem}
+					</p>
+				) : null}
+				<button type="button" className="bd-sheet-item bd-sheet-cancel" disabled={save.isSending} onClick={onClose}>
+					انصراف
+				</button>
+			</div>
+		</div>
+	);
+}
+
+/**
  * The profile photo, as in Telegram: a tap opens a menu (gallery, camera, remove), a chosen photo
  * opens full screen to frame it, and the avatar shows the new photo at once while it uploads.
  */
-function AvatarPicker({ image }: { image?: string | null }) {
+function AvatarPicker({ image, hasPhoto, avatar, gender }: { image?: string | null; hasPhoto?: boolean; avatar?: string; gender?: string | null }) {
 	const queryClient = useQueryClient();
 	const setUser = useUserStore((s) => s.setUser);
 	const [menu, setMenu] = useState(false);
+	const [avatars, setAvatars] = useState(false);
 	const [confirmRemove, setConfirmRemove] = useState(false);
 	const [opening, setOpening] = useState(false);
 	const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
@@ -240,6 +312,13 @@ function AvatarPicker({ image }: { image?: string | null }) {
 							<>
 								<p className="bd-sheet-title">عکس پروفایل</p>
 								<button type="button" role="menuitem" className="bd-sheet-item" autoFocus onClick={() => {
+										step("avatars_open");
+										setMenu(false);
+										setAvatars(true);
+									}}>
+									<Icon name="user-round" /> انتخاب آواتار
+								</button>
+								<button type="button" role="menuitem" className="bd-sheet-item" onClick={() => {
 										step("pick_open", { via: "gallery", input: !!gallery.current });
 										picking.current = { via: "gallery", at: Date.now() };
 										gallery.current?.click();
@@ -255,7 +334,7 @@ function AvatarPicker({ image }: { image?: string | null }) {
 									}}>
 									<Icon name="camera" /> گرفتن عکس
 								</button>
-								{image ? (
+								{hasPhoto ? (
 									<button type="button" role="menuitem" className="bd-sheet-item bd-sheet-danger" onClick={() => setConfirmRemove(true)}>
 										<Icon name="trash-2" /> حذف عکس
 									</button>
@@ -267,6 +346,19 @@ function AvatarPicker({ image }: { image?: string | null }) {
 						</button>
 					</div>
 				</div>
+			) : null}
+			{avatars ? (
+				<AvatarGrid
+					current={hasPhoto ? undefined : avatar}
+					gender={gender}
+					onClose={() => setAvatars(false)}
+					onPicked={(url) => {
+						step("avatar_picked");
+						if (url) setUser({ image_url: url });
+						setPreview(null);
+						setAvatars(false);
+					}}
+				/>
 			) : null}
 			{photo ? (
 				<AvatarEditor
@@ -298,7 +390,7 @@ export default function Profile() {
 				<LoadState loading={isLoading} error={error} onRetry={refetch} />
 			) : (
 				<div className="rt-profile-hero">
-					<AvatarPicker image={profile.image_url} />
+					<AvatarPicker image={profile.image_url} hasPhoto={profile.has_photo ?? !!profile.image_url} avatar={profile.avatar} gender={profile.gender} />
 					<div>
 						<h2>{profile.username || "کاربر بردینو"}</h2>
 						<p dir="ltr" className="bd-phone">

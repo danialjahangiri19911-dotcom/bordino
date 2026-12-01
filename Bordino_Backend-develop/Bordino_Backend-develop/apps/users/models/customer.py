@@ -64,6 +64,8 @@ class Customer(AbstractBaseModel):
         verbose_name=_("image"),
         related_name="customer_images",
     )
+    # The avatar the player picked (apps/users/avatars.py); empty = a random one for their gender.
+    avatar = models.CharField(verbose_name=_("avatar"), max_length=16, blank=True, default="")
     registration_step = models.CharField(
         verbose_name=_("registration step"),
         max_length=20,

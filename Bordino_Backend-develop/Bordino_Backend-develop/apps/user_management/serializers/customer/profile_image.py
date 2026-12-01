@@ -24,9 +24,9 @@ class CustomerProfileImageSerializer(BaseModelSerializer):
         self.profile_service = CustomerProfileService()
 
     def get_image_url(self, obj):
-        if obj.image and obj.image.file:
-            return self.context["request"].build_absolute_uri(obj.image.file.url)
-        return None
+        from apps.users.avatars import picture_url  # pylint: disable=import-outside-toplevel
+
+        return picture_url(obj, self.context.get("request"))  # the photo, else the avatar
 
     def validate_image(self, value):
         """

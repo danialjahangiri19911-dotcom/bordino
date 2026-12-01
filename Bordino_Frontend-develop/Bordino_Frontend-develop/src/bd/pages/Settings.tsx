@@ -541,7 +541,7 @@ export function Achievements() {
 							bestStreak: Number(profile.max_consecutive_days) || 0,
 							tickets: profile.tickets_total ?? points.account?.total_tickets ?? 0,
 							friends: profile.referral_count ?? 0,
-							hasPhoto: !!profile.image_url,
+							hasPhoto: !!(profile.has_photo ?? profile.image_url) || !!profile.avatar_chosen,
 						}}
 					/>
 				</>

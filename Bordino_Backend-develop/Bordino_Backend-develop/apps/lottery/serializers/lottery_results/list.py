@@ -132,9 +132,9 @@ class LotteryMatchResultSerializer(BaseModelSerializer):
             request = self.context.get("request")
             customers = Customer.objects.filter(id__in=customer_ids).select_related("user", "image")
             for customer in customers:
-                avatar = None
-                if customer.image and customer.image.file and request:
-                    avatar = request.build_absolute_uri(customer.image.file.url)
+                from apps.users.avatars import picture_url  # pylint: disable=import-outside-toplevel
+
+                avatar = picture_url(customer, request)  # the photo, else the avatar
                 customer_info[str(customer.id)] = {
                     "username": customer.user.username if customer.user else None,
                     "avatar": avatar,

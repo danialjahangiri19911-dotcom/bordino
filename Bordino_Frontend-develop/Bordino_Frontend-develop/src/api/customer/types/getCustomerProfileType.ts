@@ -22,7 +22,13 @@ interface CustomerProfileResponse {
 	signup_reasons: string[];
 	favorite_categories: string[];
 	phone_number: string;
+	/** The photo, or else the avatar: always a picture (2026-12-01). */
 	image_url: string;
+	/** An uploaded photo (not an avatar). */
+	has_photo?: boolean;
+	/** The player's avatar (bd/avatars.ts), picked or drawn for their gender. */
+	avatar?: string;
+	avatar_chosen?: boolean;
 	referral_code?: string;
 	referral_count?: number;
 	/** Every ticket ever held, all lotteries (achievement badges). */

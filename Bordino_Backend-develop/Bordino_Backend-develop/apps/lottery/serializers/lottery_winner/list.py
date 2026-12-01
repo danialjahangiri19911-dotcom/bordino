@@ -52,6 +52,8 @@ class LotteryWinnerSerializer(BaseModelSerializer):
     def get_avatar(self, obj):
         customer = self._customer()
         request = self.context.get("request")
-        if customer and customer.image and customer.image.file and request:
-            return request.build_absolute_uri(customer.image.file.url)
+        if customer:
+            from apps.users.avatars import picture_url  # pylint: disable=import-outside-toplevel
+
+            return picture_url(customer, request)  # the photo, else the avatar
         return None
