@@ -31,6 +31,9 @@ def prices() -> dict:
             "score_value", flat=True
         )
     ]
+    # A free round pays no coins (crash/services/sudoku.report, 2026-11-30): no entry fee, no reward.
+    if not out["sudoku"]["fee_max"]:
+        paid = []
     out["sudoku"].update({"reward_min": min(paid) if paid else 0, "reward_max": max(paid) if paid else 0})
     # (2026-11-30 pricing) the paid 2048 undo and the host sessions, from the same configuration
     from apps.wallet.services import host_session  # pylint: disable=import-outside-toplevel

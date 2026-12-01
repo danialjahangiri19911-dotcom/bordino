@@ -105,6 +105,16 @@ class Free2048AndUndoTests(TestCase):
         self.assertEqual((games["dowr"]["host_cost"], games["dowr"]["host_hours"]), (3000, 3))
         self.assertEqual(games["pantomime"]["host_cost"], 2000)
 
+    def test_free_sudoku_advertises_no_reward(self):
+        for level in ("easy", "medium", "hard"):
+            price("sudoku", 0, level)
+        ScoreConfiguration.objects.update_or_create(
+            section="sudoku", action_type="easy_level_completed", defaults={"score_value": 500, "is_active": True}
+        )
+        self.api.force_authenticate(make_customer("9120030005"))
+        sudoku = body(self.api.get("/api/v1/wallet/games/prices/"))["games"]["sudoku"]
+        self.assertEqual(sudoku, {"fee_min": 0, "fee_max": 0, "reward_min": 0, "reward_max": 0})
+
 
 @override_settings(CACHES=LOCMEM)
 class RewardedVideo20Tests(TestCase):
