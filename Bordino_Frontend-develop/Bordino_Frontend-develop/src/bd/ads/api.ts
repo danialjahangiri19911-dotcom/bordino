@@ -117,7 +117,7 @@ export function traceClaim(sessionId: string | undefined, started: number, resul
 }
 
 /** The app stopped waiting, Adivery's confirmation had not come yet: it still pays when it comes. */
-export const LATE_CONFIRMATION = "ویدیو ثبت شد. تأیید ادیوری هنوز نرسیده؛ به‌محض رسیدن، سکه خودکار به کیفت اضافه می‌شود و خبرت می‌کنیم.";
+export const LATE_CONFIRMATION = "ویدیو ثبت شد. بعد از تأیید، سکه‌ها به کیف پولت اضافه می‌شن.";
 
 /** Asks the server for the reward; it pays once, and only when the provider confirms the view. */
 export const claimAd = (sessionId: string) => untilConfirmed(() => call<AdClaim>("post", `${SESSIONS}${sessionId}/complete/`, {}));

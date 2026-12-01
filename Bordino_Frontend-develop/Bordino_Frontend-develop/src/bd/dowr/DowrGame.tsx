@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { HostBar, HostOfferSheet, useHostSession } from "../host";
 import { liquidMarkup, setLiquid } from "../LiquidFill";
 import { useEffect, useRef, useState } from "react";
 
@@ -57,6 +59,10 @@ function loadModule(): Promise<DowrApi> {
 const LOOK = { brutal: "brutal", neon: "neon", neu: "neu" } as const;
 
 /** Keeps the setup within what Bordino allows (the admin's limits): longer games and the bomb off the list. */
+/** The free game's card timer (the module's own default). */
+const STANDARD_SECONDS = "30";
+const faToLatin = (t: string) => t.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+
 function applyLimits(root: HTMLElement, limits: DowrConfig["limits"]) {
 	const cap = (setting: string, max: number) => {
 		const select = root.querySelector<HTMLSelectElement>(`select[data-setting="${setting}"]`);
@@ -179,6 +185,18 @@ export default function DowrGame() {
 	// never for its turns and rounds inside one game. A paid start the module refused (no cards for
 	// the chosen topics…) is kept as a credit for the next start: never paid twice.
 	const entry = useEntryFee("dowr", router.push);
+	// Host session (2026-11-30): free = the general cards (every topic), the standard timer (30 s), no
+	// Bomb; choosing topics, the card timer and Bomb mode are unlocked for the whole group by the host's
+	// three-hour session. A tap on a locked control opens the offer — it never charges anything.
+	const hostSession = useHostSession("dowr");
+	const hostRef = useRef(hostSession);
+	hostRef.current = hostSession;
+	const [hostSheet, setHostSheet] = useState<null | { reason?: string; then?: () => void; free?: () => void }>(null);
+	const openHost = useRef((sheet: { reason?: string; then?: () => void; free?: () => void }) => setHostSheet(sheet));
+	const [hostSlot, setHostSlot] = useState<HTMLElement | null>(null);
+	const hostSlotRef = useRef<HTMLElement | null>(null);
+	const premiumGame = useRef(false);
+	const lastRound = useRef(1);
 	const entryRef = useRef(entry);
 	entryRef.current = entry;
 	const paidCredit = useRef(false);
@@ -272,7 +290,46 @@ export default function DowrGame() {
 				// with it, without the setup page, so it is checked against the limits there.
 				let chosen: Chosen | null = null;
 				const livePhase = () => game.current?.getState()?.phase ?? "setup";
+				let hostPass = false; // (our own clicks: the module's handlers, not the host gate)
+				const own = (el: HTMLElement) => {
+					hostPass = true;
+					try {
+						el.click();
+					} finally {
+						hostPass = false;
+					}
+				};
 				polish.current = () => {
+					// Without a host session: the free game's settings, kept (the controls locked).
+					const active = hostRef.current.activeNow();
+					root.classList.toggle("dowr-host-locked", !active);
+					const seconds = root.querySelector<HTMLSelectElement>('select[data-setting="seconds"]');
+					const bomb = root.querySelector<HTMLInputElement>('input[data-setting="bombEnabled"]');
+					if (!active) {
+						if (seconds && seconds.value !== STANDARD_SECONDS && [...seconds.options].some((o) => o.value === STANDARD_SECONDS)) {
+							seconds.value = STANDARD_SECONDS;
+							seconds.dispatchEvent(new Event("change", { bubbles: true }));
+						}
+						if (bomb?.checked) {
+							bomb.checked = false;
+							bomb.dispatchEvent(new Event("change", { bubbles: true }));
+						}
+						for (const b of root.querySelectorAll<HTMLElement>('[data-category][aria-pressed="false"]')) own(b);
+					}
+					if (seconds) seconds.disabled = !active;
+					if (bomb) bomb.disabled = !active;
+					// The host's line under the setup's heading (React draws it into this slot).
+					const setupHeading = root.querySelector(".dr-setup-heading");
+					let slot = root.querySelector<HTMLElement>(".dowr-host-slot");
+					if (setupHeading && !slot) {
+						slot = document.createElement("div");
+						slot.className = "dowr-host-slot";
+						setupHeading.insertAdjacentElement("afterend", slot);
+					}
+					if (slot !== hostSlotRef.current) {
+						hostSlotRef.current = slot;
+						setHostSlot(slot);
+					}
 					// The word box: the turn's time as a liquid rising from the bottom behind the word (the owner's
 					// «Liquid Fill», 2026-11-30: empty at the start, full when the time is up), levelled by the
 					// module's own clock ring (its dash offset 0…100 = the share of the time gone).
@@ -326,6 +383,67 @@ export default function DowrGame() {
 						root.querySelector<HTMLButtonElement>('[data-act="settings"]')?.click();
 						root.querySelector<HTMLButtonElement>('[data-act="rules"]')?.click();
 						polish.current?.();
+					},
+					true,
+				);
+				// The host gate (before the entry fee): locked controls open the offer; a premium game starts,
+				// and each new round of it begins, only with a session the server confirms now.
+				const isPremium = () =>
+					!!root.querySelector('[data-category][aria-pressed="false"]') ||
+					(root.querySelector<HTMLSelectElement>('select[data-setting="seconds"]')?.value ?? STANDARD_SECONDS) !== STANDARD_SECONDS ||
+					!!root.querySelector<HTMLInputElement>('input[data-setting="bombEnabled"]')?.checked;
+				const roundShown = () => Number(faToLatin(root.querySelector(".dr-turn span")?.textContent ?? "").match(/\d+/)?.[0] ?? 0);
+				root.addEventListener(
+					"click",
+					(e) => {
+						if (hostPass) return;
+						const t = e.target as Element | null;
+						const locked = t?.closest?.('[data-category], .dr-bomb-settings, label:has(input[data-setting="bombEnabled"]), label:has(select[data-setting="seconds"])');
+						if (locked && !hostRef.current.activeNow()) {
+							e.stopImmediatePropagation();
+							e.preventDefault();
+							openHost.current({});
+							return;
+						}
+						const start = t?.closest?.<HTMLElement>('[data-act="start"]');
+						if (start) {
+							if (!isPremium()) {
+								premiumGame.current = false;
+								return;
+							}
+							e.stopImmediatePropagation();
+							e.preventDefault();
+							void hostRef.current.confirmActive().then((ok) => {
+								if (!ok) return openHost.current({ reason: "این تنظیمات از امکانات میزبان است." });
+								premiumGame.current = true;
+								lastRound.current = 1;
+								own(start);
+							});
+							return;
+						}
+						const ready = t?.closest?.<HTMLElement>('[data-act="ready"]');
+						if (ready && premiumGame.current && roundShown() > lastRound.current) {
+							e.stopImmediatePropagation();
+							e.preventDefault();
+							const round = roundShown();
+							const go = () => {
+								lastRound.current = round;
+								own(ready);
+							};
+							void hostRef.current.confirmActive().then((ok) =>
+								ok
+									? go()
+									: openHost.current({
+											reason: "زمان امکانات میزبان تمام شد؛ این دور به آخر رسید. برای دور بعد تمدید کن یا بازی رایگان را از نو شروع کن.",
+											then: go,
+											free: () => {
+												premiumGame.current = false;
+												const reset = root.querySelector<HTMLElement>('[data-act="reset"]');
+												if (reset) own(reset);
+											},
+										}),
+							);
+						}
 					},
 					true,
 				);
@@ -447,6 +565,27 @@ export default function DowrGame() {
 	const recent = history.data?.result?.games ?? [];
 	return (
 		<div className={`dowr-page dowr-${look}`} data-scheme={scheme}>
+			{hostSlot ? createPortal(<HostBar game="dowr" host={hostSession} onOpen={() => setHostSheet({})} />, hostSlot) : null}
+			{hostSheet ? (
+				<div className={`bd-product dowr-host-layer ${styleClass(style)}`}>
+					<HostOfferSheet
+						game="dowr"
+						host={hostSession}
+						reason={hostSheet.reason}
+						onActivated={() => {
+							const then = hostSheet.then;
+							setHostSheet(null);
+							polish.current?.();
+							then?.();
+						}}
+						onFree={() => {
+							const free = hostSheet.free;
+							setHostSheet(null);
+							free?.();
+						}}
+					/>
+				</div>
+			) : null}
 			{config.isLoading || config.error ? (
 				<div className={`bd-product dowr-bar ${styleClass(style)}`}>
 					<LoadState loading={config.isLoading} error={config.error} onRetry={config.refetch} />

@@ -93,10 +93,8 @@ export default function RewardOffer({ offer, gameName, placement, onPlay, onCanc
 						<span className="bd-reward-coin">
 							<Icon name="check" />
 						</span>
-						<b id="reward-title">
-							<bdi dir="ltr">+{fa(step.points)}</bdi> سکه
-						</b>
-						<p>به کیفت اضافه شد. بریم سراغ {gameName}…</p>
+						<b id="reward-title">{fa(step.points)} سکه به کیف پولت اضافه شد.</b>
+						<p>بریم سراغ {gameName}…</p>
 					</div>
 				) : step.kind === "late" ? (
 					<>

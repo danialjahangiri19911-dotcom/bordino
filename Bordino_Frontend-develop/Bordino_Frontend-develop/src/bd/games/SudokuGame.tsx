@@ -374,6 +374,8 @@ export default function SudokuGame() {
 
 	const lives = Math.max(0, game.maxMistakes - game.mistakes);
 	const canHint = playing && game.remainingHints > 0 && !fixed && !selValue;
+	// A locked level opens by winning, never by paying (2026-11-30): its lock says how.
+	const lockNote = (key: Difficulty) => (unlockedLevel(key) ? "" : key === "medium" ? " · با ۱ برد آسان باز می‌شود" : " · با ۲ برد متوسط باز می‌شود");
 	const unlockText =
 		completions.easy < 1
 			? "با یک برد آسان، سطح متوسط باز می‌شود."
@@ -390,13 +392,13 @@ export default function SudokuGame() {
 					? "یادداشت روشن است؛ عددهای احتمالی را انتخاب کن."
 					: `سطر ${fa(sel.x + 1)}، ستون ${fa(sel.y + 1)} · عدد دلخواه را وارد کن.`;
 	const dialog: Record<string, [string, string]> = {
-		ready: ["یک جدول، یک ذهن آرام", playCost !== undefined ? `هر بازی ${fa(playCost)} سکه${points !== undefined ? ` · موجودی تو ${fa(points)} سکه` : ""}` : "هزینهٔ بازی در حال دریافت است…"],
+		ready: ["یک جدول، یک ذهن آرام", playCost === undefined ? "هزینهٔ بازی در حال دریافت است…" : playCost ? `هر بازی ${fa(playCost)} سکه${points !== undefined ? ` · موجودی تو ${fa(points)} سکه` : ""}` : "بازی رایگان است؛ سطح‌ها با برد باز می‌شوند."],
 		won: ["عالی بود، جدول کامل شد!", `${fa(game.mistakes)} خطا · ${fa(game.maxHints - game.remainingHints)} کمک · ${unlockText}`],
 		lost: [
 			"این بار تمام شد",
-			`${game.mistakes >= game.maxMistakes ? "همهٔ فرصت‌ها استفاده شد." : "زمان تمام شد."}${playCost !== undefined ? ` ادامهٔ همین جدول ${fa(playCost)} سکه است.` : ""}`,
+			`${game.mistakes >= game.maxMistakes ? "همهٔ فرصت‌ها استفاده شد." : "زمان تمام شد."}${playCost === undefined ? "" : playCost ? ` ادامهٔ همین جدول ${fa(playCost)} سکه است.` : " ادامهٔ همین جدول رایگان است."}`,
 		],
-		new: ["یک جدول تازه؟", "پیشرفت این جدول از بین می‌رود و بازی تازه دوباره سکه می‌گیرد."],
+		new: ["یک جدول تازه؟", playCost ? "پیشرفت این جدول از بین می‌رود و بازی تازه دوباره سکه می‌گیرد." : "پیشرفت این جدول از بین می‌رود و یک جدول تازه شروع می‌شود."],
 		level: ["سطح را عوض کنیم؟", `این جدول کنار گذاشته می‌شود و در سطح ${label(pendingLevel)} بازی تازه شروع می‌کنی.`],
 		pause: ["کمی استراحت", "زمان و موسیقی متوقف شده‌اند؛ جدول تا ادامهٔ بازی پنهان است."],
 	};
@@ -441,7 +443,7 @@ export default function SudokuGame() {
 					<b>هر عدد، فقط یک‌بار</b>
 					<p>هر سطر، ستون و مربع ۳×۳ باید عددهای ۱ تا ۹ را بدون تکرار داشته باشد. یک خانه را انتخاب کن و عدد را بزن. در حالت یادداشت، عددهای احتمالی را علامت بزن.</p>
 					<small>
-						هر بازی سکه می‌گیرد؛ زمان، تعداد فرصت و کمک را تنظیمات بازی در سرور تعیین می‌کند. با یک برد آسان، متوسط و با دو برد متوسط، سخت باز می‌شود. صفحه‌کلید: ۱ تا ۹، جهت‌نما، Delete و N برای یادداشت.
+						{playCost ? "هر بازی سکه می‌گیرد" : "بازی در هر سه سطح رایگان است و حل جدول سکه نمی‌دهد"}؛ زمان، تعداد فرصت و کمک را تنظیمات بازی در سرور تعیین می‌کند. سطح‌ها با برد باز می‌شوند، نه با پرداخت: با یک برد آسان، متوسط و با دو برد متوسط، سخت. صفحه‌کلید: ۱ تا ۹، جهت‌نما، Delete و N برای یادداشت.
 					</small>
 					<EntryFeeNote fee={playCost} />
 				</section>
@@ -539,7 +541,7 @@ export default function SudokuGame() {
 													{LEVELS.map(([key, name]) => (
 														<button key={key} type="button" className="sd-secondary" role="radio" aria-checked={level === key} disabled={!unlockedLevel(key)} onClick={() => setLevel(key)}>
 															{name}
-															{unlockedLevel(key) ? "" : " · قفل"}
+															{lockNote(key)}
 														</button>
 													))}
 												</div>
@@ -651,7 +653,7 @@ export default function SudokuGame() {
 								{LEVELS.map(([key, name]) => (
 									<option key={key} value={key} disabled={!unlockedLevel(key)}>
 										{name}
-										{unlockedLevel(key) ? "" : " · قفل"}
+										{lockNote(key)}
 									</option>
 								))}
 							</select>
@@ -660,7 +662,7 @@ export default function SudokuGame() {
 					<p className="sd-unlock">{unlockText}</p>
 					<footer className="sd-footer">
 						<span>{status === "won" ? "جدول کامل شد" : `${label(game.difficulty ?? level)} · ${noteMode ? "حالت یادداشت" : "حالت عدد"}`}</span>
-						<span>{playCost !== undefined ? `هر بازی ${fa(playCost)} سکه` : ""}</span>
+						<span>{playCost === undefined ? "" : playCost ? `هر بازی ${fa(playCost)} سکه` : "رایگان"}</span>
 					</footer>
 				</main>
 				<p className="sd-sr" aria-live="polite">

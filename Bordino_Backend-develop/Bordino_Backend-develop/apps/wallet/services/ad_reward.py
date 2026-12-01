@@ -62,6 +62,10 @@ DEFAULTS = {
 logger = logging.getLogger(__name__)
 
 
+def _fa(n: int) -> str:
+    return str(n).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
 def setting(key: str):
     return SystemConfiguration.objects.get(key, DEFAULTS[key])
 
@@ -190,7 +194,11 @@ def start(customer: Customer, placement: str, points: int | None = None, sdk_ref
     this view, when it is another player's (see AdRewardSession.sdk_ref); anything else is dropped."""
     o = offer(customer)
     if not o.available:
-        raise AdRewardError("فعلاً ویدیوی جایزه‌داری نیست؛ سقف امروز پر شده یا این بخش خاموش است.")
+        # (2026-11-30 wording) the day's limit reached, or nothing to show now
+        if o.remaining_today <= 0:
+            limit = max(0, int(setting("AD_REWARD_DAILY_LIMIT")))
+            raise AdRewardError(f"امروز هر {_fa(limit)} ویدیوی جایزه‌دار رو دیدی.")
+        raise AdRewardError("الان ویدیویی در دسترس نیست. می‌تونی بازی رو ادامه بدی.")
     p = PROVIDERS[o.provider]
     held = str(sdk_ref or "").strip()[:100]
     if held and (p.name != AdiveryProvider.name or held == player_ref(customer) or _player_from_ref(held) is None):

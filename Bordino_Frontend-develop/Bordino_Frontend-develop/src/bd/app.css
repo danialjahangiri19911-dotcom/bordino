@@ -1189,3 +1189,21 @@ body { margin: 0; }
 .sp-timer { --liquid: var(--sp-accent); }
 .sp-timer.bd-liquid-host { overflow: visible; }
 .sp-timer > .bd-liquid { inset: 5%; border-radius: 50%; }
+
+/* Host sessions (bd/host.tsx, 2026-11-30): the setup's offer/active line, the lock tag, the offer sheet.
+   Long Persian labels wrap; nothing is cut at phone width. */
+.bd-host-bar { display: flex; align-items: center; gap: 8px; width: 100%; margin: 10px 0; padding: 10px 12px; border-radius: 12px; font: inherit; font-size: 13px; line-height: 1.7; text-align: start; white-space: normal; }
+.bd-host-bar svg { width: 18px; height: 18px; flex: none; }
+.bd-host-on { background: color-mix(in srgb, var(--bd-positive, #1e7334) 12%, transparent); color: inherit; }
+button.bd-host-offer { border: 1.5px dashed currentColor; background: transparent; color: inherit; cursor: pointer; }
+.bd-host-lock { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 600; background: color-mix(in srgb, currentColor 12%, transparent); white-space: nowrap; }
+.bd-host-lock svg { width: 12px; height: 12px; }
+.bd-host-sheet .bd-host-features { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.bd-host-sheet .bd-host-features li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.7; }
+.bd-host-sheet .bd-host-features svg { width: 16px; height: 16px; flex: none; margin-top: 4px; color: var(--bd-positive, #1e7334); }
+.bd-host-sheet .bd-host-free { font-size: 12px; opacity: .85; margin: 0 0 8px; line-height: 1.8; }
+.bd-host-sheet .bd-host-problem { margin: 0 0 8px; font-size: 13px; color: var(--bd-negative, #b3261e); font-weight: 600; }
+/* Dowr's host gate: the free game's locked controls look locked; the offer layer adds no box of its own. */
+.dowr-host-locked :is(.dr-categories, label:has(select[data-setting="seconds"]), label:has(input[data-setting="bombEnabled"]), .dr-bomb-settings) { opacity: .55; }
+.dowr-host-locked .dr-categories::before { content: "انتخاب موضوع: ویژهٔ میزبان"; display: block; width: 100%; font-size: 12px; font-weight: 600; margin-bottom: 4px; opacity: 1; }
+#bordino-directions .dowr-host-layer { border: 0; background: none; padding: 0; min-height: 0; }

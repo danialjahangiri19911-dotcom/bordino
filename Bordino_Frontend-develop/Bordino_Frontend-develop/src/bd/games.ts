@@ -21,7 +21,7 @@ export interface GameEntry {
 
 /** The games this app really has (each opens its own engine). */
 export const GAMES: GameEntry[] = [
-	{ id: "sudoku", name: "سودوکو", tag: "تمرکز", blurb: "چالش اعداد و تمرکز", icon: "puzzle", group: "puzzle", href: R.sudoku, pays: "coins", price: "sudoku" },
+	{ id: "sudoku", name: "سودوکو", tag: "تمرکز", blurb: "چالش اعداد و تمرکز", icon: "puzzle", group: "puzzle", href: R.sudoku, pays: "none", price: "sudoku" }, // (free since 2026-11-30: a free game pays no coins)
 	{ id: "game2048", name: "۲۰۴۸", tag: "اعداد", blurb: "ترکیب عددها و ساختن رکورد", icon: "grid-2x2", group: "puzzle", href: R.game2048, pays: "score", price: "game_2048" },
 	{ id: "crash", name: "انفجار", tag: "آرکید", blurb: "ضریب بالا می‌رود؛ قبل از انفجار برداشت کن", icon: "rocket", logo: "/bd/games/crash-logo.svg", group: "arcade", href: R.crash, pays: "bet", price: "crash" },
 	{ id: "chicken", name: "مرغ فراری", tag: "آرکید", blurb: "از خیابان رد شو و ضریب را بالا ببر", icon: "bird", logo: "/bd/games/chicken-logo.svg", group: "arcade", href: R.chicken, pays: "bet", price: "chicken" },

@@ -1,5 +1,6 @@
 "use client";
 
+import { HostBar, HostLock, HostOfferSheet, useHostSession } from "../host";
 import LiquidFill from "../LiquidFill";
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -106,7 +107,7 @@ export default function PantomimeGame() {
 		rounds: 3,
 		difficulty: 0,
 		mode: "classic",
-		format: "challenge",
+		format: "duel", // (free since 2026-11-30: one word per turn; the group's own cards are a host feature)
 		categories: [],
 	});
 	const settingsRef = useRef(settings);
@@ -127,6 +128,14 @@ export default function PantomimeGame() {
 	const [, rerender] = useReducer((n: number) => n + 1, 0);
 
 	const gameRef = useRef<Game | null>(restored?.game ?? null);
+	// Host session (2026-11-30): free = «تک‌کلمه‌ای نوبتی» with one performer; the group's own cards
+	// («چالش»), timed record («رکورد در زمان») and reverse play are unlocked for the whole group by the
+	// host's three-hour session. Opening the offer or tapping a locked feature never charges anything.
+	const host = useHostSession("pantomime");
+	const premium = (s: { format?: Format; mode?: Mode }) => (s.format ?? "duel") !== "duel" || s.mode === "reverse";
+	const premiumGame = useRef(!!restored && premium(restored.settings));
+	const [hostSheet, setHostSheet] = useState<null | { reason?: string; then: () => void; free?: () => void }>(null);
+	const needHost = (then: () => void, reason?: string) => (host.activeNow() ? then() : setHostSheet({ reason, then }));
 	const gameId = useRef(restored?.id ?? "");
 	const savedFor = useRef("");
 	const audio = useRef<PantomimeSound | null>(null);
@@ -435,7 +444,16 @@ export default function PantomimeGame() {
 	// a game that cannot start is never paid for — then charged once, then begins. A game restored
 	// from this device (the page opened again) was paid when it started: never charged again.
 	const entry = useEntryFee("pantomime", push);
-	const startPaidGame = () => {
+	// A premium game starts only with a session the server confirms now (not just the cached state).
+	const startPaidGame = async () => {
+		if (premium(settings) && !(await host.confirmActive())) {
+			setHostSheet({ reason: "این تنظیمات از امکانات میزبان است.", then: startPaidGameNow });
+			return;
+		}
+		startPaidGameNow();
+	};
+	const startPaidGameNow = () => {
+		premiumGame.current = premium(settings);
 		if (!config || !limits || !config.enabled) {
 			startGame(); // (says why nothing starts; nothing is charged)
 			return;
@@ -488,6 +506,25 @@ export default function PantomimeGame() {
 		focusAct(g.phase === "playing" ? "correct" : "pause");
 	};
 
+	// Before a new ROUND of a premium game, the session must still be on (the round that was being
+	// played when it ended is finished first): else renew, or go back to the free game.
+	const nextTurnChecked = async () => {
+		const g = gameRef.current;
+		const teams = g?.scores.length ?? 0;
+		const newRound = !!g && teams > 0 && (g.turn + 1) % teams === 0 && g.turn + 1 < g.config.rounds * teams;
+		if (g && premiumGame.current && newRound && !(await host.confirmActive())) {
+			setHostSheet({
+				reason: "زمان امکانات میزبان تمام شد؛ این دور به آخر رسید. برای دور بعد تمدید کن یا بازی رایگان را شروع کن.",
+				then: nextTurn,
+				free: () => {
+					setSettings((s) => ({ ...s, format: "duel", mode: "classic" }));
+					backToSettings();
+				},
+			});
+			return;
+		}
+		nextTurn();
+	};
 	const nextTurn = () => {
 		const g = gameRef.current;
 		if (!g) return;
@@ -689,12 +726,19 @@ export default function PantomimeGame() {
 					aria-pressed={settings.format === id}
 					key={id}
 					onClick={() => {
-						setSettings((s) => ({ ...s, format: id }));
-						setSetupError("");
+						const pick = () => {
+							setSettings((s) => ({ ...s, format: id }));
+							setSetupError("");
+						};
+						if (id === "duel") pick();
+						else needHost(pick);
 					}}
 				>
 					<Icon name={icon} />
-					<strong>{FORMAT_NAME[id]}</strong>
+					<strong>
+						{FORMAT_NAME[id]}
+						{id !== "duel" && !host.activeNow() ? <HostLock /> : null}
+					</strong>
 					<span>{desc}</span>
 				</button>
 			))}
@@ -746,6 +790,7 @@ export default function PantomimeGame() {
 					<h3>چطور بازی کنیم؟</h3>
 					<EntryFeeNote fee={entry.fee} />
 				</div>
+				<HostBar game="pantomime" host={host} onOpen={() => setHostSheet({ then: () => undefined })} />
 				{modeButtons}
 				<div className="pm-config">
 					<label hidden={settings.format === "challenge"}>
@@ -763,9 +808,17 @@ export default function PantomimeGame() {
 				</div>
 				<label className="pm-acting-label">
 					روش اجرا
-					<select data-setting="mode" value={settings.mode} onChange={(e) => setSettings((s) => ({ ...s, mode: e.target.value as Mode }))}>
+					<select
+						data-setting="mode"
+						value={settings.mode}
+						onChange={(e) => {
+							const mode = e.target.value as Mode;
+							if (mode === "reverse") needHost(() => setSettings((s) => ({ ...s, mode })));
+							else setSettings((s) => ({ ...s, mode }));
+						}}
+					>
 						{option("classic", "یک نفر اجرا کند؛ تیم حدس بزند")}
-						{option("reverse", "همه اجرا کنند؛ یک نفر حدس بزند")}
+						{option("reverse", host.activeNow() ? "همه اجرا کنند؛ یک نفر حدس بزند" : "همه اجرا کنند؛ یک نفر حدس بزند (ویژهٔ میزبان)")}
 					</select>
 				</label>
 				{settings.format === "challenge" ? (
@@ -1211,7 +1264,7 @@ export default function PantomimeGame() {
 							</>
 						),
 						"next",
-						nextTurn,
+						() => void nextTurnChecked(),
 						"pm-primary",
 					)}
 				</>
@@ -1344,6 +1397,23 @@ export default function PantomimeGame() {
 				onPointerDownCapture={unlockAudio}
 				onKeyDownCapture={unlockAudio}
 			>
+				{hostSheet ? (
+					<HostOfferSheet
+						game="pantomime"
+						host={host}
+						reason={hostSheet.reason}
+						onActivated={() => {
+							const then = hostSheet.then;
+							setHostSheet(null);
+							then();
+						}}
+						onFree={() => {
+							const free = hostSheet.free;
+							setHostSheet(null);
+							free?.();
+						}}
+					/>
+				) : null}
 				<GameSettings open={showSettings} onClose={() => setShowSettings(false)} game="پانتومیم" look={bdStyle} dark={scheme === "dark"} rows={[
 					{ kind: "toggle", id: "sound", label: "موسیقی و افکت‌ها", on: !muted, onChange: () => void toggleSound() },
 					{ kind: "choice", id: "difficulty", label: "سختی مشترک", hint: game && game.phase !== "finished" ? "برای بازی بعدی؛ بازی فعلی تغییر نمی‌کند." : undefined, value: String(settings.difficulty), options: [0, 1, 2, 3].map((i) => ({ value: String(i), label: LEVELS[i] })), onChange: (v) => setSettings((s) => ({ ...s, difficulty: Number(v) })), disabled: !!game && game.phase !== "finished" },
