@@ -538,7 +538,7 @@ export default function ChickenGame() {
 									<div className="ck-setting">
 										<span className="ck-label">سکهٔ هر شرط</span>
 										<div className="ck-stake-strip" dir="ltr">
-											<button type="button" aria-label="کم کردن سکه" disabled={locked || amount <= minBet} onClick={(e) => { setAmountText(String(Math.max(minBet, (Number.isFinite(amount) ? amount : minBet) - 1))); stretchPill(e); }}>
+											<button type="button" className="bd-step-btn" aria-label="کم کردن سکه" disabled={locked || amount <= minBet} onClick={(e) => { setAmountText(String(Math.max(minBet, (Number.isFinite(amount) ? amount : minBet) - 1))); stretchPill(e); }}>
 												−
 											</button>
 											<input
@@ -550,7 +550,7 @@ export default function ChickenGame() {
 												aria-invalid={!!amountError}
 												onChange={(e) => setAmountText(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, "").slice(0, 7))}
 											/>
-											<button type="button" aria-label="زیاد کردن سکه" disabled={locked || amount >= maxBet} onClick={(e) => { setAmountText(String(Math.min(maxBet, (Number.isFinite(amount) ? amount : minBet - 1) + 1))); stretchPill(e); }}>
+											<button type="button" className="bd-step-btn" aria-label="زیاد کردن سکه" disabled={locked || amount >= maxBet} onClick={(e) => { setAmountText(String(Math.min(maxBet, (Number.isFinite(amount) ? amount : minBet - 1) + 1))); stretchPill(e); }}>
 												+
 											</button>
 										</div>

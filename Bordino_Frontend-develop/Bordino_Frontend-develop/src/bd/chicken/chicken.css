@@ -288,3 +288,8 @@
 .ck-game .ck-finish{position:absolute;top:var(--ck-ground,280px);left:50%;transform:translate(-50%,-50%);background:var(--ck-accent);color:var(--ck-on);border:3px solid var(--ck-line);box-shadow:3px 3px 0 var(--ck-line);padding:6px 8px;font:800 13px/1.3 Vazirmatn,Tahoma,sans-serif;white-space:nowrap;border-radius:3px}
 /* The header's buttons like every other game's (sudoku, 2048, crash, wheel): square, ink border, hard shadow. */
 .ck-game.ck-brutal .ck-tools .ck-icon-button{border:2px solid var(--ck-line);border-radius:3px;box-shadow:var(--ck-shadow)}
+
+/* room for the − / + circles (2026-12-01) */
+.ck-game .ck-stake-strip{--bd-step-ring:28px}
+@media(max-width:600px){.ck-game .ck-stake-strip{grid-template-columns:34px minmax(0,1fr) 34px}}
+@media(max-width:380px){.ck-game .ck-stake-strip{grid-template-columns:30px minmax(0,1fr) 30px;--bd-step-ring:26px}}

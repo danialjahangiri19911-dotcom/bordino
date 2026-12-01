@@ -969,7 +969,7 @@ body { margin: 0; }
 /* ── The animated code step (from the caffemenu sign-in, 2026-11-28), in this app's colours: the tiles
    and caret take the palette's accent, the tick its positive green, a wrong code its negative red;
    the tiles follow the style (raised wells for Soft, hard black edges for Brutalism). ── */
-#bordino-directions .rt-otp-stage { --a: var(--bd-accent); --ok: var(--bd-positive, #1e7334); --bad: var(--bd-negative, #b3261e); --step: 64px; --tw: 52px; --th: 58px; --tr: min(14px, var(--bd-radius, 14px)); position: relative; height: 132px; width: 100%; max-width: 290px; margin: 0 auto; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#bordino-directions .rt-otp-stage { --a: var(--bd-accent); --ok: var(--bd-positive, #1e7334); --bad: var(--bd-negative, #b3261e); --step: 64px; --tw: 52px; --th: 58px; --tr: min(14px, var(--bd-radius, 14px)); position: relative; height: 186px; width: 100%; max-width: 290px; margin: 0 auto; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 @media (max-width: 360px) { #bordino-directions .rt-otp-stage { --step: 56px; --tw: 46px; --th: 52px; } }
 #bordino-directions .rt-otp-input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; color: transparent; caret-color: transparent; background: transparent; cursor: text; -webkit-user-select: text; user-select: text; }
 #bordino-directions .rt-otp-input[readonly] { cursor: default; }
@@ -979,7 +979,7 @@ body { margin: 0; }
 #bordino-directions .rt-otp-tile[data-active] { border-color: var(--a); box-shadow: 0 0 0 3px var(--bd-tint, transparent), 0 0 14px var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 20%, transparent), 0 0 18px color-mix(in srgb, var(--a) 45%, transparent); }
 #bordino-directions .rt-otp-caret { width: 2px; height: 24px; border-radius: 1px; background: var(--a); animation: rt-otp-blink 1s steps(1, end) infinite; }
 #bordino-directions .rt-otp-digit { display: inline-block; animation: rt-otp-pop .22s cubic-bezier(.2,.9,.3,1.4); }
-#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(var(--ox), var(--oy)) rotate(var(--rot)) scale(.8); border-color: transparent; background: transparent; box-shadow: 0 0 16px var(--a); box-shadow: 0 0 16px color-mix(in srgb, var(--a) 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--a) 20%, transparent); }
+#bordino-directions .rt-otp-stage[data-phase=verifying] .rt-otp-tile { transform: translate(var(--ox), var(--oy)) rotate(var(--rot)); border-color: transparent; background: transparent; box-shadow: 0 0 16px var(--a); box-shadow: 0 0 16px color-mix(in srgb, var(--a) 45%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--a) 20%, transparent); }
 #bordino-directions .rt-otp-stage:is([data-phase=verifying], [data-phase=success]) .rt-otp-orbit { animation: rt-otp-spin 2.4s cubic-bezier(.45,.05,.55,.95) .8s infinite; }
 #bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-tile { transform: rotate(var(--rot)) scale(.4); opacity: 0; transition-delay: 0s; transition-duration: .7s; }
 #bordino-directions .rt-otp-stage[data-phase=error] .rt-otp-tile { transition: none; color: var(--bad); border-color: var(--bad); box-shadow: 0 0 14px var(--bad); box-shadow: 0 0 14px color-mix(in srgb, var(--bad) 40%, transparent); }
@@ -989,7 +989,7 @@ body { margin: 0; }
 #bordino-directions .rt-otp-ring { width: 120px; height: 120px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--ok); box-shadow: 0 0 26px var(--ok); box-shadow: 0 0 26px color-mix(in srgb, var(--ok) 45%, transparent), inset 0 0 18px color-mix(in srgb, var(--ok) 20%, transparent); }
 #bordino-directions .rt-otp-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
 #bordino-directions .rt-otp-core > .rt-otp-dot { transform: translate(-50%, -50%) rotate(calc(var(--k) * 45deg)) translateY(-47px); }
-#bordino-directions .rt-otp-core-tile { width: 56px; height: 56px; box-sizing: border-box; border-radius: calc(var(--tr) + 1px); display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ok); background: var(--bd-surface); background: color-mix(in srgb, var(--ok) 12%, var(--bd-surface)); box-shadow: 0 0 24px var(--ok); box-shadow: 0 0 24px color-mix(in srgb, var(--ok) 45%, transparent); }
+#bordino-directions .rt-otp-core-tile { width: 64px; height: 64px; box-sizing: border-box; border-radius: calc(var(--tr) + 1px); display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--ok); background: var(--bd-surface); background: color-mix(in srgb, var(--ok) 12%, var(--bd-surface)); box-shadow: 0 0 24px var(--ok); box-shadow: 0 0 24px color-mix(in srgb, var(--ok) 45%, transparent); }
 #bordino-directions .rt-otp-check { width: 28px; height: 28px; fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
 #bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-core-tile { animation: rt-otp-core-in .6s cubic-bezier(.2,.9,.3,1.3) .35s both; }
 #bordino-directions .rt-otp-stage[data-phase=success] .rt-otp-ring { animation: rt-otp-ring 1.6s ease-out .25s both; }
@@ -1032,7 +1032,7 @@ body { margin: 0; }
 }
 
 /* 6-digit codes («بردینو ادمین»): smaller tiles, a wider orbit (CodeTiles sets the orbit radius). */
-#bordino-directions .rt-otp-stage[data-len="6"] { --step: 46px; --tw: 40px; --th: 48px; max-width: 300px; height: 150px; }
+#bordino-directions .rt-otp-stage[data-len="6"] { --step: 46px; --tw: 40px; --th: 48px; max-width: 300px; height: 192px; }
 #bordino-directions .rt-otp-stage[data-len="6"] .rt-otp-tile { font-size: 20px; }
 @media (max-width: 360px) { #bordino-directions .rt-otp-stage[data-len="6"] { --step: 42px; --tw: 36px; --th: 44px; } }
 #bordino-directions .ops-code-label { margin: 0; font-size: 13px; font-weight: 600; color: var(--bd-fg); }
@@ -1210,3 +1210,19 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
 /* A sheet drawn on a game page (outside the app's frame) brings its own palette layer, with no box. */
 #bordino-directions .bd-sheet-layer { border: 0; background: none; padding: 0; min-height: 0; border-radius: 0; position: static; isolation: auto; }
 /* (no stacking context of its own: the fixed backdrop then sits above the page whatever comes after it — Dowr's module did) */
+
+/* − / + steppers (Crash, Chicken, Wheel; 2026-12-01): a circle round each sign. Drawn behind the sign,
+   inside the button's own tap area; its size follows --bd-step-ring. */
+.bd-step-btn { position: relative; isolation: isolate; }
+.bd-step-btn::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: var(--bd-step-ring, 32px); height: var(--bd-step-ring, 32px); transform: translate(-50%, -50%); box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; pointer-events: none; }
+.bd-step-btn:disabled::before { opacity: .4; }
+
+/* «انتخاب آواتار» (2026-12-01): the avatars in a scrolling grid inside the sheet. */
+#bordino-directions .bd-avatar-sheet { max-height: min(88dvh, 720px); display: flex; flex-direction: column; }
+#bordino-directions .bd-avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px; padding: 6px 2px 10px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+#bordino-directions .bd-avatar-option { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--bd-surface); cursor: pointer; overflow: visible; }
+#bordino-directions .bd-avatar-option img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+#bordino-directions .bd-avatar-option[aria-selected="true"] { border-color: var(--bd-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bd-accent) 25%, transparent); }
+#bordino-directions .bd-avatar-option:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 2px; }
+#bordino-directions .bd-avatar-option-mark { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--bd-accent); color: var(--bd-on); border: 2px solid var(--bd-surface); }
+#bordino-directions .bd-avatar-option-mark svg { width: 13px; height: 13px; }

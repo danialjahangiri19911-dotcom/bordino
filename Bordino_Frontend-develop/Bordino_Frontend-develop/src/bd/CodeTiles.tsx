@@ -121,7 +121,7 @@ export function CodeTiles({
 		if (el && (el.selectionStart !== el.value.length || el.selectionEnd !== el.value.length)) el.setSelectionRange(el.value.length, el.value.length);
 	};
 	const active = focused && phase === "idle" && value.length < length ? value.length : -1;
-	const radius = length > 4 ? 50 : 40;
+	const radius = length > 4 ? 68 : 63; // full-size tiles in the circle (2026-12-01: they were too small at .8)
 	return (
 		<div className="rt-otp-stage" data-phase={phase} data-len={length} dir="ltr">
 			<input

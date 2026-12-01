@@ -486,11 +486,9 @@ export default function WheelGame() {
 							</div>
 							<section className="wh-controls" aria-label="کنترل گردونه">
 								<div className="wh-cost" hidden={free}>
-									<span>
-										شرط هر چرخش <small>سکه</small>
-									</span>
 									<div className="wh-stepper" dir="ltr">
 										<button
+											className="bd-step-btn"
 											type="button"
 											aria-label="کم کردن شرط"
 											disabled={spinning || !betOk || bet <= minBet}
@@ -509,6 +507,7 @@ export default function WheelGame() {
 											onChange={(e) => setBet(e.target.value.replace(/[^0-9۰-۹٠-٩]/g, "").slice(0, 7))}
 										/>
 										<button
+											className="bd-step-btn"
 											type="button"
 											aria-label="زیاد کردن شرط"
 											disabled={spinning || (betOk && bet >= maxBet)}

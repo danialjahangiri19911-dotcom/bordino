@@ -36,3 +36,7 @@
 /* Product review 2026-11-26: the stake and the chance of nothing beside the button; a spin's coins under its result. */
 .wh-odds{margin:10px 0 0;font-size:12px;color:var(--w-muted);text-align:center}.wh-brutal .wh-odds{grid-column:1/-1;margin:0}
 .wh-net{display:block;margin-top:2px;font-size:12px;color:var(--w-muted);font-variant-numeric:tabular-nums}.wh-net b{color:var(--w-ink)}
+
+/* the bet box without its label (2026-12-01): the stepper alone, centred; the circle = the round button */
+.wh-cost{justify-content:center}
+.wh-stepper{--bd-step-ring:44px}

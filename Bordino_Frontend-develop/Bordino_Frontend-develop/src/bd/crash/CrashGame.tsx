@@ -652,7 +652,7 @@ export default function CrashGame() {
 								<label className="cr-field">
 									<span>سکهٔ هر شرط</span>
 									<span className="cr-stepper">
-										<button type="button" aria-label="کم کردن سکه" onClick={(e) => { stepStake(-1); stretchPill(e); }}>
+										<button type="button" className="bd-step-btn" aria-label="کم کردن سکه" onClick={(e) => { stepStake(-1); stretchPill(e); }}>
 											<Icon name="minus" />
 										</button>
 										<input
@@ -662,7 +662,7 @@ export default function CrashGame() {
 											value={form.stake}
 											onChange={(e) => update({ stake: e.target.value.replace(/[^0-9۰-۹٠-٩]/g, "").slice(0, 9) })}
 										/>
-										<button type="button" aria-label="زیاد کردن سکه" onClick={(e) => { stepStake(1); stretchPill(e); }}>
+										<button type="button" className="bd-step-btn" aria-label="زیاد کردن سکه" onClick={(e) => { stepStake(1); stretchPill(e); }}>
 											<Icon name="plus" />
 										</button>
 									</span>
@@ -673,7 +673,7 @@ export default function CrashGame() {
 										<span>برداشت در ضریب</span>
 									</span>
 									<span className="cr-stepper">
-										<button type="button" aria-label="کم کردن ضریب" disabled={!targetOn} onClick={(e) => { stepTarget(-0.1); stretchPill(e); }}>
+										<button type="button" className="bd-step-btn" aria-label="کم کردن ضریب" disabled={!targetOn} onClick={(e) => { stepTarget(-0.1); stretchPill(e); }}>
 											<Icon name="minus" />
 										</button>
 										<input
@@ -684,7 +684,7 @@ export default function CrashGame() {
 											disabled={!targetOn}
 											onChange={(e) => update({ target: e.target.value.replace(/[^0-9۰-۹٠-٩.٫]/g, "").slice(0, 7) })}
 										/>
-										<button type="button" aria-label="زیاد کردن ضریب" disabled={!targetOn} onClick={(e) => { stepTarget(0.1); stretchPill(e); }}>
+										<button type="button" className="bd-step-btn" aria-label="زیاد کردن ضریب" disabled={!targetOn} onClick={(e) => { stepTarget(0.1); stretchPill(e); }}>
 											<Icon name="plus" />
 										</button>
 									</span>

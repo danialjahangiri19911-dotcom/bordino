@@ -452,8 +452,8 @@ export default function SudokuGame() {
 						{/* Only the countdown and the hearts are shown (the owner, 2026-11-29: a page without scrolling);
 						    their names stay for screen readers. */}
 						<div className="sd-time-box bd-liquid-host">
-							{/* the time left as a draining liquid (the owner's «Liquid Fill», 2026-11-30) */}
-							<LiquidFill level={game.maxTime > 0 ? Math.max(0, game.timeRemaining) / game.maxTime : 0} />
+							{/* the time used as a rising liquid, bottom → top (the owner's «Liquid Fill», 2026-11-30; rising 2026-12-01) */}
+							<LiquidFill level={game.maxTime > 0 ? 1 - Math.max(0, game.timeRemaining) / game.maxTime : 0} />
 							<span className="sd-sr">زمان باقی‌مانده</span>
 							<Icon name="timer" className="sd-meta-icon" />
 							<strong>{game.maxTime > 0 ? clock(Math.max(0, game.timeRemaining)) : "—"}</strong>
