@@ -567,7 +567,7 @@ export default function DowrGame() {
 		<div className={`dowr-page dowr-${look}`} data-scheme={scheme}>
 			{hostSlot ? createPortal(<HostBar game="dowr" host={hostSession} onOpen={() => setHostSheet({})} />, hostSlot) : null}
 			{hostSheet ? (
-				<div className={`bd-product dowr-host-layer ${styleClass(style)}`}>
+				<>
 					<HostOfferSheet
 						game="dowr"
 						host={hostSession}
@@ -584,7 +584,7 @@ export default function DowrGame() {
 							free?.();
 						}}
 					/>
-				</div>
+				</>
 			) : null}
 			{config.isLoading || config.error ? (
 				<div className={`bd-product dowr-bar ${styleClass(style)}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { styleClass, useBdStyle } from "../appearance";
 import { useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ export default function UndoCoinsSheet({ price, onClose, dailyLimit = 5 }: { pri
 	const queryClient = useQueryClient();
 	const { offer, isLoading } = usePlayableAdOffer();
 	const [step, setStep] = useState<Step>({ kind: "offer" });
+	const look = styleClass(useBdStyle());
 	useBackHandler(step.kind !== "playing", onClose);
 
 	const watch = async () => {
@@ -62,7 +64,9 @@ export default function UndoCoinsSheet({ price, onClose, dailyLimit = 5 }: { pri
 	// The video choice: only when the server offers one AND this device can play it.
 	const limitReached = !!offer && !offer.available && offer.remaining_today === 0;
 	const video = !!offer?.available;
+	// (its own palette layer: the 2048 page is not inside the app's «bd-product» frame)
 	return (
+		<div className={`bd-product bd-sheet-layer ${look}`}>
 		<div className="bd-sheet-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && step.kind !== "claiming" && onClose()}>
 			<div className="bd-sheet bd-reward g48-coins-sheet" role="dialog" aria-modal="true" aria-labelledby="undo-coins-title">
 				<span className="bd-reward-coin" aria-hidden="true">
@@ -87,6 +91,7 @@ export default function UndoCoinsSheet({ price, onClose, dailyLimit = 5 }: { pri
 				</button>
 				{step.kind !== "done" && video ? <small className="bd-reward-left">امروز {fa(offer?.remaining_today ?? 0)} ویدیوی جایزه‌دار دیگر داری.</small> : null}
 			</div>
+		</div>
 		</div>
 	);
 }

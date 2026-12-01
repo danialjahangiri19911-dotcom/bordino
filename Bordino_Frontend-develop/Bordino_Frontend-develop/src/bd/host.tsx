@@ -7,6 +7,7 @@
  * (its own clock). Nothing is charged by opening the offer or tapping a locked feature — only by
  * «فعال‌سازی برای کل جمع». Nothing renews by itself.
  */
+import { styleClass, useBdStyle } from "./appearance";
 import { useEffect, useMemo, useState } from "react";
 
 import { useRouter } from "next/navigation";
@@ -139,6 +140,7 @@ export function HostOfferSheet({
 	const s = host.state;
 	const [busy, setBusy] = useState(false);
 	const [problem, setProblem] = useState<{ text: string; coins?: boolean } | null>(null);
+	const look = styleClass(useBdStyle());
 	useBackHandler(!busy, onFree);
 	const activate = async () => {
 		setBusy(true);
@@ -157,7 +159,9 @@ export function HostOfferSheet({
 			setBusy(false);
 		}
 	};
+	// (its own palette layer: the game pages are not inside the app's «bd-product» frame)
 	return (
+		<div className={`bd-product bd-sheet-layer ${look}`}>
 		<div className="bd-sheet-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && !busy && onFree()}>
 			<div className="bd-sheet bd-host-sheet" role="dialog" aria-modal="true" aria-labelledby="host-title">
 				<span className="bd-reward-coin" aria-hidden="true">
@@ -197,6 +201,7 @@ export function HostOfferSheet({
 					ادامه با بازی رایگان
 				</button>
 			</div>
+		</div>
 		</div>
 	);
 }

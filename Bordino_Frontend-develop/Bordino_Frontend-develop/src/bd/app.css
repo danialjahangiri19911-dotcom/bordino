@@ -1206,4 +1206,7 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
 /* Dowr's host gate: the free game's locked controls look locked; the offer layer adds no box of its own. */
 .dowr-host-locked :is(.dr-categories, label:has(select[data-setting="seconds"]), label:has(input[data-setting="bombEnabled"]), .dr-bomb-settings) { opacity: .55; }
 .dowr-host-locked .dr-categories::before { content: "انتخاب موضوع: ویژهٔ میزبان"; display: block; width: 100%; font-size: 12px; font-weight: 600; margin-bottom: 4px; opacity: 1; }
-#bordino-directions .dowr-host-layer { border: 0; background: none; padding: 0; min-height: 0; }
+
+/* A sheet drawn on a game page (outside the app's frame) brings its own palette layer, with no box. */
+#bordino-directions .bd-sheet-layer { border: 0; background: none; padding: 0; min-height: 0; border-radius: 0; position: static; isolation: auto; }
+/* (no stacking context of its own: the fixed backdrop then sits above the page whatever comes after it — Dowr's module did) */
