@@ -212,10 +212,7 @@ export default function SudokuGame() {
 	pauseRef.current = () => {
 		if (game.status === "playing" && !game.paused) game.pause();
 	};
-	useEffect(() => {
-		if (sound && playing && !modal && !hidden && interacted.current) music.current?.start();
-		else music.current?.stop();
-	}, [sound, playing, modal, hidden]);
+	// No background music (the owner, 2026-12-02): only the number-entry sound (enter) plays.
 
 	useEffect(() => {
 		if (game.difficulty) setLevel(game.difficulty);
@@ -400,14 +397,14 @@ export default function SudokuGame() {
 		],
 		new: ["یک جدول تازه؟", playCost ? "پیشرفت این جدول از بین می‌رود و بازی تازه دوباره سکه می‌گیرد." : "پیشرفت این جدول از بین می‌رود و یک جدول تازه شروع می‌شود."],
 		level: ["سطح را عوض کنیم؟", `این جدول کنار گذاشته می‌شود و در سطح ${label(pendingLevel)} بازی تازه شروع می‌کنی.`],
-		pause: ["کمی استراحت", "زمان و موسیقی متوقف شده‌اند؛ جدول تا ادامهٔ بازی پنهان است."],
+		pause: ["کمی استراحت", "زمان متوقف شده است؛ جدول تا ادامهٔ بازی پنهان است."],
 	};
 
 	return (
 		<div className="bd-game-page">
 			<article className={`sd ${gameStyleClass("sd", bdStyle)} ${scheme === "dark" ? "sd-dark" : ""} ${game.paused ? "sd-paused" : ""}`} dir="rtl" aria-label="بازی سودوکو" onKeyDown={onKey}>
 				<GameSettings open={showSettings} onClose={() => setShowSettings(false)} game="سودوکو" look={bdStyle} dark={scheme === "dark"} rows={[
-					{ kind: "toggle", id: "sound", label: "موسیقی و افکت‌ها", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
+					{ kind: "toggle", id: "sound", label: "صدای بازی", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
 					{ kind: "choice", id: "level", label: "سطح بازی", hint: playing ? "بعد از پایان این بازی عوض می‌شود." : "سطح قفل با برد در سطح قبلی باز می‌شود.", value: level, options: LEVELS.map(([key, name]) => ({ value: key, label: name, disabled: !unlockedLevel(key) })), onChange: (v) => setLevel(v as Difficulty), disabled: playing },
 				]} />
 				<GameBar playing={barPlaying}>
@@ -426,7 +423,7 @@ export default function SudokuGame() {
 						</div>
 					</div>
 					<div className="sd-header-tools">
-						<button type="button" className="sd-icon" aria-label={sound ? "قطع موسیقی و افکت‌ها" : "پخش موسیقی و افکت‌ها"} aria-pressed={sound} onClick={() => { interacted.current = true; setSound(!sound); }}>
+						<button type="button" className="sd-icon" aria-label={sound ? "قطع صدای بازی" : "پخش صدای بازی"} aria-pressed={sound} onClick={() => { interacted.current = true; setSound(!sound); }}>
 							<Icon name={sound ? "volume-2" : "volume-x"} />
 						</button>
 						<GameSettingsButton className="sd-icon" open={showSettings} onClick={() => setShowSettings((v) => !v)} />
@@ -589,7 +586,9 @@ export default function SudokuGame() {
 							</div>
 						) : null}
 					</div>
-					<p className="sd-selection" aria-live="polite">
+					{/* Under the board only a real problem shows (the owner, 2026-12-02: no extra text); the
+					    step-by-step guidance is for screen readers. */}
+					<p className={game.hintBlocked ? "sd-selection" : "sd-sr"} aria-live="polite">
 						{game.hintBlocked ? "با عددهایی که گذاشته‌ای هیچ جواب درستی ممکن نیست؛ یکی را پاک کن، بعد دوباره «کمک» بزن." : selectionText}
 					</p>
 					<div className="sd-toolbox" aria-label="ابزار بازی" {...inertIf(!!modal)}>
@@ -605,7 +604,7 @@ export default function SudokuGame() {
 							<Icon name="pencil" />
 							<span>یادداشت</span>
 						</button>
-						<button type="button" disabled={!canHint} onClick={() => { game.hint(); if (sound) music.current?.effect(); }}>
+						<button type="button" disabled={!canHint} onClick={() => game.hint()}>
 							<Icon name="lightbulb" />
 							<span>کمک · {fa(game.remainingHints)}</span>
 						</button>
@@ -659,11 +658,6 @@ export default function SudokuGame() {
 							</select>
 						</label>
 					</div>
-					<p className="sd-unlock">{unlockText}</p>
-					<footer className="sd-footer">
-						<span>{status === "won" ? "جدول کامل شد" : `${label(game.difficulty ?? level)} · ${noteMode ? "حالت یادداشت" : "حالت عدد"}`}</span>
-						<span>{playCost === undefined ? "" : playCost ? `هر بازی ${fa(playCost)} سکه` : "رایگان"}</span>
-					</footer>
 				</main>
 				<p className="sd-sr" aria-live="polite">
 					{live}

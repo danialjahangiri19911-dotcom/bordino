@@ -894,7 +894,7 @@ body { margin: 0; }
 
 /* ── Entry fees (2026-11-12): the fee line under a game's information, and «خرید سکه» inside a game.
    Both inherit the game's own colours (currentColor), so every game's look keeps them readable. ── */
-#bordino-directions .bd-fee-note { margin: 8px 0 0; font-size: 13px; line-height: 1.9; opacity: .9; }
+#bordino-directions .bd-fee-note { margin: 8px 0 0; font-size: 13px; line-height: 1.9; }
 #bordino-directions .bd-buy-coins {
 	display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 8px 0 0;
 	padding: 8px 16px; border: 2px solid currentColor; border-radius: 999px; background: transparent; color: inherit;
@@ -1231,3 +1231,17 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
 #bordino-directions .ng-cover > img.ng-art { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
 /* (2026-12-02, the approved sets) every card's cover takes the pictures' own shape, so each picture shows whole */
 #bordino-directions .ng-games .ng-cover { height: auto; aspect-ratio: 828 / 438; }
+
+/* Hafez (2026-12-02): the result page holds only the fortune; all its text in the page's main ink (the
+   interpretation was accent-on-tint, faint in Neumorphism and Neon), the headings in the accent ink. */
+#bordino-directions .rt-fortune-only { padding: 14px; }
+#bordino-directions .rt-fortune-only .rt-fortune-result { margin-top: 0; }
+#bordino-directions .rt-fortune-result { color: var(--bd-fg); }
+#bordino-directions .rt-fortune-result h3 { color: var(--bd-accent-ink, var(--bd-fg)); font-weight: 700; }
+#bordino-directions .rt-fortune-meaning { white-space: pre-line; line-height: 1.9; }
+#bordino-directions .rt-fortune-again { display: flex; justify-content: center; margin-top: 18px; }
+
+/* Contrast fixes found by the 2026-12-02 scan (all looks): the fee note is no longer faded (it fell to
+   4.3:1), Crash's high-multiplier chip and Spy's Neon start button get a deeper accent (4.1 / 4.2 → ≥ 4.9). */
+#bordino-directions .cr-neu:not(.cr-dark) .cr-history > span.cr-high { color: color-mix(in srgb, var(--c-accent) 82%, #000); }
+#bordino-directions .sp:not(.sp-neu):not(.sp-brutal) { --sp-solid: #7744e6; } /* Neon is Spy's default look */

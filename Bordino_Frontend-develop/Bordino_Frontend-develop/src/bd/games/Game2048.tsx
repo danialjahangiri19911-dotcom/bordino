@@ -132,10 +132,7 @@ function View() {
 			music.current?.destroy();
 		};
 	}, []);
-	useEffect(() => {
-		if (sound && playing && !modal && !hidden && interacted.current) music.current?.start();
-		else music.current?.stop();
-	}, [sound, playing, modal, hidden]);
+	// No background music (the owner, 2026-12-02): only the merge sound below plays.
 
 	// The record stays on this device, per account (as before).
 	useEffect(() => {
@@ -372,7 +369,7 @@ function View() {
 		<div className="bd-game-page">
 			<article className={`g48 ${gameStyleClass("g48", bdStyle)} ${scheme === "dark" ? "g48-dark" : ""}`} dir="rtl" aria-label="بازی ۲۰۴۸" onKeyDown={onKey} data-swipe={swipeOn ? "" : undefined}>
 				<GameSettings open={showSettings} onClose={() => setShowSettings(false)} game="۲۰۴۸" look={bdStyle} dark={scheme === "dark"} rows={[
-					{ kind: "toggle", id: "sound", label: "موسیقی و افکت‌ها", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
+					{ kind: "toggle", id: "sound", label: "صدای بازی", on: sound, onChange: (on) => { interacted.current = true; setSound(on); } },
 					{ kind: "action", id: "new", label: "بازی تازه", hint: `صفحهٔ فعلی پاک می‌شود${playCost ? ` و بازی تازه ${fa(playCost)} سکه هزینه دارد` : ""}؛ رکوردت می‌ماند.`, button: "شروع دوباره…", disabled: game.isCharging || game.needsStart, onClick: () => { setShowSettings(false); setConfirm("reset"); } },
 					{ kind: "action", id: "best", label: "بهترین امتیاز", hint: `بهترین امتیاز تو روی این دستگاه: ${best.toLocaleString("fa-IR")}`, button: "صفر کردن", confirm: "بهترین امتیاز پاک شود؟", disabled: best === 0, onClick: () => { try { localStorage.setItem(bestKey(), "0"); } catch { /* not remembered */ } setBest(0); } },
 				]} />
@@ -391,7 +388,7 @@ function View() {
 						</div>
 					</div>
 					<div className="g48-tools">
-						<button type="button" className="g48-icon" aria-label={sound ? "قطع موسیقی و افکت‌ها" : "پخش موسیقی و افکت‌ها"} aria-pressed={sound} onClick={() => { interacted.current = true; setSound(!sound); }}>
+						<button type="button" className="g48-icon" aria-label={sound ? "قطع صدای بازی" : "پخش صدای بازی"} aria-pressed={sound} onClick={() => { interacted.current = true; setSound(!sound); }}>
 							<Icon name={sound ? "volume-2" : "volume-x"} />
 						</button>
 						<GameSettingsButton className="g48-icon" open={showSettings} onClick={() => setShowSettings((v) => !v)} />
@@ -510,7 +507,6 @@ function View() {
 								</div>
 							) : null}
 						</div>
-						<p className="g48-hint">برای حرکت، هر جای صفحهٔ بازی بکش یا از کلیدهای جهت‌نما استفاده کن.</p>
 					</section>
 				</div>
 				{coinsSheet && undoPrice ? <UndoCoinsSheet price={undoPrice} onClose={() => { setCoinsSheet(false); focusBoard(); }} /> : null}

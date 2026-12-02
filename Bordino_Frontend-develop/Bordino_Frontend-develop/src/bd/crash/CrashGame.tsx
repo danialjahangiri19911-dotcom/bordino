@@ -21,7 +21,7 @@ import { type AutoRun, type CrashForm, DEFAULT_FORM, afterAutoRound, autoCashout
 import { type Soundtrack, createSoundtrack } from "./soundtrack";
 
 import useCrashGame from "@/_pages/PwaApp/Crash/useCrashGame";
-import { multiplierAt, profitOnWin, verifyCrashPoint } from "@/_pages/PwaApp/Crash/utils";
+import { multiplierAt, verifyCrashPoint } from "@/_pages/PwaApp/Crash/utils";
 
 const SETTINGS_KEY = "bordino-crash-settings-v1";
 const SOUND_KEY = "bordino-crash-sound";
@@ -783,25 +783,23 @@ export default function CrashGame() {
 							<span>
 								موجودی <strong>{config ? fa(balance) : "…"}</strong>
 							</span>
+							{/* (2026-12-02, the owner: no extra text under the game) an automatic run's result only */}
 							{autoRun && (autoRunning || autoRun.played > 0) ? (
 								<span>
 									نتیجهٔ اجرا <b>{fa(autoRun.net)}</b>
 								</span>
-							) : (
-								<span>
-									سود در ضریب انتخابی <b>{targetOn && stakeOk ? `+${fa(profitOnWin(stake, num(form.target), config?.max_payout))}` : "—"}</b>
-								</span>
-							)}
+							) : null}
 						</div>
 						<p className="cr-notice" aria-live="polite">
 							{!online ? "در انتظار اتصال…" : notice}
 						</p>
 					</div>
 				</main>
-				<footer className="cr-footer">
-					<span>{autoRun && autoRunning ? `خودکار: ${fa(autoRun.played)} دور کامل شده` : "نقطهٔ انفجار را سرور پیش از دور تعیین می‌کند"}</span>
-					<span>{config ? `حداکثر برد هر دور ${fa(config.max_payout)}` : ""}</span>
-				</footer>
+				{autoRun && autoRunning ? (
+					<footer className="cr-footer">
+						<span>{`خودکار: ${fa(autoRun.played)} دور کامل شده`}</span>
+					</footer>
+				) : null}
 			</article>
 		</div>
 	);

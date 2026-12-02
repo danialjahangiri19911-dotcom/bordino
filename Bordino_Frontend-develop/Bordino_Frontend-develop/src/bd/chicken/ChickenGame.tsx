@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic } from "../haptics";
 import { stretchPill } from "../stepperFx";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -256,13 +257,18 @@ export default function ChickenGame() {
 		}
 		if (answer.status === "lost") {
 			setView((v) => ({ ...v, phase: "colliding", lane: answer.step, target: answer.step }));
+			// Crushed: the phone buzzes with Sudoku's wrong-number pattern (the owner, 2026-12-02).
 			if (reduced()) {
 				play("impact", 0.5);
+				haptic("error");
 				setView(viewOf(answer));
 				animating.current = false;
 				return;
 			}
-			later(() => play("impact", 0.5), 380);
+			later(() => {
+				play("impact", 0.5);
+				haptic("error");
+			}, 380);
 			later(() => {
 				setView(viewOf(answer));
 				animating.current = false;
