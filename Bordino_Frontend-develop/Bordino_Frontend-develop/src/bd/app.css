@@ -1229,3 +1229,5 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
 
 /* Game card pictures per look (2026-12-02): the picture fills the cover, over its gradient and frame. */
 #bordino-directions .ng-cover > img.ng-art { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+/* (2026-12-02, the approved sets) every card's cover takes the pictures' own shape, so each picture shows whole */
+#bordino-directions .ng-games .ng-cover { height: auto; aspect-ratio: 828 / 438; }

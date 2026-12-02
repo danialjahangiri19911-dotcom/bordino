@@ -15,7 +15,7 @@ import { priceLines, useGamePrices } from "../gamePrices";
 import { useResumable } from "../resumable";
 import { useCreatorDrafts } from "../gm/drafts";
 import { sortByUse, useGameUse } from "../gameUse";
-import { GAMES, type GameEntry } from "../games";
+import { GAMES, type GameEntry, cardArt, mysteryArt } from "../games";
 import { useMissions } from "../missions/api";
 import type { MysteryCard, MysteryState } from "../missions/mystery";
 import { AppShell, Balance, Chips, R } from "../ui";
@@ -49,10 +49,18 @@ function mysteryTag(m: MysteryCard) {
 	return `${fa(m.steps)} مرحله · تا ${fa(m.points)} سکه`;
 }
 
+/** A mystery card's picture: its own art for the look, else an uploaded cover, else the pin. */
+function MysteryCover({ m }: { m: { id: string; title: string; cover?: string | null } }) {
+	const style = useBdStyle();
+	const art = mysteryArt(m);
+	if (art) return <img className="ng-art" src={cardArt(style, art)} alt="" width={828} height={438} loading="lazy" decoding="async" />;
+	return m.cover ? <img className="ng-mystery-cover" src={m.cover} alt="" loading="lazy" /> : <Icon name="map-pin" />;
+}
+
 function Cover({ game }: { game: GameEntry }) {
 	const style = useBdStyle();
 	// The look's own picture for the game (its icon stays the fallback for a game without one).
-	if (game.art) return <img className="ng-art" src={`/bd/games/art/${style}/${game.id}.webp`} alt="" width={558} height={438} loading="lazy" decoding="async" />;
+	if (game.art) return <img className="ng-art" src={cardArt(style, game.id)} alt="" width={828} height={438} loading="lazy" decoding="async" />;
 	if (game.id === "sudoku") {
 		return (
 			<div className="ng-mini-grid" aria-hidden="true">
@@ -256,7 +264,7 @@ export default function Games() {
 						? mysteries.map((m) => (
 								<Link key={m.id} href={R.mystery(m.id)} onClick={() => saveView(groupRef.current)} className="ng-game" data-game="mystery" data-state={m.state} aria-label={`معمای شهری ${m.title}`}>
 									<div className="ng-cover">
-										{m.cover ? <img className="ng-mystery-cover" src={m.cover} alt="" loading="lazy" /> : <Icon name="map-pin" />}
+										<MysteryCover m={m} />
 									</div>
 									<div className="ng-game-name">
 										<b>{m.title}</b>
