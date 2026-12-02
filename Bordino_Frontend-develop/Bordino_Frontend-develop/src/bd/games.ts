@@ -9,6 +9,9 @@ export interface GameEntry {
 	icon: IconName;
 	/** The game's own logo (public/bd/games), drawn for it; else the icon is shown. */
 	logo?: string;
+	/** A card picture per look (public/bd/games/art/<neu|brutal|neon>/<id>.webp, the owner's
+	 * bordino-smorfi-diagonal / -mobile-adventure / -mobile-neon, 2026-12-02): fills the card's cover. */
+	art?: boolean;
 	group: "puzzle" | "arcade" | "party" | "fal";
 	href: string;
 	/** What playing does to the coins (the card says it before the game opens): «coins» pays coins for
@@ -26,9 +29,9 @@ export const GAMES: GameEntry[] = [
 	{ id: "crash", name: "انفجار", tag: "آرکید", blurb: "ضریب بالا می‌رود؛ قبل از انفجار برداشت کن", icon: "rocket", logo: "/bd/games/crash-logo.svg", group: "arcade", href: R.crash, pays: "bet", price: "crash" },
 	{ id: "chicken", name: "مرغ فراری", tag: "آرکید", blurb: "از خیابان رد شو و ضریب را بالا ببر", icon: "bird", logo: "/bd/games/chicken-logo.svg", group: "arcade", href: R.chicken, pays: "bet", price: "chicken" },
 	{ id: "pantomime", name: "پانتومیم", tag: "دو تیم یا بیشتر · یک گوشی", blurb: "بازی گروهی با یک گوشی؛ فقط با حرکت", icon: "drama", group: "party", href: R.pantomime, pays: "none", price: "pantomime" },
-	{ id: "dowr", name: "دُور", tag: "۴ تا ۱۲ نفر · یک گوشی", blurb: "حدس کلمه با توضیح؛ تیم‌های دونفره، یک گوشی", icon: "messages-square", group: "party", href: R.dowr, pays: "none", price: "dowr" },
-	{ id: "spy", name: "جاسوس", tag: "۴ تا ۲۰ نفر · یک گوشی", blurb: "یک کلمه، چند نگاه مشکوک؛ جاسوس را پیدا کنید", icon: "scan-face", group: "party", href: R.spy, pays: "none", price: "spy" },
+	{ id: "dowr", name: "دُور", tag: "۴ تا ۱۲ نفر · یک گوشی", blurb: "حدس کلمه با توضیح؛ تیم‌های دونفره، یک گوشی", icon: "messages-square", art: true, group: "party", href: R.dowr, pays: "none", price: "dowr" },
+	{ id: "spy", name: "جاسوس", tag: "۴ تا ۲۰ نفر · یک گوشی", blurb: "یک کلمه، چند نگاه مشکوک؛ جاسوس را پیدا کنید", icon: "scan-face", art: true, group: "party", href: R.spy, pays: "none", price: "spy" },
 	// «فال» (2026-11-26: on the hidden home page before): free, nothing charged or paid.
-	{ id: "hafez", name: "فال حافظ", tag: "فال", blurb: "نیت کن و غزلت را بخوان", icon: "book-open", group: "fal", href: R.hafez, pays: "free" },
-	{ id: "tarot", name: "فال تاروت", tag: "فال", blurb: "کارت‌ها را بکش و تعبیرش را ببین", icon: "sparkles", group: "fal", href: R.tarot, pays: "free" },
+	{ id: "hafez", name: "فال حافظ", tag: "فال", blurb: "نیت کن و غزلت را بخوان", icon: "book-open", art: true, group: "fal", href: R.hafez, pays: "free" },
+	{ id: "tarot", name: "فال تاروت", tag: "فال", blurb: "کارت‌ها را بکش و تعبیرش را ببین", icon: "sparkles", art: true, group: "fal", href: R.tarot, pays: "free" },
 ];

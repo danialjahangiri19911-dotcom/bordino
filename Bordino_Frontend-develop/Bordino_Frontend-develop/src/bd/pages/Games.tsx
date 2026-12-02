@@ -1,5 +1,6 @@
 "use client";
 
+import { useBdStyle } from "../appearance";
 import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
@@ -49,6 +50,9 @@ function mysteryTag(m: MysteryCard) {
 }
 
 function Cover({ game }: { game: GameEntry }) {
+	const style = useBdStyle();
+	// The look's own picture for the game (its icon stays the fallback for a game without one).
+	if (game.art) return <img className="ng-art" src={`/bd/games/art/${style}/${game.id}.webp`} alt="" width={558} height={438} loading="lazy" decoding="async" />;
 	if (game.id === "sudoku") {
 		return (
 			<div className="ng-mini-grid" aria-hidden="true">
