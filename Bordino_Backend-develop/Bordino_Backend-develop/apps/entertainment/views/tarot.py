@@ -23,8 +23,8 @@ class TarotDrawView(APIView):
         parameters=[
             OpenApiParameter(
                 name="count",
-                type=int,
-                description="تعدادِ کارت‌ها: ۳ یا ۵ (پیش‌فرض ۳)",
+                type=str,
+                description="تعدادِ کارت‌ها: ۳ یا ۵ (پیش‌فرض ۳)، یا all برای کلِ دسته (بُرخورده)",
                 required=False,
             ),
         ],
@@ -32,14 +32,18 @@ class TarotDrawView(APIView):
         operation_id="draw_tarot_reading",
     )
     def get(self, request):
-        try:
-            count = int(request.query_params.get("count", 3))
-        except (TypeError, ValueError):
-            count = 3
-        if count not in ALLOWED_COUNTS:
-            count = 3
-
-        cards = list(TarotCard.objects.order_by("?")[:count])
+        raw = request.query_params.get("count", 3)
+        if raw == "all":
+            # The whole deck, freshly shuffled (2026-12-02): the player picks their cards face down.
+            cards = list(TarotCard.objects.order_by("?"))
+        else:
+            try:
+                count = int(raw)
+            except (TypeError, ValueError):
+                count = 3
+            if count not in ALLOWED_COUNTS:
+                count = 3
+            cards = list(TarotCard.objects.order_by("?")[:count])
         if not cards:
             return Response(
                 {"detail": "No tarot cards found."},

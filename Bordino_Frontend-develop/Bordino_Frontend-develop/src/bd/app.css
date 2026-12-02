@@ -1245,3 +1245,42 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
    4.3:1), Crash's high-multiplier chip and Spy's Neon start button get a deeper accent (4.1 / 4.2 → ≥ 4.9). */
 #bordino-directions .cr-neu:not(.cr-dark) .cr-history > span.cr-high { color: color-mix(in srgb, var(--c-accent) 82%, #000); }
 #bordino-directions .sp:not(.sp-neu):not(.sp-brutal) { --sp-solid: #7744e6; } /* Neon is Spy's default look */
+
+/* Tarot (2026-12-02): the whole deck face down, picked by hand or at random, then revealed. */
+#bordino-directions .rt-tarot-ask { margin: 14px 0 10px; color: var(--bd-fg); line-height: 1.8; }
+#bordino-directions .rt-tarot-ask b { color: var(--bd-fg); font-weight: 800; }
+#bordino-directions .rt-tarot-slots { list-style: none; display: flex; justify-content: center; gap: 8px; padding: 0; margin: 0 0 16px; }
+#bordino-directions .rt-tarot-slots li { position: relative; width: 58px; min-height: 64px; box-sizing: border-box; border: 1.5px dashed color-mix(in srgb, var(--bd-accent) 60%, transparent); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; color: var(--bd-fg); transition: background .2s, border-color .2s; }
+#bordino-directions .rt-tarot-slots li > span { font-weight: 800; font-size: 15px; }
+#bordino-directions .rt-tarot-slots li > small { font-size: 10.5px; line-height: 1.35; text-align: center; }
+#bordino-directions .rt-tarot-slots li.rt-slot-on { border: 2px solid var(--bd-accent); background: var(--bd-accent); color: var(--bd-on); }
+#bordino-directions .rt-tarot-slots li > button { position: absolute; top: -9px; inset-inline-end: -9px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--bd-surface); color: var(--bd-fg); border: 1.5px solid var(--bd-accent); cursor: pointer; }
+#bordino-directions .rt-tarot-slots li > button svg { width: 13px; height: 13px; }
+#bordino-directions .rt-deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 12px 8px; max-width: 640px; margin: 0 auto 18px; padding: 10px 2px 4px; }
+#bordino-directions .rt-deck-card { aspect-ratio: .62; padding: 0; border: 2px solid var(--bd-accent) !important; border-radius: 9px; background: repeating-linear-gradient(45deg, transparent, transparent 7px, var(--bd-tint) 7px, var(--bd-tint) 9px), var(--bd-surface) !important; color: var(--bd-accent) !important; display: grid; place-items: center; cursor: pointer; transform: rotate(var(--tilt, 0deg)); transition: transform .22s cubic-bezier(.3,.9,.4,1.2), box-shadow .22s, opacity .2s, background .2s; animation: rt-deal .5s cubic-bezier(.2,.8,.3,1) calc(var(--i) * 28ms) both; }
+#bordino-directions .rt-deck-card svg { width: 18px; height: 18px; }
+/* (!important like the original tarot cards: the looks' base button style would otherwise win) */
+#bordino-directions .rt-deck-card[aria-pressed="true"] { transform: translateY(-9px) scale(1.07); background: var(--bd-accent) !important; color: var(--bd-on) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--bd-accent) 30%, transparent), 0 10px 18px var(--bd-shadow, rgba(0,0,0,.2)); }
+#bordino-directions .rt-deck-card[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+#bordino-directions .rt-deck-card:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
+#bordino-directions .rt-deck-badge { font-size: 20px; font-weight: 800; }
+#bordino-directions .rt-tarot-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+#bordino-directions .rt-tarot-actions > button { flex: 1 1 140px; max-width: 220px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#bordino-directions .rt-tarot-spread { display: flex; justify-content: center; gap: 8px; margin: 8px 0 20px; }
+#bordino-directions .rt-tarot-face { flex: 1 1 0; min-width: 0; max-width: 120px; aspect-ratio: .62; box-sizing: border-box; border: 2px solid var(--bd-accent); border-radius: 12px; background: var(--bd-surface); color: var(--bd-fg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px 4px; animation: rt-flip .6s cubic-bezier(.2,.8,.3,1) calc(var(--i) * 160ms) both; }
+#bordino-directions .rt-tarot-face strong { font-size: 13px; line-height: 1.4; }
+#bordino-directions .rt-tarot-face small { font-size: 11px; line-height: 1.3; color: var(--bd-fg); font-weight: 700; }
+#bordino-directions .rt-tarot-spread-5 .rt-tarot-face .bd-tarot-symbol { font-size: 26px; }
+#bordino-directions .rt-tarot-spread-5 .rt-tarot-face strong { font-size: 11px; }
+#bordino-directions .rt-tarot-spread-5 .rt-tarot-face small { font-size: 10px; }
+#bordino-directions .rt-tarot-reading { display: grid; gap: 12px; text-align: right; margin-bottom: 18px; }
+#bordino-directions .rt-tarot-meaning { margin-top: 0; padding: 16px 18px; }
+#bordino-directions .rt-tarot-meaning h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 6px; color: var(--bd-fg); }
+#bordino-directions .rt-tarot-pos { color: var(--bd-fg); }
+@keyframes rt-deal { from { opacity: 0; transform: translateY(-26px) rotate(0deg) scale(.85); } }
+@keyframes rt-flip { from { opacity: .2; transform: perspective(700px) rotateY(90deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #bordino-directions .rt-deck-card, #bordino-directions .rt-tarot-face { animation: none; transition: none; } }
+/* On phones the confirm / random buttons stay in reach above the bottom menu while the deck scrolls. */
+@media (max-width: 750px) {
+	#bordino-directions .rt-tarot-actions { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; margin-bottom: 0; padding: 10px 0 12px; background: var(--bd-bg); }
+}
