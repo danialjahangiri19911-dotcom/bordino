@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { styleClass, useBdStyle, useResolvedScheme } from "../appearance";
 import { askLeave, useBackHandler } from "../back";
 import { entryFeeText, useEntryFee } from "../entryFee";
+import { fa } from "../format";
 import { tagCost } from "../gamePrices";
 import { installLucideShim } from "../dowr/lucide";
 import { EmptyState, LoadState, R, useRequireLogin } from "../ui";
@@ -137,6 +138,9 @@ export default function SpyGame() {
 	const refetchRef = useRef(config.refetch);
 	refetchRef.current = config.refetch;
 	const [mounted, setMounted] = useState(false);
+	// The optional players page open as a box over the rules (Back closes it first).
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const closeSheet = useRef<() => void>(() => undefined);
 	// The entry fee: a new game («شروع») and each new round («دور بعد؛ کارت‌های تازه», a fresh secret
 	// word) are charged once; resuming a saved game («ادامهٔ بازی») and moves inside a round are free.
 	const entry = useEntryFee("spy", router.push);
@@ -222,19 +226,39 @@ export default function SpyGame() {
 				game.current = api.mount(root, { storageKey: STORAGE });
 				setMounted(true);
 				// Fewer taps to a game (the owner, 2026-12-03): «شروع عملیات» goes straight to «قواعد را تو بچین.»
-				// with the players as they are (six by default, or last time's); «جمعِ امشب کیان؟» is an optional
-				// button there (its own «ادامه» / «رد کردن» come back to the rules).
+				// with the players as they are (six by default, or last time's). «جمعِ امشب کیان؟» is an optional
+				// button low on that page; it opens the module's players page as a raised box over a still copy
+				// of the rules (✕, or its own «ادامه» / «رد کردن», come back).
 				let toRules = false;
+				let sheetBg: HTMLElement | null = null;
+				const playersCount = () => {
+					try {
+						return (JSON.parse(localStorage.getItem(STORAGE) || "null")?.players?.length as number | undefined) ?? 6;
+					} catch {
+						return 6;
+					}
+				};
 				root.addEventListener(
 					"click",
 					(e) => {
 						const el = (e.target as Element | null)?.closest?.("button[data-a]") as HTMLElement | null;
 						if (!el) return;
 						if (el.dataset.a === "new" || el.dataset.a === "discard") toRules = true;
-						else if (el.classList.contains("spy-players-link")) toRules = false;
+						else if (el.dataset.a === "players" && root.querySelector('[data-a="start-confirm"]')) {
+							toRules = false;
+							// the rules page as it is now, still and out of reach, behind the box
+							sheetBg?.remove();
+							sheetBg = document.createElement("div");
+							sheetBg.className = `${root.className} spy-sheet-bg`;
+							sheetBg.setAttribute("aria-hidden", "true");
+							sheetBg.inert = true;
+							sheetBg.innerHTML = root.querySelector(".sp-shell")?.innerHTML ?? "";
+							root.before(sheetBg);
+						}
 					},
 					true,
 				);
+				closeSheet.current = () => root.querySelector<HTMLElement>('[data-a="rules"]')?.click();
 				const polish = () => {
 					applyLook(root, lookRef.current);
 					const eyebrow = root.querySelector<HTMLElement>(".sp-heading .sp-eyebrow");
@@ -245,17 +269,39 @@ export default function SpyGame() {
 						root.querySelector<HTMLElement>('[data-a="skip-players"]')?.click();
 						return;
 					}
-					if (onRules || !onPlayers) toRules = toRules && !onRules;
+					if (onRules) toRules = false;
+					// the players box
+					const sheet = onPlayers && !!sheetBg;
+					root.classList.toggle("spy-sheet-mode", sheet);
+					setSheetOpen(sheet);
+					if (!onPlayers && sheetBg) {
+						sheetBg.remove();
+						sheetBg = null;
+					}
+					if (sheet) {
+						const main = root.querySelector(".sp-main");
+						if (main && !main.querySelector(".spy-sheet-close")) {
+							const close = document.createElement("button");
+							close.type = "button";
+							close.dataset.a = "rules";
+							close.className = "spy-sheet-close";
+							close.setAttribute("aria-label", "بستن");
+							close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+							main.prepend(close);
+						}
+					}
 					if (eyebrow && onPlayers && eyebrow.textContent !== "اختیاری") eyebrow.textContent = "اختیاری";
 					if (eyebrow && onRules && eyebrow.textContent !== "یک قدم تا شروع") eyebrow.textContent = "یک قدم تا شروع";
-					const heading = root.querySelector(".sp-heading");
-					if (onRules && heading && !root.querySelector(".spy-players-link")) {
+					const startButton = root.querySelector<HTMLElement>('[data-a="start-confirm"]');
+					// (the module's own «ویرایش بازیکنان» on this page: the button above replaces it)
+					if (onRules) root.querySelectorAll<HTMLElement>('[data-a="players"]:not(.spy-players-link)').forEach((b) => (b.hidden = true));
+					if (onRules && startButton && !root.querySelector(".spy-players-link")) {
 						const link = document.createElement("button");
 						link.type = "button";
 						link.dataset.a = "players";
 						link.className = "sp-secondary spy-players-link";
-						link.innerHTML = "<span><strong>جمعِ امشب کیان؟</strong><small>اسم و تعداد بازیکن‌ها (اختیاری)</small></span>";
-						heading.after(link);
+						link.innerHTML = `<span><strong>جمعِ امشب کیان؟</strong><small>${fa(playersCount())} بازیکن · اسم و تعداد (اختیاری)</small></span>`;
+						startButton.before(link);
 					}
 					// The round's timer: the time as a liquid rising from the bottom inside its ring (the owner's
 					// «Liquid Fill», 2026-11-30), levelled by the module's own progress ring.
@@ -404,7 +450,7 @@ export default function SpyGame() {
 		);
 	};
 	leaveRef.current = leave;
-	useBackHandler(true, leave);
+	useBackHandler(true, () => (sheetOpen ? closeSheet.current() : leave()));
 
 	if (!allowed) return null;
 	return (
