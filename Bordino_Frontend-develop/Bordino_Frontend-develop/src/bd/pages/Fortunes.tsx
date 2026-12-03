@@ -1,16 +1,15 @@
 "use client";
 
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 
 import Icon from "../Icon";
 import { fa } from "../format";
-import { AppShell, Art, Chips, LoadState, Panel } from "../ui";
+import { useBdStyle } from "../appearance";
+import { useBackHandler } from "../back";
+import { TAROT_CARDS, TAROT_INTENTS, type TarotCardInfo, type TarotIntent } from "../tarotDeck";
+import { AppShell, Art, LoadState, Panel } from "../ui";
 
 import useGetFortuneReading from "@/api/entertainment/hooks/useGetFortuneReading";
-import type { TarotCard, TarotReadingResponse, TarotSpread } from "@/api/entertainment/types/tarotType";
-import { ENTERTAINMENT_URLS } from "@/api/urls";
-import { fetchWithAuth } from "@/libs/http/query";
-import useAuthStore from "@/libs/stores/authStore";
 import { type FortuneReadingData, parseHafezResult } from "@/api/entertainment/types/fortuneReadingType";
 
 export function Hafez() {
@@ -86,10 +85,29 @@ export function Hafez() {
 	);
 }
 
-const POSITIONS: Record<TarotSpread, string[]> = {
-	3: ["گذشته", "حال", "آینده"],
-	5: ["وضعیت کنونی", "چالش / مانع", "گذشته", "آیندهٔ نزدیک", "نتیجه"],
+type Spread = 3 | 5;
+/** The positions, in the order the cards are picked (the handoff). */
+const LAYOUTS: Record<Spread, [string, string][]> = {
+	3: [
+		["زمینه", "در شکل‌گیری موقعیت"],
+		["اکنون", "در وضعیت کنونی"],
+		["گام بعد", "در انتخاب قدم بعدی"],
+	],
+	5: [
+		["وضعیت فعلی", "در شناخت وضعیت کنونی"],
+		["مانع", "در شناخت مانع"],
+		["منبع کمک", "در یافتن عامل حمایت‌کننده"],
+		["اقدام", "در انتخاب اقدام عملی"],
+		["مسیر محتمل", "در بررسی مسیر احتمالی اگر الگوها ادامه یابند"],
+	],
 };
+const SPREAD_TEXT: Record<Spread, [string, string]> = {
+	3: ["فال سه‌کارتی", "زمینه، اکنون و گام بعد"],
+	5: ["فال پنج‌کارتی", "وضعیت، مانع، کمک، اقدام و مسیر محتمل"],
+};
+const TAROT_NOTE = "این خوانشِ نمادین برای سرگرمی و تأمل است. نتیجهٔ قطعی یا ذهن و رفتار دیگران را پیش‌بینی نمی‌کند.";
+const TAROT_LOOK: Record<string, string> = { neu: "neu", brutal: "brutal", neon: "neon" };
+type Reading = Record<string, [string, string, string]>;
 
 /** A fair random integer in [0, n), from the device's secure random source. */
 function randomInt(n: number) {
@@ -99,7 +117,7 @@ function randomInt(n: number) {
 	while (buf[0] >= limit);
 	return buf[0] % n;
 }
-/** A new order for the cards (Fisher–Yates): every reading starts from a fresh shuffle. */
+/** A new order for the cards (Fisher–Yates), once at the start of every hand. */
 function shuffled<T>(items: T[]) {
 	const out = [...items];
 	for (let i = out.length - 1; i > 0; i--) {
@@ -109,183 +127,269 @@ function shuffled<T>(items: T[]) {
 	return out;
 }
 
-/** The whole existing deck (the server's cards, each once), as the server shuffled it. */
-function useTarotDeck() {
-	const [deck, setDeck] = useState<TarotCard[] | null>(null);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState(false);
-	const load = useCallback(async () => {
-		setLoading(true);
-		setError(false);
-		try {
-			const { accessToken } = useAuthStore.getState();
-			const { data } = await fetchWithAuth(`${ENTERTAINMENT_URLS.TAROT}?count=all`, accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined);
-			const cards = (data as TarotReadingResponse).result ?? [];
-			// (each card once, whatever came back)
-			setDeck(cards.filter((c, i) => cards.findIndex((d) => d.order === c.order) === i));
-		} catch {
-			setError(true);
-		} finally {
-			setLoading(false);
-		}
-	}, []);
-	return { deck, loading, error, load };
+/** An intention's readings (one small file each), fetched once and kept for the visit. */
+const readingCache = new Map<string, Promise<Reading>>();
+function loadReading(intent: string) {
+	let p = readingCache.get(intent);
+	if (!p) {
+		p = fetch(`/bd/tarot/readings/${intent}.json`).then((r) => {
+			if (!r.ok) throw new Error(String(r.status));
+			return r.json() as Promise<Reading>;
+		});
+		p.catch(() => readingCache.delete(intent));
+		readingCache.set(intent, p);
+	}
+	return p;
 }
 
 /**
- * Tarot (the owner, 2026-12-02): the whole deck lies face down, in a new random order every reading.
- * The player picks 3 or 5 cards (their order = the spread's positions), can change the picks, and
- * confirms — or lets «انتخاب تصادفی» pick and reveal them. Then each card shows with its position,
- * name, symbol and meaning.
+ * Tarot (the owner's handoff, 2026-12-03): 1) three or five cards; 2) the intention («فال عمومی» first,
+ * then 20 by topic); 3) the 78-card deck face down, shuffled once per hand — picks are numbered, a tap
+ * on a picked card un-picks it, the last pick opens the reading (or «انتخاب تصادفی» picks them all);
+ * 4) each card in pick order with its picture (for the look), position and the three texts for the
+ * intention, the intention's short action once at the top. Before the reading nothing on a card
+ * (name, picture, id) is in the page.
  */
 export function Tarot() {
-	const { deck, loading, error, load } = useTarotDeck();
-	const [spread, setSpread] = useState<TarotSpread>(3);
-	const [order, setOrder] = useState<TarotCard[]>([]);
+	const look = TAROT_LOOK[useBdStyle()] ?? "neu";
+	const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+	const [count, setCount] = useState<Spread>(3);
+	const [intent, setIntent] = useState<TarotIntent | null>(null);
+	const [deck, setDeck] = useState<TarotCardInfo[]>([]);
 	const [picked, setPicked] = useState<number[]>([]);
-	const [revealed, setRevealed] = useState(false);
-	const [deal, setDeal] = useState(0);
+	const [reading, setReading] = useState<Reading | null>(null);
+	const [readingError, setReadingError] = useState(false);
+	const done = useRef(false);
+	const heading = useRef<HTMLHeadingElement>(null);
+	const go = (next: 1 | 2 | 3 | 4) => {
+		setStep(next);
+		window.scrollTo({ top: 0 });
+	};
 	useEffect(() => {
-		void load();
-	}, [load]);
-	// A new reading: a new shuffle, nothing picked.
-	const newReading = useCallback((cards: TarotCard[] | null) => {
-		if (!cards?.length) return;
-		setOrder(shuffled(cards));
+		heading.current?.focus({ preventScroll: true });
+	}, [step]);
+	useBackHandler(step > 1, () => go(step === 4 ? 1 : ((step - 1) as 1 | 2 | 3)));
+	const newHand = () => {
+		setDeck(shuffled(TAROT_CARDS));
 		setPicked([]);
-		setRevealed(false);
-		setDeal((n) => n + 1);
-	}, []);
-	useEffect(() => newReading(deck), [deck, newReading]);
-	const need = spread;
-	const full = picked.length >= need;
-	const toggle = (i: number) => {
-		if (revealed) return;
-		setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length >= need ? p : [...p, i]));
+		done.current = false;
 	};
-	const confirm = () => {
-		if (picked.length !== need) return;
-		setRevealed(true);
-		window.scrollTo({ top: 0, behavior: "smooth" });
+	const fetchReading = (id: string) => {
+		setReadingError(false);
+		loadReading(id).then(
+			(r) => setReading(r),
+			() => setReadingError(true),
+		);
 	};
-	const random = () => {
-		const free = order.map((_, i) => i);
+	const chooseIntent = (it: TarotIntent) => {
+		setIntent(it);
+		setReading(null);
+		fetchReading(it.id);
+		newHand();
+		go(3);
+	};
+	const pick = (i: number) => {
+		if (done.current) return; // (a quick extra tap after the last card: nothing)
+		const at = picked.indexOf(i);
+		if (at >= 0) return setPicked(picked.filter((x) => x !== i));
+		const next = [...picked, i];
+		setPicked(next);
+		if (next.length === count) {
+			done.current = true;
+			go(4);
+		}
+	};
+	const pickRandom = () => {
+		if (done.current) return;
+		const free = deck.map((_, i) => i);
 		const chosen: number[] = [];
-		while (chosen.length < need && free.length) chosen.push(free.splice(randomInt(free.length), 1)[0]);
+		while (chosen.length < count && free.length) chosen.push(free.splice(randomInt(free.length), 1)[0]);
 		setPicked(chosen);
-		setRevealed(true);
-		window.scrollTo({ top: 0, behavior: "smooth" });
+		done.current = true;
+		go(4);
 	};
-	const cards = picked.map((i) => order[i]).filter(Boolean);
+	const stepLine = <p className="rt-tarot-step">مرحلهٔ {fa(step)} از ۴</p>;
+	const note = <p className="rt-tarot-note">{TAROT_NOTE}</p>;
+	const groups = TAROT_INTENTS.slice(1).reduce<[string, TarotIntent[]][]>((acc, it) => {
+		const last = acc[acc.length - 1];
+		if (last && last[0] === it.group) last[1].push(it);
+		else acc.push([it.group, [it]]);
+		return acc;
+	}, []);
 
-	if (revealed && cards.length === need) {
-		return (
-			<AppShell nav="games" title="فال تاروت">
-				<div className="rt-tarot-stage">
-					<div className={`rt-tarot-spread rt-tarot-spread-${need}`}>
-						{cards.map((c, i) => (
-							<div key={c.order} className="rt-tarot-face" style={{ "--i": i } as CSSProperties}>
-								<span className="bd-tarot-symbol" aria-hidden="true">
-									{c.symbol}
-								</span>
-								<strong>{c.name}</strong>
-								<small>{POSITIONS[need][i]}</small>
-							</div>
-						))}
-					</div>
-					<div className="rt-tarot-reading" aria-live="polite">
-						{cards.map((c, i) => (
-							<section key={c.order} className="rt-fortune-result rt-tarot-meaning">
-								<h3>
-									<span className="rt-tarot-pos">
-										{fa(i + 1)}. {POSITIONS[need][i]}
-									</span>
-									<span>
-										{c.symbol} {c.name}
-									</span>
-								</h3>
-								<p className="rt-fortune-meaning">{c.interpretation}</p>
-							</section>
-						))}
-					</div>
-					<button type="button" className="bd-action" onClick={() => newReading(deck)}>
-						فال تازه
+	let body: ReactNode;
+	if (step === 1) {
+		body = (
+			<>
+				{stepLine}
+				<h3 ref={heading} tabIndex={-1}>
+					چند کارت می‌خواهی؟
+				</h3>
+				<div className="rt-tarot-spreads">
+					{([3, 5] as Spread[]).map((n) => (
+						<button
+							key={n}
+							type="button"
+							className="rt-tarot-choice"
+							onClick={() => {
+								setCount(n);
+								go(2);
+							}}
+						>
+							<strong>{SPREAD_TEXT[n][0]}</strong>
+							<small>{SPREAD_TEXT[n][1]}</small>
+						</button>
+					))}
+				</div>
+				{note}
+			</>
+		);
+	} else if (step === 2) {
+		const general = TAROT_INTENTS[0];
+		body = (
+			<>
+				{stepLine}
+				<h3 ref={heading} tabIndex={-1}>
+					نیتت را انتخاب کن
+				</h3>
+				<button type="button" className="rt-tarot-choice rt-tarot-general" onClick={() => chooseIntent(general)}>
+					<strong>{general.title}</strong>
+					<small>برای وقتی که سؤال مشخصی نداری</small>
+				</button>
+				{groups.map(([group, items]) => (
+					<section key={group} className="rt-tarot-group">
+						<h4>{group}</h4>
+						<div className="rt-tarot-intents">
+							{items.map((it) => (
+								<button key={it.id} type="button" className="rt-tarot-choice" onClick={() => chooseIntent(it)}>
+									{it.title}
+								</button>
+							))}
+						</div>
+					</section>
+				))}
+				<button type="button" className="bd-text-btn" onClick={() => go(1)}>
+					بازگشت
+				</button>
+				{note}
+			</>
+		);
+	} else if (step === 3) {
+		body = (
+			<>
+				{stepLine}
+				<h3 ref={heading} tabIndex={-1}>
+					کارت‌هایت را انتخاب کن
+				</h3>
+				<p className="rt-tarot-tag">{intent?.title}</p>
+				<p className="rt-tarot-count" role="status">
+					{fa(picked.length)} از {fa(count)} کارت انتخاب شده
+				</p>
+				<div className="rt-tarot-actions">
+					<button type="button" className="bd-secondary" onClick={() => go(2)}>
+						تغییر نیت
+					</button>
+					<button type="button" className="bd-secondary" onClick={pickRandom}>
+						<Icon name="shuffle" /> انتخاب تصادفی
 					</button>
 				</div>
-			</AppShell>
+				<div className="rt-deck">
+					{deck.map((_, i) => {
+						const at = picked.indexOf(i);
+						return (
+							<button
+								key={i}
+								type="button"
+								className="rt-deck-card"
+								style={{ "--i": Math.min(i, 30), "--tilt": `${((i * 37) % 9) - 4}deg` } as CSSProperties}
+								aria-pressed={at >= 0}
+								aria-label={`کارت پشت‌ورو ${fa(i + 1)}`}
+								onClick={() => pick(i)}
+							>
+								{at >= 0 ? <b className="rt-deck-badge">{fa(at + 1)}</b> : <Icon name="sparkles" />}
+							</button>
+						);
+					})}
+				</div>
+				{note}
+			</>
 		);
-	}
-
-	return (
-		<AppShell nav="games" title="فال تاروت">
-			<div className="rt-tarot-stage">
-				<Chips
-					label="تعداد کارت"
-					value={String(spread) as "3" | "5"}
-					onChange={(v) => {
-						setSpread(Number(v) as TarotSpread);
-						newReading(deck);
-					}}
-					options={[
-						["3", "۳ کارت"],
-						["5", "۵ کارت"],
-					]}
-				/>
-				{!deck ? (
-					loading || !error ? (
-						<LoadState loading />
+	} else {
+		const cards = picked.map((i) => deck[i]).filter(Boolean);
+		body = (
+			<>
+				{stepLine}
+				<h3 ref={heading} tabIndex={-1}>
+					نتیجهٔ فال {fa(count)} کارتی
+				</h3>
+				<p className="rt-tarot-tag">نیت انتخاب‌شده: {intent?.title}</p>
+				<p className="rt-tarot-takeaway">برای شروع: {intent?.action}</p>
+				{!reading ? (
+					readingError ? (
+						<LoadState error onRetry={() => intent && fetchReading(intent.id)} errorText="متن فال آماده نشد؛ دوباره تلاش کن." />
 					) : (
-						<LoadState error onRetry={() => void load()} errorText="دستهٔ کارت‌ها آماده نشد؛ دوباره تلاش کن." />
+						<LoadState loading />
 					)
 				) : (
-					<>
-						<p className="rt-tarot-ask" role="status">
-							نیت کن و <b>{fa(need)} کارت</b> از دسته انتخاب کن · <b>{fa(picked.length)}</b> از {fa(need)}
-						</p>
-						<ol className="rt-tarot-slots" aria-label="جایگاه کارت‌ها">
-							{POSITIONS[need].map((pos, k) => (
-								<li key={pos} className={picked[k] !== undefined ? "rt-slot-on" : ""}>
-									{picked[k] !== undefined ? (
-										<button type="button" aria-label={`برداشتن کارت ${pos}`} onClick={() => toggle(picked[k])}>
-											<Icon name="x" />
-										</button>
-									) : null}
-									<span>{fa(k + 1)}</span>
-									<small>{pos}</small>
-								</li>
-							))}
-						</ol>
-						<div className="rt-deck" key={deal} aria-label={`دستهٔ ${fa(order.length)} کارتی`}>
-							{order.map((c, i) => {
-								const at = picked.indexOf(i);
-								const on = at >= 0;
-								return (
-									<button
-										key={c.order}
-										type="button"
-										className="rt-deck-card"
-										style={{ "--i": i, "--tilt": `${((c.order * 37 + i * 11) % 9) - 4}deg` } as CSSProperties}
-										aria-pressed={on}
-										aria-disabled={!on && full}
-										aria-label={on ? `کارت ${fa(i + 1)}، انتخاب‌شده برای ${POSITIONS[need][at]}` : `کارت ${fa(i + 1)}`}
-										onClick={() => toggle(i)}
-									>
-										{on ? <b className="rt-deck-badge">{fa(at + 1)}</b> : <Icon name="sparkles" />}
-									</button>
-								);
-							})}
-						</div>
-						<div className="rt-tarot-actions">
-							<button type="button" className="bd-action" disabled={picked.length !== need} onClick={confirm}>
-								تأیید انتخاب
-							</button>
-							<button type="button" className="bd-secondary" onClick={random}>
-								<Icon name="shuffle" /> انتخاب تصادفی
-							</button>
-						</div>
-					</>
+					<div className="rt-tarot-results">
+						{cards.map((c, i) => {
+							const [pos, phrase] = LAYOUTS[count][i];
+							const [good, careful, todo] = reading[c.id] ?? ["", "", ""];
+							return (
+								<article key={c.id} className="rt-fortune-result rt-tarot-card-result" style={{ "--i": i } as CSSProperties}>
+									<div className="rt-tarot-card-head">
+										<img src={`/bd/tarot/${look}/${c.id}.webp`} alt={c.name} width={480} height={720} decoding="async" />
+										<div>
+											<span className="rt-tarot-pos">{pos}</span>
+											<h4>{c.name}</h4>
+											<p>
+												{phrase} برای نیت «{intent?.title}».
+											</p>
+										</div>
+									</div>
+									<dl>
+										<dt className="rt-tarot-good">چه چیزی به نفع توست؟</dt>
+										<dd>{good}</dd>
+										<dt className="rt-tarot-careful">حواست به چه باشد؟</dt>
+										<dd>{careful}</dd>
+										<dt className="rt-tarot-todo">چه کار می‌توانی بکنی؟</dt>
+										<dd>{todo}</dd>
+									</dl>
+								</article>
+							);
+						})}
+					</div>
 				)}
-			</div>
+				<div className="rt-tarot-actions rt-tarot-end">
+					<button
+						type="button"
+						className="bd-action"
+						onClick={() => {
+							setIntent(null);
+							setPicked([]);
+							go(1);
+						}}
+					>
+						فال جدید
+					</button>
+					<button
+						type="button"
+						className="bd-secondary"
+						onClick={() => {
+							newHand();
+							go(3);
+						}}
+					>
+						کارت‌کشی دوباره با همین نیت
+					</button>
+				</div>
+				{note}
+			</>
+		);
+	}
+	return (
+		<AppShell nav="games" title="فال تاروت">
+			<div className="rt-tarot">{body}</div>
 		</AppShell>
 	);
 }

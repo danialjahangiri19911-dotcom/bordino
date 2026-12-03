@@ -90,7 +90,7 @@ export function Brand({ href = R.home }: { href?: string }) {
 	);
 }
 
-type ArtName = "hero" | "rewards" | "empty" | "hafez" | "tarot" | "discover" | "wallet" | "personalize";
+type ArtName = "hero" | "rewards" | "empty" | "hafez" | "discover" | "wallet" | "personalize";
 
 /** One of the design's transparent illustrations (decorative: the real title and text are in HTML). */
 export function Art({ name, kind, eager = false }: { name: ArtName; kind?: string; eager?: boolean }) {
