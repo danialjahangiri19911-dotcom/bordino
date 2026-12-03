@@ -50,3 +50,31 @@
 :root[data-bd-scheme="dark"] #bordino-directions :is(.pm.pm-brutal, .pm.pm-neu) .pm-error { color: #ff718c; }
 :root[data-bd-scheme="dark"] #bordino-directions :is(.pm.pm-brutal, .pm.pm-neu).pm-urgent .pm-time { color: #ff718c; }
 :root[data-bd-scheme="dark"] #bordino-directions :is(.pm.pm-brutal, .pm.pm-neu).pm-urgent .pm-timer-bar { background: #ff718c; }
+/* The setup on one page (2026-12-03): «(کلاسیک)» small; team names in place; two rows lead to the
+   players and the further settings, each on its own page. */
+.pm-format-tag{font-size:max(11px,.82em);font-weight:500;color:var(--p-muted)}
+.pm-team-names{display:grid;gap:10px;margin-bottom:6px}
+.pm-team-name{display:flex;align-items:center;gap:10px}
+.pm-team-name .pm-letter{flex:none}
+.pm .pm-icon-btn{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:12px;border:1px solid var(--p-line);background:var(--p-panel);color:var(--p-ink)}
+.pm .pm-icon-btn:disabled{opacity:.4}
+.pm .pm-icon-btn svg{width:18px;height:18px}
+.pm .pm-add{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-size:13px;color:var(--p-accent);text-decoration:none;font-weight:700}
+.pm .pm-add:disabled{opacity:.45}
+.pm .pm-add svg{width:16px;height:16px}
+.pm-setup-links{display:grid;gap:10px;margin:18px 0}
+.pm .pm-link-row{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:12px 14px;border-radius:16px;border:1px solid var(--p-line);background:var(--p-panel);color:var(--p-ink);text-align:right;box-shadow:var(--p-shadow)}
+.pm .pm-link-row > svg:first-child{width:22px;height:22px;color:var(--p-accent);flex:none}
+.pm .pm-link-row > svg:last-child{width:18px;height:18px;color:var(--p-muted);flex:none}
+.pm .pm-link-row > span{flex:1;min-width:0}
+.pm .pm-link-row strong{display:block;font-size:15px}
+.pm .pm-link-row small{display:block;font-size:12px;color:var(--p-muted);line-height:1.7;overflow-wrap:anywhere}
+.pm-brutal .pm-link-row,.pm-brutal .pm-icon-btn{border:2px solid var(--p-ink);border-radius:4px}
+.pm-roster-name{margin:0 0 10px;font-size:16px}
+.pm-player-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pm-player-list li{display:flex;gap:8px;align-items:center}
+.pm-more{display:grid;gap:16px;margin-bottom:18px}
+.pm-more label{display:grid;gap:7px;font-size:13px;color:var(--p-ink)}
+.pm-more-hint{display:block;padding:10px 12px;border-radius:12px;border:1px dashed var(--p-line);color:var(--p-muted);font-size:12px;line-height:1.8}
+.pm-summary-team:not(:last-child)::after{content:" · "}
+.pm-brutal .pm-add,.pm-brutal .pm-link-row > svg:first-child{color:var(--p-ink)}

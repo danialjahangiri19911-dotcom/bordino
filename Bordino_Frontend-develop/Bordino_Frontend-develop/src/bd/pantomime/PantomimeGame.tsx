@@ -30,7 +30,7 @@ const SOUND_KEY = "bd-pantomime-sound";
 // The last seconds of a turn ticked louder (the same ten the design shows as urgent).
 const URGENT_SECONDS = 10;
 const LEVELS = ["ترکیبی", "آسان", "متوسط", "سخت"];
-const FORMAT_NAME: Record<Format, string> = { challenge: "چالش با کارت‌های خودتان", duel: "تک‌کلمه‌ای نوبتی", marathon: "رکورد در زمان" };
+const FORMAT_NAME: Record<Format, string> = { challenge: "چالش با کارت‌های خودتان", duel: "تک‌کلمه‌ای نوبتی (کلاسیک)", marathon: "رکورد در زمان" };
 const LEAVE = {
 	title: "از پانتومیم خارج می‌شوی؟",
 	text: "بازی این دست و امتیازهایش پاک می‌شود و سکهٔ ورودی‌اش برنمی‌گردد؛ نام تیم‌ها و بازیکن‌ها برای دست بعد می‌ماند.",
@@ -98,7 +98,7 @@ export default function PantomimeGame() {
 	// A game set aside when the page went away mid-game comes back as it was (paused).
 	const [restored] = useState<Parked | null>(() => (parked && parked.user === currentUserId() ? parked : null));
 	const [settings, setSettings] = useState<Settings>(() => restored?.settings ?? {
-		teams: ["", ""],
+		teams: [teamName(0), teamName(1)],
 		members: [
 			["", ""],
 			["", ""],
@@ -113,7 +113,8 @@ export default function PantomimeGame() {
 	const settingsRef = useRef(settings);
 	settingsRef.current = settings;
 	const leaving = useRef(false);
-	const [setupStep, setSetupStep] = useState<1 | 2>(1);
+	// The setup (the owner, 2026-12-03): one page, with the players and the further settings on their own pages.
+	const [setupStep, setSetupStep] = useState<"main" | "players" | "more">("main");
 	const [setupError, setSetupError] = useState("");
 	const [choice, setChoice] = useState({ category: "", difficulty: 1 });
 	const choices = useRef<{ category: string; difficulty: number }[]>([]);
@@ -336,7 +337,7 @@ export default function PantomimeGame() {
 		setDialog("");
 		window.setTimeout(() => headerRef.current?.querySelector<HTMLElement>('[data-act="help"]')?.focus(), 0);
 	};
-	useBackHandler(true, () => (dialog ? closeDialog() : leave()));
+	useBackHandler(true, () => (dialog ? closeDialog() : !gameRef.current && setupStep !== "main" ? setSetupStep("main") : leave()));
 	// The browser's own Back during a game asks too (the Android app's Back is the handler above).
 	useBrowserBackGuard(!!game && game.phase !== "finished", leave);
 
@@ -388,17 +389,14 @@ export default function PantomimeGame() {
 	};
 
 	// ── setup ──
-	const setTeamCount = (count: number) =>
-		setSettings((s) => ({
-			...s,
-			teams: Array.from({ length: count }, (_, i) => s.teams[i] ?? ""),
-			members: Array.from({ length: count }, (_, i) => s.members[i] ?? ["", ""]),
-		}));
-	const setMemberCount = (team: number, count: number) =>
-		setSettings((s) => ({
-			...s,
-			members: s.members.map((list, i) => (i === team ? Array.from({ length: count }, (_, j) => list[j] ?? "") : list)),
-		}));
+	const addTeam = () =>
+		setSettings((s) => (s.teams.length >= (limits?.maxTeams ?? 6) ? s : { ...s, teams: [...s.teams, teamName(s.teams.length)], members: [...s.members, ["", ""]] }));
+	const removeTeam = (team: number) =>
+		setSettings((s) => (s.teams.length <= 2 ? s : { ...s, teams: s.teams.filter((_, i) => i !== team), members: s.members.filter((_, i) => i !== team) }));
+	const addPlayer = (team: number) =>
+		setSettings((s) => ({ ...s, members: s.members.map((list, i) => (i === team && list.length < (limits?.maxMembers ?? 12) ? [...list, ""] : list)) }));
+	const removePlayer = (team: number, player: number) =>
+		setSettings((s) => ({ ...s, members: s.members.map((list, i) => (i === team && list.length > 2 ? list.filter((_, j) => j !== player) : list)) }));
 
 	const deckFor = (c: PantomimeConfig) =>
 		settings.format === "challenge"
@@ -412,7 +410,7 @@ export default function PantomimeGame() {
 		// Switched off in the admin meanwhile: no new game (or rematch); the page says so.
 		if (!config.enabled) {
 			gameRef.current = null;
-			setSetupStep(1);
+			setSetupStep("main");
 			rerender();
 			return;
 		}
@@ -430,12 +428,12 @@ export default function PantomimeGame() {
 			setChoice({ category: config.categories[0]?.id ?? "", difficulty: 1 });
 			lastTick.current = -1;
 			rerender();
-			announce("بازی آماده است؛ نوبت " + gameRef.current.config.teams[0]);
+			announce("بازی آماده است؛ نوبت " + gameRef.current.config.teams[0] + " برای اجرا");
 			const first = gameRef.current.phase;
 			focusAct(first === "proposal" ? '[data-proposal="text"]' : first === "choice" ? "choose" : "reveal");
 		} catch (err) {
 			gameRef.current = null;
-			setSetupStep(2);
+			setSetupStep("main");
 			setSetupError(err instanceof Error ? err.message : String(err));
 		}
 	};
@@ -540,7 +538,7 @@ export default function PantomimeGame() {
 	const backToSettings = () => {
 		parked = null;
 		gameRef.current = null;
-		setSetupStep(1);
+		setSetupStep("main");
 		audio.current?.music(false);
 		setDialog("");
 		rerender();
@@ -564,16 +562,6 @@ export default function PantomimeGame() {
 		</option>
 	);
 
-	const steps = (
-		<nav className="pm-steps" aria-label="مراحل آماده‌سازی">
-			<span aria-current={setupStep === 1 ? "step" : undefined}>
-				<b>۱</b> تیم‌ها و بازیکن‌ها
-			</span>
-			<span aria-current={setupStep === 2 ? "step" : undefined}>
-				<b>۲</b> روش و قوانین
-			</span>
-		</nav>
-	);
 
 	const challengeRules = (
 		<div className="pm-rule-note">
@@ -632,85 +620,6 @@ export default function PantomimeGame() {
 			</details>
 		) : null;
 
-	const renderTeams = () => (
-		<>
-			{steps}
-			<div className="pm-setup-heading">
-				<span className="pm-kicker">اول هم‌تیمی‌ها رو جمع کن</span>
-				<h3>چه کسایی بازی می‌کنن؟</h3>
-				<p>اسم‌ها اختیاری‌اند؛ خالی بمانند خودمان نام می‌گذاریم.</p>
-				<EntryFeeNote fee={entry.fee} />
-			</div>
-			<label className="pm-count-label">
-				تعداد تیم‌ها
-				<select data-setting="teamCount" value={settings.teams.length} onChange={(e) => setTeamCount(Number(e.target.value))}>
-					{range(2, limits?.maxTeams ?? 6).map((n) => option(n, fa(n) + " تیم"))}
-				</select>
-			</label>
-			<div className="pm-roster">
-				{settings.teams.map((name, i) => (
-					<section className="pm-roster-team" aria-label={teamName(i)} key={i}>
-						<div className="pm-roster-title">
-							<span className="pm-letter" aria-hidden="true">
-								{String.fromCharCode(65 + i)}
-							</span>
-							<label>
-								نام تیم {String.fromCharCode(65 + i)}
-								<input
-									data-team={i}
-									maxLength={24}
-									value={name}
-									placeholder={teamName(i)}
-									autoComplete="off"
-									onChange={(e) => setSettings((s) => ({ ...s, teams: s.teams.map((t, k) => (k === i ? e.target.value : t)) }))}
-								/>
-							</label>
-							<label>
-								تعداد نفرات
-								<select data-count={i} value={settings.members[i].length} onChange={(e) => setMemberCount(i, Number(e.target.value))}>
-									{range(2, limits?.maxMembers ?? 12).map((n) => option(n, fa(n) + " نفر"))}
-								</select>
-							</label>
-						</div>
-						<div className="pm-members">
-							{settings.members[i].map((member, j) => (
-								<label key={j}>
-									{playerName(j)}
-									<input
-										data-member={`${i}:${j}`}
-										maxLength={24}
-										value={member}
-										placeholder={playerName(j)}
-										autoComplete="off"
-										onChange={(e) =>
-											setSettings((s) => ({
-												...s,
-												members: s.members.map((list, k) => (k === i ? list.map((m, l) => (l === j ? e.target.value : m)) : list)),
-											}))
-										}
-									/>
-								</label>
-							))}
-						</div>
-					</section>
-				))}
-			</div>
-			<p className="pm-note pm-roster-note">نقش اجراکننده در هر دور بین اعضای تیم می‌چرخد.</p>
-			{button(
-				<>
-					ادامه؛ انتخاب روش بازی <Icon name="arrow-right" />
-				</>,
-				"setup-next",
-				() => {
-					setSetupStep(2);
-					focusAct("start");
-				},
-				"pm-primary",
-			)}
-			{recentGames}
-		</>
-	);
-
 	const modeButtons = (
 		<div className="pm-mode-options">
 			{(
@@ -736,7 +645,13 @@ export default function PantomimeGame() {
 				>
 					<Icon name={icon} />
 					<strong>
-						{FORMAT_NAME[id]}
+						{id === "duel" ? (
+							<>
+								تک‌کلمه‌ای نوبتی <small className="pm-format-tag">(کلاسیک)</small>
+							</>
+						) : (
+							FORMAT_NAME[id]
+						)}
 						{id !== "duel" && !host.activeNow() ? <HostLock /> : null}
 					</strong>
 					<span>{desc}</span>
@@ -780,33 +695,98 @@ export default function PantomimeGame() {
 		</>
 	);
 
-	const renderRules = () => {
-		const seconds = limits ? SECONDS.filter((s) => s >= limits.turnSeconds[0] && s <= limits.turnSeconds[1]) : SECONDS;
-		return (
-			<>
-				{steps}
-				<div className="pm-setup-heading">
-					<span className="pm-kicker">{fa(settings.teams.length)} تیم آمادهٔ رقابت</span>
-					<h3>چطور بازی کنیم؟</h3>
-					<EntryFeeNote fee={entry.fee} />
-				</div>
-				<HostBar game="pantomime" host={host} onOpen={() => setHostSheet({ then: () => undefined })} />
-				{modeButtons}
-				<div className="pm-config">
-					<label hidden={settings.format === "challenge"}>
-						زمان هر نوبت
+	const secondsChoices = limits ? SECONDS.filter((n) => n >= limits.turnSeconds[0] && n <= limits.turnSeconds[1]) : SECONDS;
+	const modeText = (mode: Mode) => (mode === "classic" ? "یک نفر اجرا کند؛ تیم حدس بزند" : "همه اجرا کنند؛ یک نفر حدس بزند");
+	const subHeading = (kicker: string, title: string, text?: string) => (
+		<div className="pm-setup-heading">
+			<span className="pm-kicker">{kicker}</span>
+			<h3>{title}</h3>
+			{text ? <p>{text}</p> : null}
+		</div>
+	);
+	const done = (focus: string) =>
+		button("تمام", "setup-done", () => {
+			setSetupStep("main");
+			focusAct(focus);
+		}, "pm-primary");
+
+	// «وارد کردن اسم بازیکن‌ها»: each team's players — add, rename, remove (two at least).
+	const renderPlayers = () => (
+		<>
+			{subHeading("بازیکن‌ها", "اسم بازیکن‌ها", "اسم‌ها اختیاری‌اند؛ خالی بمانند خودمان نام می‌گذاریم. نقش اجراکننده در هر دور بین اعضای تیم می‌چرخد.")}
+			<div className="pm-roster">
+				{settings.teams.map((team, i) => (
+					<section className="pm-roster-team" aria-label={team || teamName(i)} key={i}>
+						<h4 className="pm-roster-name">{team.trim() || teamName(i)}</h4>
+						<ol className="pm-player-list">
+							{settings.members[i].map((member, j) => (
+								<li key={j}>
+									<input
+										data-member={`${i}:${j}`}
+										maxLength={24}
+										value={member}
+										placeholder={playerName(j)}
+										aria-label={`${playerName(j)} از ${team.trim() || teamName(i)}`}
+										autoComplete="off"
+										onChange={(e) =>
+											setSettings((s) => ({
+												...s,
+												members: s.members.map((list, k) => (k === i ? list.map((m, l) => (l === j ? e.target.value : m)) : list)),
+											}))
+										}
+									/>
+									<button
+										type="button"
+										className="pm-icon-btn"
+										data-act={`remove-player-${i}-${j}`}
+										aria-label={`حذف ${member.trim() || playerName(j)}`}
+										disabled={settings.members[i].length <= 2}
+										onClick={() => removePlayer(i, j)}
+									>
+										<Icon name="trash-2" />
+									</button>
+								</li>
+							))}
+						</ol>
+						{button(
+							<>
+								<Icon name="plus" /> افزودن بازیکن
+							</>,
+							`add-player-${i}`,
+							() => addPlayer(i),
+							"pm-quiet pm-add",
+							{ disabled: settings.members[i].length >= (limits?.maxMembers ?? 12) },
+						)}
+					</section>
+				))}
+			</div>
+			<p className="pm-note">هر تیم دست‌کم ۲ بازیکن دارد.</p>
+			{done('[data-act="players"]')}
+		</>
+	);
+
+	// «تنظیمات بیشتر»: the turn time, the rounds and the acting method together.
+	const renderMore = () => (
+		<>
+			{subHeading("بازی", "تنظیمات بیشتر")}
+			<div className="pm-more">
+				<label>
+					زمان هر نوبت
+					{settings.format === "challenge" ? (
+						<small className="pm-more-hint">در «چالش» زمان هر کارت را خود تیم پیشنهاد می‌دهد.</small>
+					) : (
 						<select data-setting="seconds" value={settings.seconds} onChange={(e) => setSettings((s) => ({ ...s, seconds: Number(e.target.value) }))}>
-							{seconds.map((n) => option(n, timeLabel(n)))}
+							{secondsChoices.map((n) => option(n, timeLabel(n)))}
 						</select>
-					</label>
-					<label>
-						تعداد دورها
-						<select data-setting="rounds" value={settings.rounds} onChange={(e) => setSettings((s) => ({ ...s, rounds: Number(e.target.value) }))}>
-							{range(1, limits?.maxRounds ?? 10).map((n) => option(n, fa(n) + " دور"))}
-						</select>
-					</label>
-				</div>
-				<label className="pm-acting-label">
+					)}
+				</label>
+				<label>
+					تعداد دور
+					<select data-setting="rounds" value={settings.rounds} onChange={(e) => setSettings((s) => ({ ...s, rounds: Number(e.target.value) }))}>
+						{range(1, limits?.maxRounds ?? 10).map((n) => option(n, fa(n) + " دور"))}
+					</select>
+				</label>
+				<label>
 					روش اجرا
 					<select
 						data-setting="mode"
@@ -817,52 +797,113 @@ export default function PantomimeGame() {
 							else setSettings((s) => ({ ...s, mode }));
 						}}
 					>
-						{option("classic", "یک نفر اجرا کند؛ تیم حدس بزند")}
-						{option("reverse", host.activeNow() ? "همه اجرا کنند؛ یک نفر حدس بزند" : "همه اجرا کنند؛ یک نفر حدس بزند (ویژهٔ میزبان)")}
+						{option("classic", modeText("classic"))}
+						{option("reverse", host.activeNow() ? modeText("reverse") : modeText("reverse") + " (ویژهٔ میزبان)")}
 					</select>
 				</label>
-				{settings.format === "challenge" ? (
-					challengeRules
-				) : settings.format === "marathon" ? (
-					categoriesPicker
-				) : (
-					<>
-						<p className="pm-rule-note">
-							هر تیم قبل از دیدن کلمه، موضوع و سختی همان نوبت را انتخاب می‌کند. جواب درست، ناموفق یا پایان زمان، نوبت را تمام می‌کند.
-						</p>
-						{scoreRules}
-					</>
-				)}
-				<p className="pm-error" role="alert">
-					{setupError}
-				</p>
-				{button(
-					<>
-						{withCost("شروع بازی", entry.fee)} <Icon name="arrow-right" />
-					</>,
-					"start",
-					startPaidGame,
-					"pm-primary",
-				)}
-				{button(
-					"بازگشت به تیم‌ها",
-					"setup-back",
-					() => {
-						setSetupStep(1);
-						focusAct('[data-setting="teamCount"]');
-					},
-					"pm-quiet",
-				)}
-				<p className="pm-note">
-					{settings.format === "challenge"
-						? "هر پاسخ درست ۱ امتیاز؛ در تساوی، زمان کمتر برنده است"
-						: settings.format === "duel"
-							? "فرصت برابر برای همه؛ یک نوبت برای هر تیم در هر دور"
-							: "هر جواب درست ۱ امتیاز · رد کردن بدون جریمه"}
-				</p>
-			</>
-		);
-	};
+			</div>
+			{done('[data-act="more"]')}
+		</>
+	);
+
+	// The one setup page: how to play (mode), the teams, then players / more settings, and start.
+	const renderSetup = () => (
+		<>
+			<div className="pm-setup-heading">
+				<span className="pm-kicker">{fa(settings.teams.length)} تیم آمادهٔ رقابت</span>
+				<h3>چطور بازی کنیم؟</h3>
+				<EntryFeeNote fee={entry.fee} />
+			</div>
+			<HostBar game="pantomime" host={host} onOpen={() => setHostSheet({ then: () => undefined })} />
+			{modeButtons}
+			<div className="pm-section-title">
+				<h4>تیم‌ها</h4>
+			</div>
+			<div className="pm-team-names">
+				{settings.teams.map((name, i) => (
+					<div className="pm-team-name" key={i}>
+						<span className="pm-letter" aria-hidden="true">
+							{String.fromCharCode(65 + i)}
+						</span>
+						<input
+							data-team={i}
+							maxLength={24}
+							value={name}
+							placeholder={teamName(i)}
+							aria-label={`نام ${teamName(i)}`}
+							autoComplete="off"
+							onChange={(e) => setSettings((s) => ({ ...s, teams: s.teams.map((t, k) => (k === i ? e.target.value : t)) }))}
+						/>
+						{settings.teams.length > 2 ? (
+							<button type="button" className="pm-icon-btn" data-act={`remove-team-${i}`} aria-label={`حذف ${name.trim() || teamName(i)}`} onClick={() => removeTeam(i)}>
+								<Icon name="trash-2" />
+							</button>
+						) : null}
+					</div>
+				))}
+				{settings.teams.length < (limits?.maxTeams ?? 6)
+					? button(
+							<>
+								<Icon name="plus" /> افزودن تیم
+							</>,
+							"add-team",
+							addTeam,
+							"pm-quiet pm-add",
+						)
+					: null}
+			</div>
+			<div className="pm-setup-links">
+				<button type="button" className="pm-link-row" data-act="players" onClick={() => setSetupStep("players")}>
+					<Icon name="users" />
+					<span>
+						<strong>وارد کردن اسم بازیکن‌ها</strong>
+						<small>
+							{settings.teams.map((t, i) => (
+								<span key={i} className="pm-summary-team">
+									<bdi>{t.trim() || teamName(i)}</bdi>، {fa(settings.members[i].length)} نفر
+								</span>
+							))}
+						</small>
+					</span>
+					<Icon name="chevron-left" />
+				</button>
+				<button type="button" className="pm-link-row" data-act="more" onClick={() => setSetupStep("more")}>
+					<Icon name="sliders-horizontal" />
+					<span>
+						<strong>تنظیمات بیشتر</strong>
+						<small>
+							{settings.format === "challenge" ? "زمان پیشنهادی تیم" : timeLabel(settings.seconds)} · {fa(settings.rounds)} دور · {modeText(settings.mode)}
+						</small>
+					</span>
+					<Icon name="chevron-left" />
+				</button>
+			</div>
+			{settings.format === "challenge" ? (
+				challengeRules
+			) : settings.format === "marathon" ? (
+				categoriesPicker
+			) : (
+				<>
+					<p className="pm-rule-note">
+						هر تیم قبل از دیدن کلمه، موضوع و سختی همان نوبت را انتخاب می‌کند. جواب درست، ناموفق یا پایان زمان، نوبت را تمام می‌کند.
+					</p>
+					{scoreRules}
+				</>
+			)}
+			<p className="pm-error" role="alert">
+				{setupError}
+			</p>
+			{button(withCost("شروع بازی", entry.fee), "start", startPaidGame, "pm-primary")}
+			<p className="pm-note">
+				{settings.format === "challenge"
+					? "هر پاسخ درست ۱ امتیاز؛ در تساوی، زمان کمتر برنده است"
+					: settings.format === "duel"
+						? "فرصت برابر برای همه؛ یک نوبت برای هر تیم در هر دور"
+						: "هر جواب درست ۱ امتیاز · رد کردن بدون جریمه"}
+			</p>
+			{recentGames}
+		</>
+	);
 
 	const renderGame = (g: Game) => {
 		const name = g.config.teams[g.team];
@@ -873,7 +914,7 @@ export default function PantomimeGame() {
 					<span>
 						دور {fa(g.round)} از {fa(g.config.rounds)}
 					</span>
-					<b>نوبت {name}</b>
+					<b>نوبت {name} برای اجرا</b>
 				</div>
 				<p className="pm-player-role">
 					{reverse ? "حدس‌زن" : "اجراکننده"}: <strong>{g.player}</strong>
@@ -1384,7 +1425,7 @@ export default function PantomimeGame() {
 	} else if (game) {
 		content = renderGame(game);
 	} else {
-		content = setupStep === 1 ? renderTeams() : renderRules();
+		content = setupStep === "players" ? renderPlayers() : setupStep === "more" ? renderMore() : renderSetup();
 	}
 
 	return (
@@ -1502,12 +1543,6 @@ export default function PantomimeGame() {
 						</div>
 					) : null}
 				</div>
-				<footer className="pm-footer">
-					<span>بدون حرف، پر از خنده</span>
-					<span>
-						با هم بازی کنیم <Icon name="sparkles" />
-					</span>
-				</footer>
 			</article>
 		</div>
 	);
