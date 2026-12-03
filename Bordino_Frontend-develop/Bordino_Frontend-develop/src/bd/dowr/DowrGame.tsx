@@ -299,7 +299,17 @@ export default function DowrGame() {
 						hostPass = false;
 					}
 				};
+				// No «گوشی را بده به …» stop (the owner, 2026-12-03): the next player's word comes at once —
+				// the module's «گوشی دست منه» is pressed for them (after its 300 ms double-tap guard; through
+				// the normal click, so the host-session check of a premium round still runs).
+				let autoReady = 0;
 				polish.current = () => {
+					if (!autoReady && root.querySelector('.dr-handoff-private [data-act="ready"]')) {
+						autoReady = window.setTimeout(() => {
+							autoReady = 0;
+							root.querySelector<HTMLElement>('.dr-handoff-private [data-act="ready"]')?.click();
+						}, 350);
+					}
 					// Without a host session: the free game's settings, kept (the controls locked).
 					const active = hostRef.current.activeNow();
 					root.classList.toggle("dowr-host-locked", !active);
