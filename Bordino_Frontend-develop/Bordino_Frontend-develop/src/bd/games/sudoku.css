@@ -55,3 +55,7 @@
 @keyframes sd-key-wrong-ink{0%,70%{color:var(--s-error)}}
 .sd .sd-cell.sd-hinted{color:color-mix(in srgb,var(--s-accent) 70%,var(--s-ink))} /* a «کمک» number: locked like a given one, a little coloured (2026-12-03) */
 .sd.sd-brutal:not(.sd-dark) .sd-cell.sd-hinted{color:var(--s-ink);text-decoration:underline 3px var(--s-accent);text-underline-offset:4px} /* (its accent is yellow: ink + a yellow underline instead) */
+/* A «کمک» that found the player's wrong numbers: those cells flash red (the owner, 2026-12-03). */
+.sd .sd-cell.sd-hint-wrong{animation:sd-hint-wrong 1.8s ease-out both}
+@keyframes sd-hint-wrong{0%,40%{background:color-mix(in srgb,var(--s-error) 45%,var(--s-cell));color:var(--s-error)}100%{}}
+@media(prefers-reduced-motion:reduce){.sd .sd-cell.sd-hint-wrong{animation:none;background:color-mix(in srgb,var(--s-error) 30%,var(--s-cell))}}

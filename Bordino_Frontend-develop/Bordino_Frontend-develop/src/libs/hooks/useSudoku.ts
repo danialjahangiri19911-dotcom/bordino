@@ -413,6 +413,8 @@ export function useSudoku() {
 		isLoadingConfig: newGameQuery.isLoading || resumeQuery.isLoading,
 		remainingHints: state.remainingHints,
 		hintBlocked: !!state.hintBlocked,
+		hintWrong: state.hintWrong ?? [],
+		hintFlash: state.hintFlash ?? 0,
 		maxHints: state.maxHints,
 		generateGame,
 		startWithConfig,

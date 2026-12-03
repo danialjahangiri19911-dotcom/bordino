@@ -113,7 +113,8 @@ export default function SudokuGame() {
 		// (one number at a time: more changes at once is a new or loaded board, not a move)
 		if (placed.length === 1) {
 			const [px, py] = placed[0];
-			const wrong = !!conflicts[px]?.[py];
+			// (a «کمک» number is the right one: never the wrong-move shake / buzz, even beside a wrong number)
+			const wrong = !!conflicts[px]?.[py] && !board[px]?.[py]?.hinted;
 			cellFx.current.set(`${px}-${py}`, { kind: wrong ? "wrong" : "pop", at: now, delay: 0 });
 			const placedValue = board[px]?.[py]?.value;
 			if (placedValue) keyFx.current = { n: placedValue, kind: wrong ? "wrong" : "pop", at: now };
@@ -297,6 +298,8 @@ export default function SudokuGame() {
 	const sel = selectedCell;
 	const selCell = sel ? board[sel.x]?.[sel.y] : null;
 	const fixed = !sel || !!selCell?.prefilled || !!selCell?.hinted;
+	// The player's wrong numbers that a «کمک» found (flash red for a moment; keyed so each hint replays it).
+	const hintWrong = new Set(game.hintWrong.map(([r, c]) => `${r}-${c}`));
 	const selValue = selCell?.value ?? null;
 
 	const enter = (n: CellValue) => {
@@ -471,7 +474,7 @@ export default function SudokuGame() {
 									const value = cell?.value ?? null;
 									const given = !!cell?.prefilled;
 									const hinted = !!cell?.hinted;
-									const wrong = !!value && !given && !!conflicts[x]?.[y];
+									const wrong = !!value && !given && !hinted && !!conflicts[x]?.[y];
 									const selected = sel?.x === x && sel?.y === y;
 									const notes = cell?.notes ? [...cell.notes] : [];
 									const fx = value ? fxOf(x, y) : null;
@@ -482,12 +485,13 @@ export default function SudokuGame() {
 										selValue && value === selValue ? "sd-same" : "",
 										selected ? "sd-selected" : "",
 										wrong ? "sd-wrong" : "",
+										hintWrong.has(`${x}-${y}`) ? "sd-hint-wrong" : "",
 										y === 2 || y === 5 ? "sd-box-right" : "",
 										x === 2 || x === 5 ? "sd-box-bottom" : "",
 									].join(" ");
 									return (
 										<button
-											key={`${x}-${y}`}
+											key={hintWrong.has(`${x}-${y}`) ? `${x}-${y}-w${game.hintFlash}` : `${x}-${y}`}
 											type="button"
 											className={cls}
 											data-cell={`${x}-${y}`}
@@ -589,8 +593,8 @@ export default function SudokuGame() {
 					</div>
 					{/* Under the board only a real problem shows (the owner, 2026-12-02: no extra text); the
 					    step-by-step guidance is for screen readers. */}
-					<p className={game.hintBlocked ? "sd-selection" : "sd-sr"} aria-live="polite">
-						{game.hintBlocked ? "با عددهایی که گذاشته‌ای هیچ جواب درستی ممکن نیست؛ یکی را پاک کن، بعد دوباره «کمک» بزن." : selectionText}
+					<p className={game.hintBlocked || game.hintWrong.length ? "sd-selection" : "sd-sr"} aria-live="polite">
+						{game.hintWrong.length ? `عدد درست گذاشته شد؛ ${fa(game.hintWrong.length)} عدد قرمز اشتباه است.` : game.hintBlocked ? "کمک این خانه را پیدا نکرد؛ دوباره امتحان کن." : selectionText}
 					</p>
 					<div className="sd-toolbox" aria-label="ابزار بازی" {...inertIf(!!modal)}>
 						<button type="button" disabled={!playing || !game.canUndo} onClick={game.undo}>

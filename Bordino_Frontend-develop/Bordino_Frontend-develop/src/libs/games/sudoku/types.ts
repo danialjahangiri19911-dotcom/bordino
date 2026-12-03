@@ -56,6 +56,10 @@ export interface GameState {
 	roundId?: string | null;
 	/** The last «کمک» found no answer that fits the numbers on the board (nothing was filled). */
 	hintBlocked?: boolean;
+	/** After a «کمک» on a board the player's own wrong numbers made unsolvable: those cells (shown red for a moment). */
+	hintWrong?: [number, number][];
+	/** Counts the hints that found wrong numbers (restarts the red flash each time). */
+	hintFlash?: number;
 
 	// Derived data
 	conflicts: boolean[][];

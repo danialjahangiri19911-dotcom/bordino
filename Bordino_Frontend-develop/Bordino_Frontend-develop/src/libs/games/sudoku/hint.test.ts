@@ -62,7 +62,7 @@ describe("sudoku hints (player report: a board with no correct answer)", () => {
 		expect(g.get().status).toBe("won");
 	});
 
-	it("when the player's numbers fit no answer, a hint fills nothing and costs nothing", () => {
+	it("when the player's numbers fit no answer, help still puts the right number and shows the wrong ones (2026-12-03)", () => {
 		const { puzzle, solution, other, x, y } = ambiguousBoard();
 		const g = start(puzzle, solution);
 		// Two cells from different answers can leave the board unsolvable; find such a pair.
@@ -89,10 +89,11 @@ describe("sudoku hints (player report: a board with no correct answer)", () => {
 		const target = empties.find(([r, c]) => !(r === placed![0] && c === placed![1]))!;
 		g.run({ type: "SELECT_CELL", payload: { x: target[0], y: target[1] } });
 		g.run({ type: "HINT" });
-		expect(g.get().board[target[0]][target[1]].value).toBeNull();
-		expect(g.get().remainingHints).toBe(before.remainingHints);
-		expect(g.get().mistakes).toBe(before.mistakes);
-		expect(g.get().hintBlocked).toBe(true);
+		expect(g.get().board[target[0]][target[1]]).toMatchObject({ value: solution[target[0]][target[1]], hinted: true });
+		expect(g.get().remainingHints).toBe(before.remainingHints - 1);
+		expect(g.get().mistakes).toBe(before.mistakes); // help never costs a heart
+		expect(g.get().hintBlocked).toBe(false);
+		expect(g.get().hintWrong).toContainEqual([x, y]); // the player's number that differs from the puzzle's answer
 	});
 });
 
@@ -137,5 +138,33 @@ describe("a «کمک» number is locked (the owner, 2026-12-03)", () => {
 		g.run({ type: "HINT" });
 		const back = deserializeGameState(JSON.parse(JSON.stringify(serializeGameState(g.get()))));
 		expect(back.board[4][4]).toMatchObject({ value: solution[4][4], hinted: true });
+	});
+});
+
+describe("help on a board the player made unsolvable (the owner, 2026-12-03)", () => {
+	it("puts the puzzle's right number, marks the player's wrong numbers, costs no heart", () => {
+		const solution = makePuzzle();
+		const puzzle = solution.map((r) => [...r]) as Board;
+		puzzle[0][0] = 0;
+		puzzle[0][1] = 0;
+		puzzle[8][8] = 0;
+		const g = start(puzzle, solution);
+		// the player swaps the two numbers of row 0 (no clash in the row, but the board has no answer now)
+		g.run({ type: "SELECT_CELL", payload: { x: 0, y: 0 } });
+		g.run({ type: "FILL_CELL", payload: { value: solution[0][1] } });
+		g.run({ type: "SELECT_CELL", payload: { x: 0, y: 1 } });
+		g.run({ type: "FILL_CELL", payload: { value: solution[0][0] } });
+		const hearts = g.get().mistakes;
+		g.run({ type: "SELECT_CELL", payload: { x: 8, y: 8 } });
+		g.run({ type: "HINT" });
+		const s = g.get();
+		expect(s.board[8][8]).toMatchObject({ value: solution[8][8], hinted: true });
+		expect(s.hintBlocked).toBe(false);
+		expect(s.hintWrong).toEqual(expect.arrayContaining([[0, 0], [0, 1]]));
+		expect(s.mistakes).toBe(hearts);
+		// the red marks go with the next move
+		g.run({ type: "SELECT_CELL", payload: { x: 0, y: 0 } });
+		g.run({ type: "ERASE_CELL" });
+		expect(g.get().hintWrong).toEqual([]);
 	});
 });

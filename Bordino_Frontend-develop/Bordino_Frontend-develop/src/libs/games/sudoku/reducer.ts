@@ -36,7 +36,10 @@ const BLOCKED_WHILE_PAUSED = new Set<GameAction["type"]>(["FILL_CELL", "ERASE_CE
 export function gameReducer(draft: GameState, action: GameAction): void {
 	if (draft.paused && BLOCKED_WHILE_PAUSED.has(action.type)) return;
 	// The «no answer fits» note is about the last hint only.
-	if (action.type !== "TICK" && action.type !== "SELECT_CELL") draft.hintBlocked = false;
+	if (action.type !== "TICK" && action.type !== "SELECT_CELL") {
+		draft.hintBlocked = false;
+		if (action.type !== "HINT") draft.hintWrong = [];
+	}
 	switch (action.type) {
 		case "PAUSE": {
 			if (draft.status === "playing") draft.paused = true;
@@ -234,17 +237,28 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 			const cell = draft.board[x][y];
 			if (cell.prefilled || cell.value) break;
 
-			// The answer that fits what is on the board now (with the player's own numbers), not
-			// only the stored one: an older board may have more than one answer, and a hint must
-			// never put a clashing number on a board the player is solving correctly. If no answer
-			// fits, nothing is filled and nothing is charged.
+			// The answer that fits what is on the board now (with the player's own numbers): an older
+			// board may have more than one answer, and a hint must not clash with a board the player
+			// is solving correctly. When the player's own numbers leave no answer (one of them is
+			// wrong), help still puts the puzzle's right number (the owner, 2026-12-03) and shows the
+			// player's wrong numbers in red for a moment; it never costs a heart.
 			const current = draft.board.map((row) => row.map((c) => c.value ?? 0)) as Board;
 			const completion = solveBoard(current);
+			const stored = draft.solution?.[x]?.[y];
+			draft.hintWrong = [];
 			if (!completion) {
-				draft.hintBlocked = true;
-				break;
+				if (!stored) {
+					draft.hintBlocked = true;
+					break;
+				}
+				draft.board.forEach((row, r) =>
+					row.forEach((c, k) => {
+						if (c.value && !c.prefilled && !c.hinted && draft.solution[r]?.[k] && c.value !== draft.solution[r][k]) draft.hintWrong!.push([r, k]);
+					}),
+				);
+				draft.hintFlash = (draft.hintFlash ?? 0) + 1;
 			}
-			const solutionValue = completion[x][y] as CellValue;
+			const solutionValue = (completion ? completion[x][y] : stored) as CellValue;
 			const oldConflict = draft.conflicts[x][y];
 
 			if (cell.value) {
@@ -277,14 +291,8 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 				draft.squareCounts,
 			);
 
-			// Mistake detection (hint might create conflict if board state is inconsistent)
-			const newConflict = draft.conflicts[x][y];
-			if (!oldConflict && newConflict) {
-				draft.mistakes += 1;
-				if (draft.mistakes >= draft.maxMistakes) {
-					draft.status = "lost";
-				}
-			}
+			// (help never costs a heart, even when its right number clashes with a wrong one of the player's)
+			void oldConflict;
 
 			// Decrement hint count
 			draft.remainingHints -= 1;
