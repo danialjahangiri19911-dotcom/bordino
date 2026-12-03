@@ -1284,3 +1284,11 @@ button.bd-host-offer { border: 1.5px dashed currentColor; background: transparen
 @media (max-width: 750px) {
 	#bordino-directions .rt-tarot-actions { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; margin-bottom: 0; padding: 10px 0 12px; background: var(--bd-bg); }
 }
+
+/* Custom palettes (2026-12-03, «اسمورفی» custom: navy «selected» with dark text was unreadable): text
+   on the tinted fortune / tarot box uses the palette's own pair, selected → selectedText. */
+html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result,
+html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result :is(h3, p, span, .rt-tarot-pos),
+html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p { color: var(--bd-accent-ink); }
+/* Hafez's opening page: the traditional words to Hafez, as a quote */
+#bordino-directions .rt-hafez-oath { margin: 0 0 14px; padding: 12px 16px; border-inline-start: 4px solid var(--bd-accent); border-radius: 10px; background: var(--bd-surface); color: var(--bd-fg); font-size: 15px; line-height: 2.1; font-weight: 500; }

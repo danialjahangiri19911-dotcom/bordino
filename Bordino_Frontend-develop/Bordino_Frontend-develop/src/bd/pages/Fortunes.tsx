@@ -73,6 +73,10 @@ export function Hafez() {
 					<small>چند لحظه برای آرامش</small>
 				</div>
 				<Panel title="فال امروز تو">
+					{/* the traditional words before opening the Divan (the owner, 2026-12-03) */}
+					<blockquote className="rt-hafez-oath">
+						ای حافظ شیرازی، تو محرم هر رازی؛ تو را به خدا و به شاخه نباتت قسم می‌دهم که هر چه صلاح و مصلحت می‌بینی برایم آشکار و آرزوی مرا برآورده سازی.
+					</blockquote>
 					<p>نیت کن و دکمهٔ زیر را بزن؛ یک غزل از دیوان حافظ برایت باز می‌شود.</p>
 					{again}
 					{failed}
