@@ -202,7 +202,7 @@ function View() {
 		setUndoBusy(false);
 		if (result.kind === "paid") {
 			stepBack(key);
-			setUndoNote(result.balance !== null ? `−${fa(undoPrice)} سکه · موجودی ${fa(result.balance)}` : `−${fa(undoPrice)} سکه`);
+			setUndoNote(result.balance !== null ? `موجودی: ${fa(result.balance)} سکه` : `${fa(undoPrice)} سکه کم شد`);
 		} else if (result.kind === "coins") {
 			pendingUndo.set(user, null);
 			setPending(null);
@@ -216,10 +216,10 @@ function View() {
 			setUndoNote("اتصال برقرار نشد. «برگشت یک حرکت» را دوباره بزن؛ دوبار حساب نمی‌شود.");
 		}
 	};
-	// The balance note goes away by itself (no box after every undo).
+	// The note (the coins left after an undo) shows for 5 s under the button, then goes by itself.
 	useEffect(() => {
 		if (!undoNote || pending) return undefined;
-		const t = window.setTimeout(() => setUndoNote(null), 3500);
+		const t = window.setTimeout(() => setUndoNote(null), 5000);
 		return () => window.clearTimeout(t);
 	}, [undoNote, pending]);
 	// A reload with an undo unsettled: ask the server first. Paid → the undo is given (once); not → nothing was taken.
@@ -243,7 +243,13 @@ function View() {
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [game.isLoading, game.needsStart]);
-	const undoLabel = undoPrice ? `برگشت یک حرکت · ${fa(undoPrice)} سکه` : "برگشت یک حرکت";
+	// (2026-12-03, the owner: no «·» before the price — it read as a Persian zero) the price in its own pill
+	const undoLabel = (
+		<span className="g48-undo-label">
+			<span>برگشت یک حرکت</span>
+			{undoPrice ? <span className="g48-undo-price">{fa(undoPrice)} سکه</span> : null}
+		</span>
+	);
 	// Arrows also work when the focus is on nothing in particular (the page itself).
 	const moveRef = useRef(move);
 	moveRef.current = move;

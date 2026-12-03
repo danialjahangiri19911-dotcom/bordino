@@ -60,4 +60,8 @@ html.g48-swiping, html.g48-swiping body{touch-action:none;overscroll-behavior:no
 @keyframes g48-dialog-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 
 /* The paid undo's balance note (2026-11-30): one quiet line under the buttons, gone by itself. */
-.g48 .g48-undo-note{min-height:18px;margin:-6px 0 6px;font-size:12px;text-align:center;color:var(--g-muted)}
+.g48 .g48-undo-note{min-height:18px;margin:-6px 0 6px;font-size:13px;font-weight:700;text-align:center;color:var(--g-text)}
+
+.g48 .g48-undo-label{display:inline-flex;flex-direction:column;align-items:center;gap:3px;line-height:1.35}
+.g48 .g48-undo-label>span:first-child{white-space:nowrap}
+.g48 .g48-undo-price{display:inline-block;padding:0 8px;border-radius:999px;font-size:.8em;white-space:nowrap;background:color-mix(in srgb,currentColor 16%,transparent)}
