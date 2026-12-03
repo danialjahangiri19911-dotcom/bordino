@@ -78,3 +78,27 @@
 .pm-more-hint{display:block;padding:10px 12px;border-radius:12px;border:1px dashed var(--p-line);color:var(--p-muted);font-size:12px;line-height:1.8}
 .pm-summary-team:not(:last-child)::after{content:" · "}
 .pm-brutal .pm-add,.pm-brutal .pm-link-row > svg:first-child{color:var(--p-ink)}
+/* The setup on one screen (2026-12-03): the three ways to play as compact tiles in one row, the
+   chosen one's description under them; team names side by side; players / settings as two tiles. */
+.pm-setup-compact{margin-bottom:10px}
+.pm-setup-compact h3{margin:0}
+.pm .pm-mode-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:0}
+.pm .pm-mode-tiles button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px 6px;min-height:78px;text-align:center;border-radius:14px}
+.pm .pm-mode-tiles [aria-pressed=true]{padding:9px 5px}
+.pm-brutal .pm-mode-tiles [aria-pressed=true]{padding:10px 6px}
+.pm .pm-mode-tiles button>svg{width:20px;height:20px}
+.pm .pm-mode-tiles strong{font-size:12px;line-height:1.5}
+.pm .pm-mode-tiles strong .pm-format-tag{display:block;font-size:10.5px}
+.pm .pm-tile-lock{position:absolute;top:5px;left:6px;color:var(--p-muted)}
+.pm .pm-tile-lock svg{width:13px;height:13px}
+.pm-mode-desc{margin:8px 2px 2px;min-height:43px;font-size:12px;line-height:1.8;color:var(--p-muted)}
+.pm .pm-team-names{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pm .pm-section-title .pm-add{margin:0;min-height:36px}
+.pm .pm-setup-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.pm .pm-link-row{flex-direction:column;align-items:flex-start;gap:3px;min-height:0;padding:10px 12px}
+.pm .pm-link-row > svg:last-child{display:none}
+.pm .pm-link-row > svg:first-child{width:19px;height:19px}
+.pm .pm-link-row strong{font-size:13px;line-height:1.6}
+.pm .pm-link-row small{font-size:11px;line-height:1.6}
+.pm-setup-compact ~ .pm-details,.pm-setup-compact ~ .pm-scoring{margin:8px 0}
+.pm .pm-mode-tiles button,.pm .pm-mode-tiles button:first-child{grid-column:auto}

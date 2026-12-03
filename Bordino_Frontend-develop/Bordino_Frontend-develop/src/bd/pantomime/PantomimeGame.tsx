@@ -1,6 +1,6 @@
 "use client";
 
-import { HostBar, HostLock, HostOfferSheet, useHostSession } from "../host";
+import { HostBar, HostOfferSheet, useHostSession } from "../host";
 import LiquidFill from "../LiquidFill";
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -588,6 +588,7 @@ export default function PantomimeGame() {
 				<Icon name="calculator" /> امتیاز چطور حساب می‌شود؟
 			</summary>
 			<div className="pm-rule-note">
+				<p>هر تیم قبل از دیدن کلمه، موضوع و سختی همان نوبت را انتخاب می‌کند. جواب درست، ناموفق یا پایان زمان، نوبت را تمام می‌کند. فرصت برابر برای همه؛ یک نوبت برای هر تیم در هر دور.</p>
 				<p>امتیاز سختی: آسان ۱۰۰، متوسط ۲۰۰، سخت ۳۰۰.</p>
 				<p>ضریب موضوع: {topics.map((t) => `${t.label} ${fa(t.weight, 1)}`).join("؛ ")}.</p>
 				<p>امتیاز پایه = امتیاز سختی × ضریب موضوع. پاداش سرعت = امتیاز پایه × نسبت زمان باقی‌مانده؛ گرد شده به نزدیک‌ترین عدد صحیح.</p>
@@ -620,44 +621,56 @@ export default function PantomimeGame() {
 			</details>
 		) : null;
 
+	// The three ways to play as one compact row (the owner, 2026-12-03: the setup fits one screen);
+	// the chosen one's description is the line under it.
+	const MODES: [Format, IconName, string][] = [
+		["challenge", "swords", "لغت یا جمله و زمان را پیشنهاد بدهید؛ فقط اجراکنندهٔ تیم مقابل تأیید کند. هر جواب درست ۱ امتیاز."],
+		["duel", "swords", "هر نوبت یک کلمه؛ انتخاب موضوع و سختی با خود تیم. جواب سریع‌تر، امتیاز بیشتر."],
+		["marathon", "timer", "در زمان مشخص تا می‌توانید کلمه حدس بزنید. موضوع و سختی برای همه یکسان است."],
+	];
 	const modeButtons = (
-		<div className="pm-mode-options">
-			{(
-				[
-					["challenge", "swords", "لغت یا جمله و زمان را پیشنهاد بدهید؛ فقط اجراکنندهٔ تیم مقابل تأیید کند. هر جواب درست ۱ امتیاز."],
-					["duel", "swords", "هر نوبت یک کلمه؛ انتخاب موضوع و سختی با خود تیم. جواب سریع‌تر، امتیاز بیشتر."],
-					["marathon", "timer", "در زمان مشخص تا می‌توانید کلمه حدس بزنید. موضوع و سختی برای همه یکسان است."],
-				] as [Format, IconName, string][]
-			).map(([id, icon, desc]) => (
-				<button
-					type="button"
-					data-format={id}
-					aria-pressed={settings.format === id}
-					key={id}
-					onClick={() => {
-						const pick = () => {
-							setSettings((s) => ({ ...s, format: id }));
-							setSetupError("");
-						};
-						if (id === "duel") pick();
-						else needHost(pick);
-					}}
-				>
-					<Icon name={icon} />
-					<strong>
-						{id === "duel" ? (
-							<>
-								تک‌کلمه‌ای نوبتی <small className="pm-format-tag">(کلاسیک)</small>
-							</>
-						) : (
-							FORMAT_NAME[id]
-						)}
-						{id !== "duel" && !host.activeNow() ? <HostLock /> : null}
-					</strong>
-					<span>{desc}</span>
-				</button>
-			))}
-		</div>
+		<>
+			<div className="pm-mode-options pm-mode-tiles" role="group" aria-label="روش بازی">
+				{MODES.map(([id, icon, desc]) => {
+					const locked = id !== "duel" && !host.activeNow();
+					return (
+						<button
+							type="button"
+							data-format={id}
+							aria-pressed={settings.format === id}
+							aria-description={desc}
+							key={id}
+							onClick={() => {
+								const pick = () => {
+									setSettings((s) => ({ ...s, format: id }));
+									setSetupError("");
+								};
+								if (id === "duel") pick();
+								else needHost(pick);
+							}}
+						>
+							<Icon name={icon} />
+							<strong>
+								{id === "duel" ? (
+									<>
+										تک‌کلمه‌ای نوبتی <small className="pm-format-tag">(کلاسیک)</small>
+									</>
+								) : (
+									FORMAT_NAME[id]
+								)}
+							</strong>
+							{locked ? (
+								<span className="pm-tile-lock" title="ویژهٔ میزبان">
+									<Icon name="lock-keyhole" />
+									<span className="bd-visually-hidden">ویژهٔ میزبان</span>
+								</span>
+							) : null}
+						</button>
+					);
+				})}
+			</div>
+			<p className="pm-mode-desc">{MODES.find(([id]) => id === settings.format)?.[2]}</p>
+		</>
 	);
 
 	const categoriesPicker = (
@@ -809,8 +822,7 @@ export default function PantomimeGame() {
 	// The one setup page: how to play (mode), the teams, then players / more settings, and start.
 	const renderSetup = () => (
 		<>
-			<div className="pm-setup-heading">
-				<span className="pm-kicker">{fa(settings.teams.length)} تیم آمادهٔ رقابت</span>
+			<div className="pm-setup-heading pm-setup-compact">
 				<h3>چطور بازی کنیم؟</h3>
 				<EntryFeeNote fee={entry.fee} />
 			</div>
@@ -818,6 +830,16 @@ export default function PantomimeGame() {
 			{modeButtons}
 			<div className="pm-section-title">
 				<h4>تیم‌ها</h4>
+				{settings.teams.length < (limits?.maxTeams ?? 6)
+					? button(
+							<>
+								<Icon name="plus" /> افزودن تیم
+							</>,
+							"add-team",
+							addTeam,
+							"pm-quiet pm-add",
+						)
+					: null}
 			</div>
 			<div className="pm-team-names">
 				{settings.teams.map((name, i) => (
@@ -841,16 +863,6 @@ export default function PantomimeGame() {
 						) : null}
 					</div>
 				))}
-				{settings.teams.length < (limits?.maxTeams ?? 6)
-					? button(
-							<>
-								<Icon name="plus" /> افزودن تیم
-							</>,
-							"add-team",
-							addTeam,
-							"pm-quiet pm-add",
-						)
-					: null}
 			</div>
 			<div className="pm-setup-links">
 				<button type="button" className="pm-link-row" data-act="players" onClick={() => setSetupStep("players")}>
@@ -883,24 +895,15 @@ export default function PantomimeGame() {
 			) : settings.format === "marathon" ? (
 				categoriesPicker
 			) : (
-				<>
-					<p className="pm-rule-note">
-						هر تیم قبل از دیدن کلمه، موضوع و سختی همان نوبت را انتخاب می‌کند. جواب درست، ناموفق یا پایان زمان، نوبت را تمام می‌کند.
-					</p>
-					{scoreRules}
-				</>
+				scoreRules
 			)}
 			<p className="pm-error" role="alert">
 				{setupError}
 			</p>
 			{button(withCost("شروع بازی", entry.fee), "start", startPaidGame, "pm-primary")}
-			<p className="pm-note">
-				{settings.format === "challenge"
-					? "هر پاسخ درست ۱ امتیاز؛ در تساوی، زمان کمتر برنده است"
-					: settings.format === "duel"
-						? "فرصت برابر برای همه؛ یک نوبت برای هر تیم در هر دور"
-						: "هر جواب درست ۱ امتیاز · رد کردن بدون جریمه"}
-			</p>
+			{settings.format === "duel" ? null : (
+				<p className="pm-note">{settings.format === "challenge" ? "هر پاسخ درست ۱ امتیاز؛ در تساوی، زمان کمتر برنده است" : "هر جواب درست ۱ امتیاز؛ رد کردن بدون جریمه"}</p>
+			)}
 			{recentGames}
 		</>
 	);
