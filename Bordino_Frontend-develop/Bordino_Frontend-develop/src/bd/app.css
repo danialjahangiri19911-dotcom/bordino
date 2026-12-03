@@ -1300,3 +1300,7 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 #bordino-directions .rt-tarot-end { margin-top: 18px; }
 @keyframes rt-reveal { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { #bordino-directions .rt-deck-card, #bordino-directions .rt-tarot-card-result { animation: none; transition: none; } }
+/* Spy: the optional players page as a button on «قواعد را تو بچین.» (2026-12-03) */
+#bordino-directions .sp .spy-players-link { width: 100%; justify-content: flex-start; text-align: right; margin: -8px 0 18px; }
+#bordino-directions .sp .spy-players-link strong { display: block; font-size: 14px; }
+#bordino-directions .sp .spy-players-link small { display: block; font-size: 12px; font-weight: 400; color: var(--sp-muted); }

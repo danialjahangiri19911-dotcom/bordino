@@ -221,8 +221,42 @@ export default function SpyGame() {
 				);
 				game.current = api.mount(root, { storageKey: STORAGE });
 				setMounted(true);
+				// Fewer taps to a game (the owner, 2026-12-03): «شروع عملیات» goes straight to «قواعد را تو بچین.»
+				// with the players as they are (six by default, or last time's); «جمعِ امشب کیان؟» is an optional
+				// button there (its own «ادامه» / «رد کردن» come back to the rules).
+				let toRules = false;
+				root.addEventListener(
+					"click",
+					(e) => {
+						const el = (e.target as Element | null)?.closest?.("button[data-a]") as HTMLElement | null;
+						if (!el) return;
+						if (el.dataset.a === "new" || el.dataset.a === "discard") toRules = true;
+						else if (el.classList.contains("spy-players-link")) toRules = false;
+					},
+					true,
+				);
 				const polish = () => {
 					applyLook(root, lookRef.current);
+					const eyebrow = root.querySelector<HTMLElement>(".sp-heading .sp-eyebrow");
+					const onPlayers = !!root.querySelector('[data-a="skip-players"]');
+					const onRules = !!root.querySelector('[data-a="start-confirm"]');
+					if (onPlayers && toRules) {
+						toRules = false;
+						root.querySelector<HTMLElement>('[data-a="skip-players"]')?.click();
+						return;
+					}
+					if (onRules || !onPlayers) toRules = toRules && !onRules;
+					if (eyebrow && onPlayers && eyebrow.textContent !== "اختیاری") eyebrow.textContent = "اختیاری";
+					if (eyebrow && onRules && eyebrow.textContent !== "یک قدم تا شروع") eyebrow.textContent = "یک قدم تا شروع";
+					const heading = root.querySelector(".sp-heading");
+					if (onRules && heading && !root.querySelector(".spy-players-link")) {
+						const link = document.createElement("button");
+						link.type = "button";
+						link.dataset.a = "players";
+						link.className = "sp-secondary spy-players-link";
+						link.innerHTML = "<span><strong>جمعِ امشب کیان؟</strong><small>اسم و تعداد بازیکن‌ها (اختیاری)</small></span>";
+						heading.after(link);
+					}
 					// The round's timer: the time as a liquid rising from the bottom inside its ring (the owner's
 					// «Liquid Fill», 2026-11-30), levelled by the module's own progress ring.
 					const timer = root.querySelector<HTMLElement>(".sp-timer");
