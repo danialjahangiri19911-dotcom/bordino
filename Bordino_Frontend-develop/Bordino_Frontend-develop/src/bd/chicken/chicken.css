@@ -293,8 +293,4 @@
 .ck-game .ck-stake-strip{--bd-step-ring:28px}
 @media(max-width:600px){.ck-game .ck-stake-strip{grid-template-columns:34px minmax(0,1fr) 34px}}
 @media(max-width:380px){.ck-game .ck-stake-strip{grid-template-columns:30px minmax(0,1fr) 30px;--bd-step-ring:26px}}
-/* Like 2048 (the owner, 2026-12-02): the round's controls (bet, difficulty, start / jump, cash out) sit
-   above the road, so the settings are at the top from the moment the game opens, before and during a round. */
-.ck-game .ck-controls{order:-1}
-/* While a round folds the top bar into its handle, the controls start below the handle (as 2048's row). */
-.ck-game:has(.bd-bar-floating) .ck-body{padding-top:28px}
+/* (2026-12-03, the owner: the controls stay under the road, where they were) */
