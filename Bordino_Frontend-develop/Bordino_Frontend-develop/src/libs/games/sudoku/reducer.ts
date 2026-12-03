@@ -17,7 +17,17 @@ enableMapSet();
 /** A copy of the board for the undo history. JSON would turn the notes' Sets into «{}» (an undo
  * to a noted cell then crashed the board: notes not iterable). */
 function snapshot(board: BoardWithMeta): BoardWithMeta {
-	return board.map((row) => row.map((cell) => ({ value: cell.value, prefilled: cell.prefilled, notes: cell.notes ? new Set(cell.notes) : null })));
+	return board.map((row) => row.map((cell) => ({ value: cell.value, prefilled: cell.prefilled, notes: cell.notes ? new Set(cell.notes) : null, ...(cell.hinted ? { hinted: true } : {}) })));
+}
+
+/** «کمک» numbers stay through undo / redo: an earlier snapshot gets every hinted cell of the board now. */
+function keepHints(now: BoardWithMeta, restored: BoardWithMeta): BoardWithMeta {
+	now.forEach((row, x) =>
+		row.forEach((cell, y) => {
+			if (cell.hinted && cell.value) restored[x][y] = { value: cell.value, prefilled: false, notes: null, hinted: true };
+		}),
+	);
+	return restored;
 }
 
 // While paused nothing on the board changes and the clock does not run.
@@ -85,7 +95,7 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 
 			const { x, y } = draft.selectedCell;
 			const cell = draft.board[x][y];
-			if (cell.prefilled) break;
+			if (cell.prefilled || cell.hinted) break;
 			const { value } = action.payload;
 
 			// Remember old conflict state for this cell (to detect new mistake)
@@ -164,7 +174,7 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 			if (draft.status !== "playing") break;
 			const { x, y } = draft.selectedCell;
 			const cell = draft.board[x][y];
-			if (cell.prefilled || !cell.value) break;
+			if (cell.prefilled || cell.hinted || !cell.value) break;
 
 			const oldVal = cell.value;
 			draft.rowCounts[x][oldVal] -= 1;
@@ -249,6 +259,7 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 
 			cell.value = solutionValue;
 			cell.notes = null;
+			cell.hinted = true;
 			draft.rowCounts[x][solutionValue] += 1;
 			draft.colCounts[y][solutionValue] += 1;
 			const squareIdx = Math.floor(x / 3) * 3 + Math.floor(y / 3);
@@ -299,7 +310,7 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 		case "UNDO": {
 			if (draft.historyIndex > 0) {
 				draft.historyIndex -= 1;
-				draft.board = snapshot(draft.history[draft.historyIndex]);
+				draft.board = keepHints(draft.board, snapshot(draft.history[draft.historyIndex]));
 				const { rowCounts, colCounts, squareCounts } = initializeBoard(
 					draft.board.map((row) =>
 						row.map((cell) => (cell.value ? cell.value : 0)),
@@ -327,7 +338,7 @@ export function gameReducer(draft: GameState, action: GameAction): void {
 		case "REDO": {
 			if (draft.historyIndex < draft.history.length - 1) {
 				draft.historyIndex += 1;
-				draft.board = snapshot(draft.history[draft.historyIndex]);
+				draft.board = keepHints(draft.board, snapshot(draft.history[draft.historyIndex]));
 				const { rowCounts, colCounts, squareCounts } = initializeBoard(
 					draft.board.map((row) =>
 						row.map((cell) => (cell.value ? cell.value : 0)),

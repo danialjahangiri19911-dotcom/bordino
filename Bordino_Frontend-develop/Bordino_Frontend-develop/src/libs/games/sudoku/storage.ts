@@ -15,6 +15,7 @@ import { currentUserId } from "@/libs/stores/authStore";
 export interface PersistedCellMeta {
 	value: CellValue | null;
 	prefilled: boolean;
+	hinted?: boolean;
 	notes: number[] | null; // store as array for JSON serialization
 }
 
@@ -79,6 +80,7 @@ export function serializeGameState(state: any): PersistedGameState {
 				value: cell.value,
 				prefilled: cell.prefilled,
 				notes: serializeNotes(cell.notes),
+				...(cell.hinted ? { hinted: true } : {}),
 			})),
 		);
 	};
@@ -118,6 +120,7 @@ export function deserializeGameState(persisted: PersistedGameState): any {
 				value: cell.value,
 				prefilled: cell.prefilled,
 				notes: deserializeNotes(cell.notes),
+				...(cell.hinted ? { hinted: true } : {}),
 			})),
 		);
 	};

@@ -95,3 +95,47 @@ describe("sudoku hints (player report: a board with no correct answer)", () => {
 		expect(g.get().hintBlocked).toBe(true);
 	});
 });
+
+describe("a «کمک» number is locked (the owner, 2026-12-03)", () => {
+	it("cannot be overwritten, erased, noted or undone, and is saved with the board", () => {
+		const solution = makePuzzle();
+		const puzzle = solution.map((r) => [...r]) as Board;
+		// two empty cells: the help one, and one the player fills first (so there is something to undo)
+		puzzle[0][0] = 0;
+		puzzle[0][1] = 0;
+		const g = start(puzzle, solution);
+		g.run({ type: "SELECT_CELL", payload: { x: 0, y: 1 } });
+		g.run({ type: "FILL_CELL", payload: { value: solution[0][1] } });
+		g.run({ type: "SELECT_CELL", payload: { x: 0, y: 0 } });
+		g.run({ type: "HINT" });
+		const right = solution[0][0];
+		expect(g.get().board[0][0]).toMatchObject({ value: right, hinted: true });
+		const other = (((right as number) % 9) + 1) as CellValue;
+		g.run({ type: "FILL_CELL", payload: { value: other } });
+		expect(g.get().board[0][0].value).toBe(right);
+		g.run({ type: "ERASE_CELL" });
+		expect(g.get().board[0][0].value).toBe(right);
+		g.run({ type: "TOGGLE_NOTE", payload: { value: other } });
+		expect(g.get().board[0][0].notes).toBeNull();
+		// undo goes back past the hint: the player's own number goes, the help number stays
+		g.run({ type: "UNDO" });
+		g.run({ type: "UNDO" });
+		expect(g.get().board[0][1].value).toBeNull();
+		expect(g.get().board[0][0]).toMatchObject({ value: right, hinted: true });
+		expect(g.get().rowCounts[0][right as number]).toBe(1);
+		g.run({ type: "REDO" });
+		expect(g.get().board[0][0]).toMatchObject({ value: right, hinted: true });
+	});
+
+	it("keeps its lock through saving and loading", async () => {
+		const { serializeGameState, deserializeGameState } = await import("./storage");
+		const solution = makePuzzle();
+		const puzzle = solution.map((r) => [...r]) as Board;
+		puzzle[4][4] = 0;
+		const g = start(puzzle, solution);
+		g.run({ type: "SELECT_CELL", payload: { x: 4, y: 4 } });
+		g.run({ type: "HINT" });
+		const back = deserializeGameState(JSON.parse(JSON.stringify(serializeGameState(g.get()))));
+		expect(back.board[4][4]).toMatchObject({ value: solution[4][4], hinted: true });
+	});
+});

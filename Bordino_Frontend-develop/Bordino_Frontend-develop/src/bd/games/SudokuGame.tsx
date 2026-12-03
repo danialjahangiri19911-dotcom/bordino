@@ -296,7 +296,7 @@ export default function SudokuGame() {
 
 	const sel = selectedCell;
 	const selCell = sel ? board[sel.x]?.[sel.y] : null;
-	const fixed = !sel || !!selCell?.prefilled;
+	const fixed = !sel || !!selCell?.prefilled || !!selCell?.hinted;
 	const selValue = selCell?.value ?? null;
 
 	const enter = (n: CellValue) => {
@@ -470,13 +470,14 @@ export default function SudokuGame() {
 								row.map((cell, y) => {
 									const value = cell?.value ?? null;
 									const given = !!cell?.prefilled;
+									const hinted = !!cell?.hinted;
 									const wrong = !!value && !given && !!conflicts[x]?.[y];
 									const selected = sel?.x === x && sel?.y === y;
 									const notes = cell?.notes ? [...cell.notes] : [];
 									const fx = value ? fxOf(x, y) : null;
 									const cls = [
 										"sd-cell",
-										given ? "sd-given" : "sd-entry",
+										given ? "sd-given" : hinted ? "sd-given sd-hinted" : "sd-entry",
 										peers(sel, x, y) ? "sd-peer" : "",
 										selValue && value === selValue ? "sd-same" : "",
 										selected ? "sd-selected" : "",
@@ -491,7 +492,7 @@ export default function SudokuGame() {
 											className={cls}
 											data-cell={`${x}-${y}`}
 											aria-pressed={selected}
-											aria-label={`سطر ${fa(x + 1)}، ستون ${fa(y + 1)}؛ ${value ? `${fa(value)}${given ? "، ثابت" : wrong ? "، تکراری" : ""}` : notes.length ? `خالی، یادداشت ${notes.map((n) => fa(n)).join("، ")}` : "خالی"}`}
+											aria-label={`سطر ${fa(x + 1)}، ستون ${fa(y + 1)}؛ ${value ? `${fa(value)}${given ? "، ثابت" : hinted ? "، از کمک، ثابت" : wrong ? "، تکراری" : ""}` : notes.length ? `خالی، یادداشت ${notes.map((n) => fa(n)).join("، ")}` : "خالی"}`}
 											onClick={() => {
 												interacted.current = true;
 												if (playing) game.selectCell(x as Index, y as Index);

@@ -8,6 +8,8 @@ export type CellMeta = {
 	value: CellValue | null;
 	prefilled: boolean;
 	notes: Set<CellValue> | null;
+	/** Filled by «کمک» (2026-12-03): the right number, locked like a given one (no overwrite, erase or undo). */
+	hinted?: boolean;
 };
 
 export type BoardWithMeta = CellMeta[][];
