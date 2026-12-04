@@ -323,7 +323,8 @@ class PusheTests(TestCase):
         self.assertFalse(body(self.api.get(PREFS))["app_push_available"])
 
 
-@override_settings(CACHES=LOCMEM)
+# (the test keys, as the other classes: without VAPID keys nothing is sent, so nothing can fail)
+@override_settings(CACHES=LOCMEM, **KEYS)
 class PartlyDeliveredTests(TestCase):
     """Full Codex audit, phase 3: one device failing must be retried without repeating the rest."""
 

@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "The «حکم» game package's own tests, run against public/bd/hokm (dist is a link to it): npm run from this folder, see README.md"
+}

@@ -16,6 +16,7 @@ from apps.ops.auth import tokens_for
 from apps.ops.models import OpsAuditLog, OpsMember
 from apps.user_management.services.user.sessions import SessionRefreshToken
 from apps.wallet.models import Bank, BankAccount, CurrencyTransaction
+from apps.wallet.services.ad_reward import DEFAULTS as AD_DEFAULTS
 from apps.wallet.tests import make_customer, rial
 
 LOCMEM = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -28,6 +29,12 @@ def setUpModule():
     patcher = mock.patch.object(admin_otp, "_deliver", side_effect=lambda job: job())
     patcher.start()
     unittest.addModuleCleanup(patcher.stop)
+    # (the tests' own settings, not the machine's: a test server's GM_* / AD_* env must not count)
+    import os  # pylint: disable=import-outside-toplevel
+
+    env = mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith(("GM_", "AD_"))}, clear=True)
+    env.start()
+    unittest.addModuleCleanup(env.stop)
 
 
 SMS = "apps.user_management.services.sms.sms.SMSService.send_sms"
@@ -286,7 +293,7 @@ class SettingsAndDashboardTests(OpsTestCase):
         self.assertEqual(body(r)["setting"]["source"], "default")
         self.assertEqual(SystemConfiguration.objects.get("AD_REWARD_POINTS", 5), 5)
         logs = OpsAuditLog.objects.filter(target_id="AD_REWARD_POINTS").order_by("create_time")
-        self.assertEqual([(l.action, l.data["after"]) for l in logs], [("setting_change", 12), ("setting_reset", 500)])
+        self.assertEqual([(l.action, l.data["after"]) for l in logs], [("setting_change", 12), ("setting_reset", AD_DEFAULTS["AD_REWARD_POINTS"])])
 
     def test_dashboards(self):
         own = self.ops(self.owner)

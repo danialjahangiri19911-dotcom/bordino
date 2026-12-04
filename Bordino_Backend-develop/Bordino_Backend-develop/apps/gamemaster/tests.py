@@ -1,3 +1,4 @@
+import unittest
 from datetime import date, timedelta
 from unittest import mock
 
@@ -17,6 +18,21 @@ from apps.wallet.models import TokenWalletAccount
 from apps.wallet.models.transactions.activity import ActivityTransaction
 
 OPEN = mock.patch.dict(services.DEFAULTS, {"GM_ACCESS": "all"})
+
+
+def _without_env(*prefixes):
+    """The tests' own settings, not the machine's: a test server's env (GM_ACCESS=all, a Game Master
+    fee, a reward amount…) must not change what these tests expect (2026-12-04)."""
+    import os  # pylint: disable=import-outside-toplevel
+
+    return mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith(prefixes)}, clear=True)
+
+
+def setUpModule():
+    patcher = _without_env("GM_")
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
 
 
 def body(r):
