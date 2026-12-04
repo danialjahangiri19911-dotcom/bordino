@@ -415,3 +415,9 @@ body.match-active {display:flex;flex-direction:column;height:100dvh;min-height:5
 [data-theme="soft"] .cover-art .cover-soft {display:block}
 [data-theme="adventure"] .cover-art .cover-adventure {display:block}
 [data-theme="neon"] .cover-art .cover-neon {display:block}
+
+/* Bordino (2026-12-04) */
+/* The win counters: the table's own box, above the seats and the side players' cards. */
+.medal-layer{position:absolute;top:var(--felt-center-y);left:50%;width:var(--felt-width);height:var(--felt-height);transform:translate(-50%,-50%);z-index:5;pointer-events:none}
+/* First tap: the card rises and is outlined; a second tap plays it. */
+.fan.legal .card.lifted:not([aria-disabled="true"]){--interaction-lift:clamp(16px,5cqi,24px);z-index:6;outline:3px solid var(--select);outline-offset:1px;box-shadow:0 10px 18px -8px #0008}

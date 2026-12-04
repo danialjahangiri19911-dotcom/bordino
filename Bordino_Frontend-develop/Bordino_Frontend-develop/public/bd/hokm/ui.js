@@ -6,7 +6,18 @@ const ink=i=>i===1||i===2?'red':'';
 const face=c=>({11:'J',12:'Q',13:'K',14:'A'}[Hokm.rank(c)]||String(Hokm.rank(c)));
 const nameCard=c=>(['سرباز','بی‌بی','شاه','آس'][Hokm.rank(c)-11]||fa(Hokm.rank(c)))+' '+suits[Hokm.suit(c)];
 // The fan places its first card on the left. Ascending ranks put each ace on the right.
-const orderCards=cards=>[...cards].sort((a,b)=>Hokm.suit(a)-Hokm.suit(b)||Hokm.rank(a)-Hokm.rank(b));
+// Bordino (2026-12-04): suits alternate black, red, black, red (♠ ♥ ♣ ♦) so two suits of one colour
+// never touch; with three suits the lone colour sits in the middle. Only two suits of one colour cannot
+// be separated: fan() then leaves a wider gap between them.
+const suitOrder=present=>{
+  const black=[0,3].filter(s=>present.has(s)),red=[1,2].filter(s=>present.has(s));
+  const [more,less]=black.length>=red.length?[black,red]:[red,black];
+  const out=[];for(let i=0;i<more.length;i++){out.push(more[i]);if(i<less.length)out.push(less[i]);}
+  return out;
+};
+const orderCards=cards=>{const order=suitOrder(new Set(cards.map(Hokm.suit)));return [...cards].sort((a,b)=>order.indexOf(Hokm.suit(a))-order.indexOf(Hokm.suit(b))||Hokm.rank(a)-Hokm.rank(b));};
+// Bordino (2026-12-04): a playable card is lifted by the first tap and played by a second tap on it.
+let liftedCard=null;
 // Bordino (2026-12-04): each account keeps its own saved match on a shared phone (?player=… from the app).
 const keyFor=new URLSearchParams(location.search).get('player');
 const key='bordino-hokm.round.v1'+(keyFor&&/^[a-z0-9]{1,32}$/.test(keyFor)?':'+keyFor:''),prefKey='bordino-hokm.design.v1';
@@ -440,16 +451,19 @@ function fan(cards,legal,turn) {
   // Center the arc vertically so the cropped fraction stays similar as the hand empties.
   const meanSquare=cards.length>1?(cards.length+1)/(3*intervals):0;
   const raisedShare=turn?legal.length/Math.max(1,cards.length):0;
-  const breaks=Math.max(0,new Set(cards.map(Hokm.suit)).size-1);
+  // (a suit change adds one gap; between two suits of one colour, two)
+  const gapAt=i=>i>0&&Hokm.suit(cards[i-1])!==Hokm.suit(cards[i])?(ink(Hokm.suit(cards[i-1]))===ink(Hokm.suit(cards[i]))?2:1):0;
+  const breaks=cards.reduce((n,_,i)=>n+gapAt(i),0);
   let group=0;
   return '<div class="fan '+(turn?'legal':'')+'" style="--intervals:'+intervals+';--breaks:'+breaks+';--raised-share:'+raisedShare+'">'+cards.map((card,i)=>{
-    if(i>0&&Hokm.suit(cards[i-1])!==Hokm.suit(card))group++;
+    group+=gapAt(i);
     const step=i-(cards.length-1)/2;
     const fraction=2*step/intervals;
     const drop=(fraction*fraction-meanSquare)*arc*.78;
     const enabled=turn&&legal.includes(card);
-    return '<button class="card '+ink(Hokm.suit(card))+'" type="button" data-card="'+card+'" aria-label="'+nameCard(card)+'" '+
-      (enabled?'':'aria-disabled="true" tabindex="-1"')+' style="--step:'+step+';--group-offset:'+(group-breaks/2)+';--tilt:'+(fraction*arc).toFixed(2)+
+    const up=enabled&&card===liftedCard;
+    return '<button class="card '+ink(Hokm.suit(card))+(up?' lifted':'')+'" type="button" data-card="'+card+'" aria-label="'+nameCard(card)+(up?'، برای بازی دوباره بزن':'')+'" '+
+      (enabled?'aria-pressed="'+up+'"':'aria-disabled="true" tabindex="-1"')+' style="--step:'+step+';--group-offset:'+(group-breaks/2)+';--tilt:'+(fraction*arc).toFixed(2)+
       'deg;--drop:'+drop.toFixed(2)+'%">'+cardFace(card)+'</button>';
   }).join('')+'</div>';
 }
@@ -457,6 +471,7 @@ function humanHand(){
   const count=visibleHandCount(0);
   if(count===0)return '';
   const turn=state.phase==='play'&&state.turn===0&&!dealAnimation;
+  if(!turn)liftedCard=null;
   const cards=orderCards(state.hands[0].slice(0,count));
   const legal=turn?Hokm.legal(state):[];
   return fan(cards,legal,turn);
@@ -544,8 +559,23 @@ el('rack').addEventListener('click',event=>{
  if(button.hasAttribute('data-card')&&atTable&&!sheet.open&&!document.hidden&&state.phase==='play'&&state.turn===0){
    const clock=state.turnClock;
    if(clock&&clock.deadline!==null&&timeLeft(clock)===0){schedule();return;}
-   playCard(0,Number(button.dataset.card));
+   const card=Number(button.dataset.card);
+   event.bordinoHandTap=true; // (the redraw below detaches the tapped button; the document listener must not drop it)
+   if(liftedCard!==card){liftedCard=card;markLifted();return;}
+   liftedCard=null;
+   playCard(0,card);
  }
+});
+function markLifted(){
+ // (the hand redrawn by the same code that draws it every turn; it marks the lifted card)
+ el('rack').innerHTML=humanHand();
+ const up=el('rack').querySelector?.('.card.lifted');
+ if(up)up.focus?.({preventScroll:true});
+}
+// A tap anywhere else puts the lifted card back.
+document.addEventListener('click',event=>{
+ if(liftedCard===null||event.bordinoHandTap||event.target.closest?.('#rack button[data-card]'))return;
+ liftedCard=null;markLifted();
 });
 const sheet=el('sheet');
 function openSheet(type){
