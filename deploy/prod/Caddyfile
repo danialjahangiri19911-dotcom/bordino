@@ -9,6 +9,14 @@
 }
 
 :80 {
+	# The public plain-HTTP entry (http://194.60.230.57:8097) answers only with a redirect to the HTTPS
+	# site, same path (2026-12-04, owner-approved; security review F2: sign-in codes and tokens could
+	# travel unencrypted there). Requests from caffemenu's Caddy carry Host lottery.bordino.co and are
+	# served as before. The app's update link (APK_URL, an address the phone's browser opens) still
+	# works: the browser follows the redirect and downloads the APK over HTTPS.
+	@not_site not host lottery.bordino.co
+	redir @not_site https://lottery.bordino.co{uri} 308
+
 	encode zstd gzip
 
 	# Calls to the Adivery reward-confirmation address (and anything else with "adivery" in its path):
