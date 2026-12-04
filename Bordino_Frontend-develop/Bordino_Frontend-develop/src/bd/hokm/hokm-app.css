@@ -1,0 +1,3 @@
+/* «حکم»: the game's own page fills the screen (no app frame on game pages). */
+.hokm-page { position: fixed; inset: 0; background: #f2eee4; }
+.hokm-frame { display: block; width: 100%; height: 100%; border: 0; }

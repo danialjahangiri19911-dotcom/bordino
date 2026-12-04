@@ -65,6 +65,7 @@ export const R = {
 	pantomime: "/pwa/pantomime",
 	dowr: "/pwa/dowr",
 	spy: "/pwa/spy",
+	hokm: "/pwa/hokm",
 	hafez: "/pwa/hafez",
 	tarot: "/pwa/tarot",
 } as const;
