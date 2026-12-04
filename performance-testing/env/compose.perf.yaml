@@ -7,11 +7,14 @@
 name: lotteryperf
 
 x-backend: &backend
-  image: bordino-lottery-backend:perf
+  image: bordino-lottery-backend:${BACKEND_TAG:-perf}
   env_file: [./perf.env]
   environment:
     # (2026-12-04 comparison) client-side cursors, needed only with PgBouncer in transaction mode
     DB_DISABLE_SERVER_SIDE_CURSORS: ${DJ_NO_SSC:-false}
+    # (O2) Django's connection pool per process; 0 = off
+    DB_POOL_MAX: ${DJ_POOL_MAX:-0}
+    DB_POOL_TIMEOUT: ${DJ_POOL_TIMEOUT:-10}
   cpuset: "0-3"
   depends_on:
     db: {condition: service_healthy}
@@ -25,7 +28,7 @@ services:
       DB_PORT: "5432"
       DB_USER: lottery
       DB_PASSWORD: perf-local-only
-      AUTH_TYPE: scram-sha-256
+      AUTH_TYPE: ${PGB_AUTH:-scram-sha-256}
       POOL_MODE: ${PGB_POOL_MODE:-session}
       LISTEN_PORT: "6432"
       MAX_CLIENT_CONN: ${PGB_MAX_CLIENT:-400}

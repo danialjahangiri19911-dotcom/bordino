@@ -138,6 +138,20 @@ if DB_TYPE == "postgres":
             "DISABLE_SERVER_SIDE_CURSORS": str(get_env_value("DB_DISABLE_SERVER_SIDE_CURSORS", "false")).lower() in ("1", "true", "yes"),
         }
     }
+    # O2 (2026-12-04): reuse open connections instead of opening one per request (that cost ~18 ms
+    # each through PgBouncer). Django's own pool (psycopg 3) is safe under ASGI, unlike CONN_MAX_AGE:
+    # each request borrows a connection and returns it at the end. DB_POOL_MAX = connections per
+    # process (0 = off, the old behaviour). Every process keeps its pool open, so the processes'
+    # total must fit PgBouncer's DEFAULT_POOL_SIZE (session mode: one server connection each).
+    _pool_max = int(get_env_value("DB_POOL_MAX", "0") or 0)
+    if _pool_max > 0:
+        DATABASES["default"]["OPTIONS"] = {
+            "pool": {
+                "min_size": min(int(get_env_value("DB_POOL_MIN", "1") or 1), _pool_max),
+                "max_size": _pool_max,
+                "timeout": float(get_env_value("DB_POOL_TIMEOUT", "10") or 10),
+            }
+        }
 elif DB_TYPE == "sqlite3":
     DATABASES = {
         "default": {
