@@ -43,8 +43,10 @@ services:
       AUTH_TYPE: scram-sha-256
       POOL_MODE: session
       LISTEN_PORT: "6432"
-      MAX_CLIENT_CONN: "400"
-      DEFAULT_POOL_SIZE: "20"
+      # 2026-12-04 (owner-approved, setting A): 20/400 made overload fail with HTTP 500 above ~400
+      # simultaneous requests; 60/1000 measured 0 errors to 600 players on the test copy.
+      MAX_CLIENT_CONN: "1000"
+      DEFAULT_POOL_SIZE: "60"
     depends_on:
       db:
         condition: service_healthy
