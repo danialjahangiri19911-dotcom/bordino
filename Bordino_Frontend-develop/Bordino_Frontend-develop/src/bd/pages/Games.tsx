@@ -239,6 +239,9 @@ export default function Games() {
 						<Link
 							key={game.id}
 							href={game.href}
+							// (no background preload of every card's page: on a slow phone link the 16 prefetches
+							// competed with the visible pictures — 2026-12-04 slow-loading report)
+							prefetch={false}
 							className="ng-game"
 							data-game={game.id}
 							aria-label={cardLabel(game, linesOf(game))}
@@ -262,7 +265,7 @@ export default function Games() {
 					))}
 					{group === "all" || group === "city"
 						? mysteries.map((m) => (
-								<Link key={m.id} href={R.mystery(m.id)} onClick={() => saveView(groupRef.current)} className="ng-game" data-game="mystery" data-state={m.state} aria-label={`معمای شهری ${m.title}`}>
+								<Link key={m.id} href={R.mystery(m.id)} prefetch={false} onClick={() => saveView(groupRef.current)} className="ng-game" data-game="mystery" data-state={m.state} aria-label={`معمای شهری ${m.title}`}>
 									<div className="ng-cover">
 										<MysteryCover m={m} />
 									</div>

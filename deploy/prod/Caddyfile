@@ -82,6 +82,17 @@
 		}
 	}
 
+	# The app's own pictures and files (public/bd: game cards, avatars, tarot cards and readings, art;
+	# public/media, public/fonts): Next sends them with max-age=0, so a phone asked again for every
+	# picture on every visit (2026-12-04 slow-loading report). A day fresh, then a week in which the
+	# saved copy shows at once while a new one is fetched (a replaced file keeps its name).
+	@publicassets path /bd/* /media/* /fonts/*
+	handle @publicassets {
+		reverse_proxy front:3000 {
+			header_down Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+		}
+	}
+
 	@django path /api/v1/* /admin /admin/* /token/* /schema/* /swagger/* /redoc/* /static/*
 	handle @django {
 		reverse_proxy web:8000
