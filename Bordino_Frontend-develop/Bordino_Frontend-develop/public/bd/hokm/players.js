@@ -76,7 +76,8 @@ const HokmPlayers=(()=>{
     for(const seat of [1,2,3,0]){
       const key=mix(seed+seat);
       const pair=available.splice(mix(key)%available.length,1)[0];
-      players[seat].name=pair[key>>>31];
+      // Bordino (2026-12-04): always the Persian spelling (the app's text is Persian).
+      players[seat].name=pair[0];
     }
     return players;
   }
