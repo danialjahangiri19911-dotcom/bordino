@@ -1,0 +1,8 @@
+/                                  n=30 status=200 ttfb p50=63ms p90=77ms p95=78ms max=87ms
+/pwa/gameNet                       n=30 status=200 ttfb p50=61ms p90=71ms p95=73ms max=80ms
+/bd/games/art/neu/dowr.webp        n=30 status=200 ttfb p50=53ms p90=62ms p95=62ms max=70ms
+/api/v1/games/chicken/config/      n=30 status=401 ttfb p50=56ms p90=63ms p95=65ms max=71ms
+== real API traffic (gunicorn access log)
+787
+172.25.0.8:33908 - "GET /api/v1/entertainment/tarot/ HTTP/1.1" 404
+172.25.0.8:33908 - "GET /api/v1/entertainment/fortune-reading/ HTTP/1.1" 401

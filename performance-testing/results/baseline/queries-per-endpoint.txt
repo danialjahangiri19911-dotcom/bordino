@@ -1,0 +1,17 @@
+
+endpoint                                   queries   db ms total ms  bytes  most repeated query
+/api/v1/customer/profile/me/                    14    11.0     28.7    667  x3 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/wallet/points/summary/                   5     7.0     18.1    504  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/wallet/games/prices/                     8     5.0     13.2    450  x3 SELECT "configuration_gameconfiguration"."id", "configuration_gameconf
+/api/v1/missions/                               20    12.0     47.6   1623  x4 SELECT "missions_missionattempt"."mission_id" AS "mission_id", COUNT("
+/api/v1/wallet/ad-reward/offer/                  7     7.0     17.3    321  x4 SELECT "configuration_systemconfiguration"."id", "configuration_system
+/api/v1/notifications/preferences/               5    10.0     16.7    214  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/wallet/host-sessions/dowr/               4     4.0      9.5    184  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/games/pantomime/config/                  4     5.0     12.4  21342  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/wallet/points/transactions/             12    18.0     34.6   2894  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/games/chicken/config/                    7     5.0     14.4    850  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/lotteries/                               2     2.0      5.8    164  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/activity/score-history/                  3     3.0      7.0     66  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/coins/packages/                          4     4.0     10.8    990  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/gm/profile/                              2     2.0      5.6    240  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user
+/api/v1/entertainment/fortune-reading/           2     2.0      5.8   1928  x1 SELECT "users_user"."password", "users_user"."last_login", "users_user

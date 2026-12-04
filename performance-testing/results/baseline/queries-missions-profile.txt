@@ -1,0 +1,37 @@
+
+== /api/v1/missions/
+ 0 0.001s SELECT "users_user"."password", "users_user"."last_login", "users_user"."is_superuser", "users_user"."id", "users_user"."create_time", "users_user"."u
+ 1 0.001s SELECT "users_customer"."id", "users_customer"."create_time", "users_customer"."update_time", "users_customer"."user_id", "users_customer"."gender", "
+ 2 0.002s SELECT "missions_mission"."id", "missions_mission"."create_time", "missions_mission"."update_time", "missions_mission"."title", "missions_mission"."su
+ 3 0.001s SELECT "missions_missionattempt"."mission_id" AS "mission_id", COUNT("missions_missionattempt"."id") AS "n" FROM "missions_missionattempt" WHERE ("mis
+ 4 0.001s SELECT "missions_missionattempt"."mission_id" AS "mission_id", COUNT("missions_missionattempt"."id") AS "n" FROM "missions_missionattempt" WHERE ("mis
+ 5 0.004s SELECT "missions_missionattempt"."mission_id" AS "mission_id", COUNT("missions_missionattempt"."id") AS "n" FROM "missions_missionattempt" WHERE ("mis
+ 6 0.001s SELECT "missions_missionattempt"."mission_id" AS "mission_id", COUNT("missions_missionattempt"."id") AS "n" FROM "missions_missionattempt" WHERE ("mis
+ 7 0.002s SELECT DISTINCT ON ("missions_missionattempt"."mission_id") "missions_missionattempt"."id", "missions_missionattempt"."create_time", "missions_mission
+ 8 0.001s SELECT "configuration_systemconfiguration"."id", "configuration_systemconfiguration"."create_time", "configuration_systemconfiguration"."update_time",
+ 9 0.001s SELECT "configuration_systemconfiguration"."id", "configuration_systemconfiguration"."create_time", "configuration_systemconfiguration"."update_time",
+10 0.001s SELECT COUNT(*) AS "__count" FROM "wallet_adrewardsession" WHERE ("wallet_adrewardsession"."completed_at" >= '2026-12-04T00:00:00+03:30'::timestamptz 
+11 0.001s SELECT "configuration_systemconfiguration"."id", "configuration_systemconfiguration"."create_time", "configuration_systemconfiguration"."update_time",
+12 0.002s SELECT "configuration_systemconfiguration"."id", "configuration_systemconfiguration"."create_time", "configuration_systemconfiguration"."update_time",
+13 0.001s SELECT "missions_missioncategory"."id", "missions_missioncategory"."create_time", "missions_missioncategory"."update_time", "missions_missioncategory"
+14 0.002s SELECT "missions_mystery"."id", "missions_mystery"."create_time", "missions_mystery"."update_time", "missions_mystery"."title", "missions_mystery"."su
+15 0.001s SELECT "missions_mysteryrun"."mystery_id" AS "mystery_id" FROM "missions_mysteryrun" INNER JOIN "missions_mystery" ON ("missions_mysteryrun"."mystery_
+16 0.002s SELECT "missions_mysterystep"."mystery_id" AS "mystery_id", COUNT("missions_mysterystep"."id") AS "n" FROM "missions_mysterystep" INNER JOIN "missions
+17 0.001s SELECT "missions_mysterystep"."mystery_id" AS "mystery_id", SUM("missions_mysterystep"."points") AS "n" FROM "missions_mysterystep" INNER JOIN "missio
+18 0.000s SELECT "missions_mysteryrun"."mystery_id" AS "mystery_id", COUNT("missions_mysteryrun"."id") AS "n" FROM "missions_mysteryrun" WHERE "missions_mystery
+19 0.001s SELECT "missions_mysteryrun"."id", "missions_mysteryrun"."create_time", "missions_mysteryrun"."update_time", "missions_mysteryrun"."customer_id", "mis
+== /api/v1/customer/profile/me/
+ 0 0.001s SELECT "users_user"."password", "users_user"."last_login", "users_user"."is_superuser", "users_user"."id", "users_user"."create_time", "users_user"."u
+ 1 0.001s SELECT "users_customer"."id", "users_customer"."create_time", "users_customer"."update_time", "users_customer"."user_id", "users_customer"."gender", "
+ 2 0.000s SELECT "users_customer"."id", "users_customer"."create_time", "users_customer"."update_time", "users_customer"."user_id", "users_customer"."gender", "
+ 3 0.001s SELECT "users_user"."password", "users_user"."last_login", "users_user"."is_superuser", "users_user"."id", "users_user"."create_time", "users_user"."u
+ 4 0.001s SELECT "users_signupreason"."id", "users_signupreason"."create_time", "users_signupreason"."update_time", "users_signupreason"."reason", "users_signup
+ 5 0.001s SELECT "users_category"."id", "users_category"."create_time", "users_category"."update_time", "users_category"."name", "users_category"."parent_id", "
+ 6 0.001s SELECT COUNT(*) AS "__count" FROM "users_customer" WHERE "users_customer"."invited_by_id" = 'ef38fbba-2e8b-480c-b777-25e82f0daa8b'::uuid
+ 7 0.000s SELECT COUNT(*) AS "__count" FROM "lottery_ticket" WHERE "lottery_ticket"."customer_id" = 'c3aee51a-6f77-456f-b2f0-1dee7f9d807d'::uuid
+ 8 0.001s SELECT "users_customer"."id", "users_customer"."create_time", "users_customer"."update_time", "users_customer"."user_id", "users_customer"."gender", "
+ 9 0.001s SELECT ("users_customer_signup_reasons"."customer_id") AS "_prefetch_related_val_customer_id", "users_signupreason"."id", "users_signupreason"."create
+10 0.001s SELECT ("users_customer_favorite_categories"."customer_id") AS "_prefetch_related_val_customer_id", "users_category"."id", "users_category"."create_ti
+11 0.001s SELECT "users_user"."password", "users_user"."last_login", "users_user"."is_superuser", "users_user"."id", "users_user"."create_time", "users_user"."u
+12 0.001s SELECT COUNT(*) AS "__count" FROM "users_customer" WHERE "users_customer"."invited_by_id" = 'ef38fbba-2e8b-480c-b777-25e82f0daa8b'::uuid
+13 0.000s SELECT COUNT(*) AS "__count" FROM "lottery_ticket" WHERE "lottery_ticket"."customer_id" = 'c3aee51a-6f77-456f-b2f0-1dee7f9d807d'::uuid

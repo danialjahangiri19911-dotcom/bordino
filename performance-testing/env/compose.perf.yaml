@@ -1,0 +1,80 @@
+# Isolated, production-like copy of the Bordino lottery stack for performance testing (dev box).
+# Mirrors deploy/prod/compose.yaml: gunicorn+uvicorn 4 workers, PgBouncer session pool 20, Postgres 17
+# (same version and memory limits), Redis, Celery worker + beat, Next front, Caddy proxy (prod Caddyfile).
+# Differences (documented): its own network/volumes, dummy secrets, test data (no production data),
+# pg_stat_statements enabled for query analysis, and every service pinned to CPUs 0-3 (prod has 4 vCPU);
+# the load generator runs on CPU 5.
+name: lotteryperf
+
+x-backend: &backend
+  image: bordino-lottery-backend:perf
+  env_file: [./perf.env]
+  cpuset: "0-3"
+  depends_on:
+    db: {condition: service_healthy}
+    pgbouncer: {condition: service_started}
+
+services:
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_USER: lottery
+      DB_PASSWORD: perf-local-only
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: session
+      LISTEN_PORT: "6432"
+      MAX_CLIENT_CONN: "400"
+      DEFAULT_POOL_SIZE: "20"
+    depends_on: {db: {condition: service_healthy}}
+    cpuset: "0-3"
+    mem_limit: 64m
+  db:
+    image: postgres:17.11-alpine3.24
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=all", "-c", "track_io_timing=on"]
+    environment: {POSTGRES_DB: lottery, POSTGRES_USER: lottery, POSTGRES_PASSWORD: perf-local-only}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U lottery -d lottery"], interval: 5s, timeout: 5s, retries: 10}
+    cpuset: "0-3"
+    mem_limit: 768m
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    volumes: [redisdata:/data]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 5s, retries: 10}
+    cpuset: "0-3"
+    mem_limit: 320m
+  web:
+    <<: *backend
+    command: >-
+      sh -c "python manage.py migrate --noinput &&
+      python manage.py collectstatic --noinput -v 0 &&
+      exec python -m gunicorn main_app.asgi:application -k uvicorn.workers.UvicornWorker
+      -b 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile -"
+    mem_limit: 1g
+  worker:
+    <<: *backend
+    command: python -m celery -A apps.tasks worker --loglevel=info --concurrency 2
+    mem_limit: 768m
+  beat:
+    <<: *backend
+    command: python -m celery -A apps.tasks beat -l info -s /tmp/celerybeat-schedule --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    mem_limit: 384m
+  front:
+    image: bordino-lottery-front:perf
+    cpuset: "0-3"
+    mem_limit: 768m
+  proxy:
+    image: caddy:2-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/media:/srv/media:ro
+      - ./data/next:/srv/next:ro
+      - ./data/logs:/var/log/caddy
+    depends_on: [web, front]
+    cpuset: "0-3"
+    mem_limit: 128m
+volumes:
+  pgdata:
+  redisdata:

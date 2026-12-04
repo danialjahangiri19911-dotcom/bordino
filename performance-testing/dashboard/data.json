@@ -1,0 +1,1658 @@
+{
+ "meta": {
+  "commit": "ea7249b",
+  "branch": "feat/neobrutalism-ui",
+  "measured": "2026-12-04",
+  "env": "Isolated production-like copy on the dev box (4 cores pinned, shared host)"
+ },
+ "thresholds": {
+  "api_p95": 300,
+  "api_p99": 800,
+  "err": 0.001,
+  "lcp": 2500,
+  "cls": 0.1,
+  "tbt": 200,
+  "inp": 200,
+  "cpu": 280
+ },
+ "b1": {
+  "total": {
+   "n": 1047,
+   "avg": 55.1,
+   "min": 26.5,
+   "p50": 49.05,
+   "p90": 82.79,
+   "p95": 95.46,
+   "p99": 118.28,
+   "max": 158.23,
+   "rps": 17.16,
+   "all_rps": 22.4,
+   "error_rate": 0.0,
+   "requests": 1365
+  },
+  "endpoints": {
+   "PAGE /pwa/gameNet": {
+    "n": 106,
+    "avg": 13.4,
+    "p50": 13.0,
+    "p90": 18.7,
+    "p95": 21.3,
+    "p99": 25.9,
+    "max": 27.5,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "STATIC js chunk": {
+    "n": 106,
+    "avg": 1.2,
+    "p50": 1.0,
+    "p90": 2.0,
+    "p95": 2.6,
+    "p99": 3.8,
+    "max": 5.8,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "STATIC game picture": {
+    "n": 106,
+    "avg": 4.2,
+    "p50": 3.8,
+    "p90": 6.4,
+    "p95": 7.3,
+    "p99": 9.9,
+    "max": 13.5,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET profile/me": {
+    "n": 106,
+    "avg": 62.7,
+    "p50": 60.8,
+    "p90": 78.7,
+    "p95": 87.3,
+    "p99": 98.6,
+    "max": 110.5,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET wallet/points/summary": {
+    "n": 106,
+    "avg": 48.6,
+    "p50": 47.9,
+    "p90": 61.4,
+    "p95": 64.7,
+    "p99": 66.5,
+    "max": 72.3,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET wallet/games/prices": {
+    "n": 106,
+    "avg": 43.0,
+    "p50": 41.0,
+    "p90": 53.9,
+    "p95": 56.1,
+    "p99": 67.3,
+    "max": 67.5,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET missions": {
+    "n": 106,
+    "avg": 88.1,
+    "p50": 84.5,
+    "p90": 109.0,
+    "p95": 117.2,
+    "p99": 125.7,
+    "max": 127.8,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET wallet/ad-reward/offer": {
+    "n": 106,
+    "avg": 46.0,
+    "p50": 43.8,
+    "p90": 58.1,
+    "p95": 64.4,
+    "p99": 72.3,
+    "max": 73.4,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET notifications/preferences": {
+    "n": 106,
+    "avg": 37.5,
+    "p50": 35.5,
+    "p90": 47.4,
+    "p95": 52.0,
+    "p99": 61.2,
+    "max": 65.1,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET wallet/host-sessions/dowr": {
+    "n": 106,
+    "avg": 37.4,
+    "p50": 35.2,
+    "p90": 47.3,
+    "p95": 51.7,
+    "p99": 58.0,
+    "max": 61.7,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET games/pantomime/config": {
+    "n": 106,
+    "avg": 41.8,
+    "p50": 39.7,
+    "p90": 52.7,
+    "p95": 58.6,
+    "p99": 74.2,
+    "max": 78.9,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "GET wallet/points/transactions": {
+    "n": 106,
+    "avg": 72.9,
+    "p50": 69.8,
+    "p90": 92.7,
+    "p95": 98.3,
+    "p99": 130.6,
+    "max": 135.6,
+    "rps": 1.7,
+    "errors": 0
+   },
+   "POST chicken/rounds (bet)": {
+    "n": 31,
+    "avg": 87.3,
+    "p50": 82.1,
+    "p90": 113.6,
+    "p95": 121.5,
+    "p99": 130.3,
+    "max": 132.7,
+    "rps": 0.5,
+    "errors": 0
+   },
+   "POST chicken/step": {
+    "n": 31,
+    "avg": 69.8,
+    "p50": 65.2,
+    "p90": 91.7,
+    "p95": 99.0,
+    "p99": 106.8,
+    "max": 107.6,
+    "rps": 0.5,
+    "errors": 0
+   },
+   "POST chicken/cashout": {
+    "n": 31,
+    "avg": 69.5,
+    "p50": 65.3,
+    "p90": 81.5,
+    "p95": 84.8,
+    "p99": 137.1,
+    "max": 158.2,
+    "rps": 0.5,
+    "errors": 0
+   }
+  },
+  "resources": {
+   "beat": {
+    "cpu_avg": 0,
+    "cpu_max": 0,
+    "mem_max": 100
+   },
+   "db": {
+    "cpu_avg": 11,
+    "cpu_max": 16,
+    "mem_max": 66
+   },
+   "front": {
+    "cpu_avg": 3,
+    "cpu_max": 5,
+    "mem_max": 187
+   },
+   "pgbouncer": {
+    "cpu_avg": 17,
+    "cpu_max": 20,
+    "mem_max": 5
+   },
+   "proxy": {
+    "cpu_avg": 3,
+    "cpu_max": 4,
+    "mem_max": 46
+   },
+   "redis": {
+    "cpu_avg": 2,
+    "cpu_max": 5,
+    "mem_max": 8
+   },
+   "web": {
+    "cpu_avg": 58,
+    "cpu_max": 65,
+    "mem_max": 385
+   },
+   "worker": {
+    "cpu_avg": 0,
+    "cpu_max": 0,
+    "mem_max": 192
+   }
+  },
+  "timeline": [
+   18,
+   26,
+   24,
+   21,
+   22,
+   23,
+   22,
+   24,
+   21,
+   21,
+   24,
+   22,
+   24,
+   26,
+   24,
+   22,
+   29,
+   18,
+   24,
+   25,
+   25,
+   20,
+   23,
+   21,
+   21,
+   19,
+   21,
+   19,
+   23,
+   20,
+   19,
+   22,
+   25,
+   19,
+   20,
+   22,
+   24,
+   24,
+   20,
+   25,
+   21,
+   24,
+   21,
+   24,
+   23,
+   20,
+   25,
+   22,
+   24,
+   25,
+   26,
+   25,
+   24,
+   25,
+   25,
+   19,
+   20,
+   23,
+   24,
+   25,
+   8
+  ]
+ },
+ "b2": {
+  "total": {
+   "n": 2385,
+   "avg": 154.14,
+   "min": 27.68,
+   "p50": 131.52,
+   "p90": 267.58,
+   "p95": 332.05,
+   "p99": 469.73,
+   "max": 632.04,
+   "rps": 38.47,
+   "all_rps": 50.2,
+   "error_rate": 0.0,
+   "requests": 3111
+  },
+  "endpoints": {
+   "PAGE /pwa/gameNet": {
+    "n": 242,
+    "avg": 20.4,
+    "p50": 17.3,
+    "p90": 30.0,
+    "p95": 42.5,
+    "p99": 69.5,
+    "max": 103.2,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "STATIC js chunk": {
+    "n": 242,
+    "avg": 1.4,
+    "p50": 1.0,
+    "p90": 2.8,
+    "p95": 3.4,
+    "p99": 5.0,
+    "max": 6.4,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "STATIC game picture": {
+    "n": 242,
+    "avg": 9.6,
+    "p50": 5.7,
+    "p90": 13.8,
+    "p95": 26.9,
+    "p99": 84.1,
+    "max": 90.8,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET profile/me": {
+    "n": 242,
+    "avg": 181.8,
+    "p50": 164.3,
+    "p90": 293.4,
+    "p95": 343.9,
+    "p99": 488.0,
+    "max": 528.5,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET wallet/points/summary": {
+    "n": 242,
+    "avg": 127.1,
+    "p50": 121.1,
+    "p90": 196.1,
+    "p95": 211.0,
+    "p99": 262.2,
+    "max": 297.5,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET wallet/games/prices": {
+    "n": 242,
+    "avg": 120.9,
+    "p50": 110.3,
+    "p90": 193.9,
+    "p95": 222.4,
+    "p99": 273.6,
+    "max": 379.6,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET missions": {
+    "n": 242,
+    "avg": 283.8,
+    "p50": 268.3,
+    "p90": 450.8,
+    "p95": 488.3,
+    "p99": 560.8,
+    "max": 632.0,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET wallet/ad-reward/offer": {
+    "n": 242,
+    "avg": 143.7,
+    "p50": 134.8,
+    "p90": 234.4,
+    "p95": 261.8,
+    "p99": 293.2,
+    "max": 310.3,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET notifications/preferences": {
+    "n": 242,
+    "avg": 100.8,
+    "p50": 91.1,
+    "p90": 167.0,
+    "p95": 181.7,
+    "p99": 217.6,
+    "max": 246.5,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET wallet/host-sessions/dowr": {
+    "n": 242,
+    "avg": 97.2,
+    "p50": 89.2,
+    "p90": 156.0,
+    "p95": 176.8,
+    "p99": 207.6,
+    "max": 285.4,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET games/pantomime/config": {
+    "n": 242,
+    "avg": 106.8,
+    "p50": 100.2,
+    "p90": 166.7,
+    "p95": 179.3,
+    "p99": 249.8,
+    "max": 262.0,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "GET wallet/points/transactions": {
+    "n": 242,
+    "avg": 185.3,
+    "p50": 172.9,
+    "p90": 275.1,
+    "p95": 327.9,
+    "p99": 426.6,
+    "max": 471.6,
+    "rps": 3.9,
+    "errors": 0
+   },
+   "POST chicken/rounds (bet)": {
+    "n": 69,
+    "avg": 254.7,
+    "p50": 236.7,
+    "p90": 390.6,
+    "p95": 445.6,
+    "p99": 536.0,
+    "max": 552.8,
+    "rps": 1.1,
+    "errors": 0
+   },
+   "POST chicken/step": {
+    "n": 69,
+    "avg": 176.2,
+    "p50": 157.6,
+    "p90": 291.0,
+    "p95": 333.9,
+    "p99": 358.5,
+    "max": 386.3,
+    "rps": 1.1,
+    "errors": 0
+   },
+   "POST chicken/cashout": {
+    "n": 69,
+    "avg": 171.5,
+    "p50": 166.7,
+    "p90": 264.1,
+    "p95": 299.0,
+    "p99": 343.2,
+    "max": 364.0,
+    "rps": 1.1,
+    "errors": 0
+   }
+  },
+  "resources": {
+   "beat": {
+    "cpu_avg": 0,
+    "cpu_max": 0,
+    "mem_max": 100
+   },
+   "db": {
+    "cpu_avg": 25,
+    "cpu_max": 56,
+    "mem_max": 100
+   },
+   "front": {
+    "cpu_avg": 8,
+    "cpu_max": 31,
+    "mem_max": 191
+   },
+   "pgbouncer": {
+    "cpu_avg": 35,
+    "cpu_max": 48,
+    "mem_max": 5
+   },
+   "proxy": {
+    "cpu_avg": 6,
+    "cpu_max": 8,
+    "mem_max": 48
+   },
+   "redis": {
+    "cpu_avg": 3,
+    "cpu_max": 7,
+    "mem_max": 8
+   },
+   "web": {
+    "cpu_avg": 137,
+    "cpu_max": 189,
+    "mem_max": 401
+   },
+   "worker": {
+    "cpu_avg": 0,
+    "cpu_max": 0,
+    "mem_max": 192
+   }
+  },
+  "timeline": [
+   37,
+   49,
+   41,
+   49,
+   50,
+   54,
+   54,
+   48,
+   45,
+   43,
+   31,
+   66,
+   44,
+   32,
+   54,
+   55,
+   54,
+   57,
+   55,
+   48,
+   50,
+   56,
+   49,
+   62,
+   52,
+   56,
+   56,
+   59,
+   60,
+   55,
+   54,
+   55,
+   57,
+   54,
+   55,
+   55,
+   49,
+   49,
+   54,
+   47,
+   65,
+   53,
+   34,
+   54,
+   37,
+   48,
+   54,
+   65,
+   51,
+   48,
+   62,
+   53,
+   44,
+   51,
+   45,
+   41,
+   43,
+   56,
+   52,
+   52,
+   49,
+   4
+  ]
+ },
+ "ceiling": [
+  {
+   "conc": 1.0,
+   "p50": 34.26,
+   "p95": 47.66,
+   "rps": 27.911386,
+   "web": 52.0,
+   "pgb": 25.0,
+   "db": 6.0
+  },
+  {
+   "conc": 2.0,
+   "p50": 43.23,
+   "p95": 59.62,
+   "rps": 44.40154,
+   "web": 91.0,
+   "pgb": 41.0,
+   "db": 11.0
+  },
+  {
+   "conc": 4.0,
+   "p50": 69.81,
+   "p95": 108.09,
+   "rps": 54.853715,
+   "web": 115.0,
+   "pgb": 51.0,
+   "db": 12.0
+  },
+  {
+   "conc": 8.0,
+   "p50": 117.24,
+   "p95": 163.84,
+   "rps": 67.734091,
+   "web": 128.0,
+   "pgb": 49.0,
+   "db": 13.0
+  },
+  {
+   "conc": 16.0,
+   "p50": 228.42,
+   "p95": 331.7,
+   "rps": 70.271035,
+   "web": 183.0,
+   "pgb": 59.0,
+   "db": 16.0
+  },
+  {
+   "conc": 32.0,
+   "p50": 452.9,
+   "p95": 720.64,
+   "rps": 68.984725,
+   "web": 193.0,
+   "pgb": 60.0,
+   "db": 13.0
+  }
+ ],
+ "race": {
+  "A_same_request_id": {
+   "statuses": {
+    "201": 20
+   },
+   "distinct_rounds": 1,
+   "charged": 100,
+   "pass": true
+  },
+  "B_parallel_bets": {
+   "statuses": {
+    "201": 1,
+    "400": 19
+   },
+   "rounds_created": 1,
+   "charged": 100,
+   "pass": true
+  },
+  "C_parallel_steps": {
+   "statuses": {
+    "200": 1,
+    "409": 19
+   },
+   "final_step": 1,
+   "status": "active",
+   "pass": true
+  },
+  "D_parallel_cashouts": {
+   "statuses": {
+    "200": 20
+   },
+   "credited": 103,
+   "payout": 103,
+   "pass": true
+  }
+ },
+ "queries": [
+  {
+   "endpoint": "customer/profile/me/",
+   "queries": 14,
+   "db_ms": 11.0,
+   "total_ms": 28.7,
+   "bytes": 667
+  },
+  {
+   "endpoint": "wallet/points/summary/",
+   "queries": 5,
+   "db_ms": 7.0,
+   "total_ms": 18.1,
+   "bytes": 504
+  },
+  {
+   "endpoint": "wallet/games/prices/",
+   "queries": 8,
+   "db_ms": 5.0,
+   "total_ms": 13.2,
+   "bytes": 450
+  },
+  {
+   "endpoint": "missions/",
+   "queries": 20,
+   "db_ms": 12.0,
+   "total_ms": 47.6,
+   "bytes": 1623
+  },
+  {
+   "endpoint": "wallet/ad-reward/offer/",
+   "queries": 7,
+   "db_ms": 7.0,
+   "total_ms": 17.3,
+   "bytes": 321
+  },
+  {
+   "endpoint": "notifications/preferences/",
+   "queries": 5,
+   "db_ms": 10.0,
+   "total_ms": 16.7,
+   "bytes": 214
+  },
+  {
+   "endpoint": "wallet/host-sessions/dowr/",
+   "queries": 4,
+   "db_ms": 4.0,
+   "total_ms": 9.5,
+   "bytes": 184
+  },
+  {
+   "endpoint": "games/pantomime/config/",
+   "queries": 4,
+   "db_ms": 5.0,
+   "total_ms": 12.4,
+   "bytes": 21342
+  },
+  {
+   "endpoint": "wallet/points/transactions/",
+   "queries": 12,
+   "db_ms": 18.0,
+   "total_ms": 34.6,
+   "bytes": 2894
+  },
+  {
+   "endpoint": "games/chicken/config/",
+   "queries": 7,
+   "db_ms": 5.0,
+   "total_ms": 14.4,
+   "bytes": 850
+  },
+  {
+   "endpoint": "lotteries/",
+   "queries": 2,
+   "db_ms": 2.0,
+   "total_ms": 5.8,
+   "bytes": 164
+  },
+  {
+   "endpoint": "activity/score-history/",
+   "queries": 3,
+   "db_ms": 3.0,
+   "total_ms": 7.0,
+   "bytes": 66
+  },
+  {
+   "endpoint": "coins/packages/",
+   "queries": 4,
+   "db_ms": 4.0,
+   "total_ms": 10.8,
+   "bytes": 990
+  },
+  {
+   "endpoint": "gm/profile/",
+   "queries": 2,
+   "db_ms": 2.0,
+   "total_ms": 5.6,
+   "bytes": 240
+  },
+  {
+   "endpoint": "entertainment/fortune-reading/",
+   "queries": 2,
+   "db_ms": 2.0,
+   "total_ms": 5.8,
+   "bytes": 1928
+  }
+ ],
+ "prod": [
+  {
+   "path": "/",
+   "n": 30,
+   "status": 200,
+   "p50": 63,
+   "p90": 77,
+   "p95": 78,
+   "max": 87
+  },
+  {
+   "path": "/pwa/gameNet",
+   "n": 30,
+   "status": 200,
+   "p50": 61,
+   "p90": 71,
+   "p95": 73,
+   "max": 80
+  },
+  {
+   "path": "/bd/games/art/neu/dowr.webp",
+   "n": 30,
+   "status": 200,
+   "p50": 53,
+   "p90": 62,
+   "p95": 62,
+   "max": 70
+  },
+  {
+   "path": "/api/v1/games/chicken/config/",
+   "n": 30,
+   "status": 401,
+   "p50": 56,
+   "p90": 63,
+   "p95": 65,
+   "max": 71
+  }
+ ],
+ "passfail": [
+  {
+   "scenario": "Baseline · 1 player",
+   "metric": "API p95",
+   "threshold": "≤ 300 ms",
+   "actual": "95 ms",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 1 player",
+   "metric": "API p99",
+   "threshold": "≤ 800 ms",
+   "actual": "118 ms",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 1 player",
+   "metric": "Error rate",
+   "threshold": "< 0.1 %",
+   "actual": "0.00%",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 1 player",
+   "metric": "Endpoints with p95 > 300 ms",
+   "threshold": "0",
+   "actual": "0",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 1 player",
+   "metric": "API CPU (max of 400 %)",
+   "threshold": "≤ 280 %",
+   "actual": "65 %",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 10 players",
+   "metric": "API p95",
+   "threshold": "≤ 300 ms",
+   "actual": "332 ms",
+   "result": "FAIL",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 10 players",
+   "metric": "API p99",
+   "threshold": "≤ 800 ms",
+   "actual": "470 ms",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 10 players",
+   "metric": "Error rate",
+   "threshold": "< 0.1 %",
+   "actual": "0.00%",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Baseline · 10 players",
+   "metric": "Endpoints with p95 > 300 ms",
+   "threshold": "0",
+   "actual": "5",
+   "result": "FAIL",
+   "note": "GET profile/me, GET missions, GET wallet/points/transactions, POST chicken/rounds (bet), POST chicken/step"
+  },
+  {
+   "scenario": "Baseline · 10 players",
+   "metric": "API CPU (max of 400 %)",
+   "threshold": "≤ 280 %",
+   "actual": "189 %",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Concurrency (20 simultaneous)",
+   "metric": "same request id",
+   "threshold": "rule holds",
+   "actual": "{\"201\": 20}",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Concurrency (20 simultaneous)",
+   "metric": "parallel bets",
+   "threshold": "rule holds",
+   "actual": "{\"201\": 1, \"400\": 19}",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Concurrency (20 simultaneous)",
+   "metric": "parallel steps",
+   "threshold": "rule holds",
+   "actual": "{\"200\": 1, \"409\": 19}",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Concurrency (20 simultaneous)",
+   "metric": "parallel cashouts",
+   "threshold": "rule holds",
+   "actual": "{\"200\": 20}",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Mobile 4G · first visit (8 pages)",
+   "metric": "LCP",
+   "threshold": "≤ 2500 ms",
+   "actual": "worst 3296 ms (/pwa/gameNet)",
+   "result": "FAIL",
+   "note": "/ 3192 ms; /pwa/gameNet 3296 ms; /pwa/wallet 2744 ms; /pwa/profile 2716 ms; /pwa/earn 2568 ms; /pwa/spy 3104 ms; /pwa/2048 2692 ms"
+  },
+  {
+   "scenario": "Mobile 4G · first visit (8 pages)",
+   "metric": "CLS",
+   "threshold": "≤ 0.1",
+   "actual": "worst 0.076 (/pwa/gameNet)",
+   "result": "PASS",
+   "note": ""
+  },
+  {
+   "scenario": "Mobile 4G · first visit (8 pages)",
+   "metric": "TBT",
+   "threshold": "≤ 200 ms",
+   "actual": "worst 391 ms (/pwa/gameNet)",
+   "result": "FAIL",
+   "note": "/ 303 ms; /pwa/gameNet 391 ms; /pwa/wallet 226 ms; /pwa/spy 315 ms; /pwa/2048 270 ms"
+  },
+  {
+   "scenario": "Mobile 4G · first visit (8 pages)",
+   "metric": "INP probe",
+   "threshold": "≤ 200 ms",
+   "actual": "worst 328 ms (/pwa/spy)",
+   "result": "FAIL",
+   "note": "/pwa/spy 328 ms"
+  }
+ ],
+ "frontend": {
+  "desktop": [
+   {
+    "path": "/",
+    "visit": "cold",
+    "fcp": 84,
+    "lcp": 320,
+    "cls": 0.004,
+    "tbt": 5,
+    "inp": 0,
+    "requests": 40,
+    "kbTotal": 528,
+    "kbJs": 285,
+    "kbImg": 199,
+    "api": 0
+   },
+   {
+    "path": "/",
+    "visit": "warm",
+    "fcp": 84,
+    "lcp": 244,
+    "cls": 0.004,
+    "tbt": 0,
+    "inp": 0,
+    "requests": 40,
+    "kbTotal": 7,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 0
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "cold",
+    "fcp": 136,
+    "lcp": 584,
+    "cls": 0.016,
+    "tbt": 133,
+    "inp": 16,
+    "requests": 61,
+    "kbTotal": 593,
+    "kbJs": 329,
+    "kbImg": 199,
+    "api": 7
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "warm",
+    "fcp": 88,
+    "lcp": 348,
+    "cls": 0.008,
+    "tbt": 17,
+    "inp": 0,
+    "requests": 61,
+    "kbTotal": 23,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 7
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "cold",
+    "fcp": 140,
+    "lcp": 492,
+    "cls": 0,
+    "tbt": 0,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 411,
+    "kbJs": 331,
+    "kbImg": 13,
+    "api": 5
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "warm",
+    "fcp": 88,
+    "lcp": 384,
+    "cls": 0,
+    "tbt": 0,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 25,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 5
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "cold",
+    "fcp": 116,
+    "lcp": 4036,
+    "cls": 0.025,
+    "tbt": 17,
+    "inp": 40,
+    "requests": 65,
+    "kbTotal": 464,
+    "kbJs": 350,
+    "kbImg": 25,
+    "api": 3
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "warm",
+    "fcp": 80,
+    "lcp": 440,
+    "cls": 0.025,
+    "tbt": 0,
+    "inp": 40,
+    "requests": 64,
+    "kbTotal": 47,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 3
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "cold",
+    "fcp": 84,
+    "lcp": 496,
+    "cls": 0.007,
+    "tbt": 0,
+    "inp": 24,
+    "requests": 49,
+    "kbTotal": 404,
+    "kbJs": 329,
+    "kbImg": 13,
+    "api": 4
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "warm",
+    "fcp": 68,
+    "lcp": 424,
+    "cls": 0.007,
+    "tbt": 0,
+    "inp": 24,
+    "requests": 49,
+    "kbTotal": 21,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 4
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "cold",
+    "fcp": 100,
+    "lcp": 312,
+    "cls": 0,
+    "tbt": 0,
+    "inp": 32,
+    "requests": 45,
+    "kbTotal": 401,
+    "kbJs": 328,
+    "kbImg": 13,
+    "api": 1
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "warm",
+    "fcp": 68,
+    "lcp": 212,
+    "cls": 0,
+    "tbt": 0,
+    "inp": 32,
+    "requests": 45,
+    "kbTotal": 18,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 1
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "cold",
+    "fcp": 112,
+    "lcp": 404,
+    "cls": 0.004,
+    "tbt": 25,
+    "inp": 200,
+    "requests": 28,
+    "kbTotal": 308,
+    "kbJs": 262,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "warm",
+    "fcp": 96,
+    "lcp": 288,
+    "cls": 0.004,
+    "tbt": 0,
+    "inp": 80,
+    "requests": 28,
+    "kbTotal": 3,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "cold",
+    "fcp": 196,
+    "lcp": 460,
+    "cls": 0.006,
+    "tbt": 0,
+    "inp": 24,
+    "requests": 32,
+    "kbTotal": 322,
+    "kbJs": 274,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "warm",
+    "fcp": 76,
+    "lcp": 240,
+    "cls": 0.006,
+    "tbt": 0,
+    "inp": 24,
+    "requests": 32,
+    "kbTotal": 2,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   }
+  ],
+  "mobile4g": [
+   {
+    "path": "/",
+    "visit": "cold",
+    "fcp": 676,
+    "lcp": 3192,
+    "cls": 0,
+    "tbt": 303,
+    "inp": 0,
+    "requests": 35,
+    "kbTotal": 407,
+    "kbJs": 248,
+    "kbImg": 118,
+    "api": 0
+   },
+   {
+    "path": "/",
+    "visit": "warm",
+    "fcp": 496,
+    "lcp": 844,
+    "cls": 0,
+    "tbt": 123,
+    "inp": 0,
+    "requests": 34,
+    "kbTotal": 4,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 0
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "cold",
+    "fcp": 628,
+    "lcp": 3296,
+    "cls": 0.076,
+    "tbt": 391,
+    "inp": 32,
+    "requests": 61,
+    "kbTotal": 593,
+    "kbJs": 329,
+    "kbImg": 199,
+    "api": 7
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "warm",
+    "fcp": 652,
+    "lcp": 1212,
+    "cls": 0.076,
+    "tbt": 376,
+    "inp": 16,
+    "requests": 61,
+    "kbTotal": 23,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 7
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "cold",
+    "fcp": 616,
+    "lcp": 2744,
+    "cls": 0.024,
+    "tbt": 226,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 411,
+    "kbJs": 331,
+    "kbImg": 13,
+    "api": 5
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "warm",
+    "fcp": 672,
+    "lcp": 1148,
+    "cls": 0.024,
+    "tbt": 204,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 25,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 5
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "cold",
+    "fcp": 616,
+    "lcp": 2716,
+    "cls": 0.046,
+    "tbt": 92,
+    "inp": 72,
+    "requests": 61,
+    "kbTotal": 450,
+    "kbJs": 343,
+    "kbImg": 25,
+    "api": 3
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "warm",
+    "fcp": 432,
+    "lcp": 1120,
+    "cls": 0.046,
+    "tbt": 172,
+    "inp": 48,
+    "requests": 60,
+    "kbTotal": 40,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 3
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "cold",
+    "fcp": 600,
+    "lcp": 2568,
+    "cls": 0.011,
+    "tbt": 55,
+    "inp": 64,
+    "requests": 49,
+    "kbTotal": 405,
+    "kbJs": 329,
+    "kbImg": 13,
+    "api": 4
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "warm",
+    "fcp": 432,
+    "lcp": 968,
+    "cls": 0.011,
+    "tbt": 92,
+    "inp": 64,
+    "requests": 49,
+    "kbTotal": 22,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 4
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "cold",
+    "fcp": 624,
+    "lcp": 2212,
+    "cls": 0,
+    "tbt": 102,
+    "inp": 104,
+    "requests": 45,
+    "kbTotal": 401,
+    "kbJs": 328,
+    "kbImg": 13,
+    "api": 1
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "warm",
+    "fcp": 424,
+    "lcp": 744,
+    "cls": 0,
+    "tbt": 88,
+    "inp": 104,
+    "requests": 45,
+    "kbTotal": 18,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 1
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "cold",
+    "fcp": 640,
+    "lcp": 3104,
+    "cls": 0,
+    "tbt": 315,
+    "inp": 328,
+    "requests": 28,
+    "kbTotal": 308,
+    "kbJs": 262,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "warm",
+    "fcp": 484,
+    "lcp": 1080,
+    "cls": 0,
+    "tbt": 193,
+    "inp": 240,
+    "requests": 28,
+    "kbTotal": 3,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "cold",
+    "fcp": 728,
+    "lcp": 2692,
+    "cls": 0.005,
+    "tbt": 270,
+    "inp": 32,
+    "requests": 32,
+    "kbTotal": 322,
+    "kbJs": 274,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "warm",
+    "fcp": 544,
+    "lcp": 792,
+    "cls": 0.005,
+    "tbt": 68,
+    "inp": 32,
+    "requests": 32,
+    "kbTotal": 2,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   }
+  ],
+  "mobile3g": [
+   {
+    "path": "/",
+    "visit": "cold",
+    "fcp": 4536,
+    "lcp": 4536,
+    "cls": 0,
+    "tbt": 651,
+    "inp": 0,
+    "requests": 22,
+    "kbTotal": 267,
+    "kbJs": 230,
+    "kbImg": 0,
+    "api": 0
+   },
+   {
+    "path": "/",
+    "visit": "warm",
+    "fcp": 1076,
+    "lcp": 5068,
+    "cls": 0,
+    "tbt": 504,
+    "inp": 0,
+    "requests": 36,
+    "kbTotal": 139,
+    "kbJs": 18,
+    "kbImg": 118,
+    "api": 0
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "cold",
+    "fcp": 1636,
+    "lcp": 10828,
+    "cls": 0.076,
+    "tbt": 961,
+    "inp": 32,
+    "requests": 61,
+    "kbTotal": 593,
+    "kbJs": 329,
+    "kbImg": 199,
+    "api": 7
+   },
+   {
+    "path": "/pwa/gameNet",
+    "visit": "warm",
+    "fcp": 776,
+    "lcp": 1524,
+    "cls": 0.05,
+    "tbt": 521,
+    "inp": 16,
+    "requests": 61,
+    "kbTotal": 23,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 7
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "cold",
+    "fcp": 1628,
+    "lcp": 8352,
+    "cls": 0.024,
+    "tbt": 358,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 411,
+    "kbJs": 331,
+    "kbImg": 13,
+    "api": 5
+   },
+   {
+    "path": "/pwa/wallet",
+    "visit": "warm",
+    "fcp": 888,
+    "lcp": 1516,
+    "cls": 0.024,
+    "tbt": 180,
+    "inp": 0,
+    "requests": 51,
+    "kbTotal": 25,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 5
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "cold",
+    "fcp": 1684,
+    "lcp": 1684,
+    "cls": 0,
+    "tbt": 65,
+    "inp": 0,
+    "requests": 24,
+    "kbTotal": 281,
+    "kbJs": 244,
+    "kbImg": 0,
+    "api": 0
+   },
+   {
+    "path": "/pwa/profile",
+    "visit": "warm",
+    "fcp": 832,
+    "lcp": 2024,
+    "cls": 0.046,
+    "tbt": 313,
+    "inp": 80,
+    "requests": 69,
+    "kbTotal": 62,
+    "kbJs": 21,
+    "kbImg": 0,
+    "api": 5
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "cold",
+    "fcp": 1652,
+    "lcp": 7952,
+    "cls": 0.239,
+    "tbt": 210,
+    "inp": 64,
+    "requests": 49,
+    "kbTotal": 405,
+    "kbJs": 329,
+    "kbImg": 13,
+    "api": 4
+   },
+   {
+    "path": "/pwa/earn",
+    "visit": "warm",
+    "fcp": 752,
+    "lcp": 1628,
+    "cls": 0.011,
+    "tbt": 149,
+    "inp": 56,
+    "requests": 49,
+    "kbTotal": 22,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 4
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "cold",
+    "fcp": 1652,
+    "lcp": 7300,
+    "cls": 0,
+    "tbt": 154,
+    "inp": 96,
+    "requests": 45,
+    "kbTotal": 401,
+    "kbJs": 328,
+    "kbImg": 13,
+    "api": 1
+   },
+   {
+    "path": "/pwa/tarot",
+    "visit": "warm",
+    "fcp": 896,
+    "lcp": 1136,
+    "cls": 0,
+    "tbt": 92,
+    "inp": 72,
+    "requests": 45,
+    "kbTotal": 18,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 1
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "cold",
+    "fcp": 1804,
+    "lcp": 9332,
+    "cls": 0,
+    "tbt": 402,
+    "inp": 408,
+    "requests": 28,
+    "kbTotal": 308,
+    "kbJs": 262,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/spy",
+    "visit": "warm",
+    "fcp": 768,
+    "lcp": 1724,
+    "cls": 0,
+    "tbt": 219,
+    "inp": 248,
+    "requests": 28,
+    "kbTotal": 3,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "cold",
+    "fcp": 1928,
+    "lcp": 8664,
+    "cls": 0.005,
+    "tbt": 416,
+    "inp": 56,
+    "requests": 32,
+    "kbTotal": 322,
+    "kbJs": 274,
+    "kbImg": 0,
+    "api": 2
+   },
+   {
+    "path": "/pwa/2048",
+    "visit": "warm",
+    "fcp": 868,
+    "lcp": 1320,
+    "cls": 0.005,
+    "tbt": 57,
+    "inp": 48,
+    "requests": 32,
+    "kbTotal": 2,
+    "kbJs": 0,
+    "kbImg": 0,
+    "api": 2
+   }
+  ]
+ }
+}

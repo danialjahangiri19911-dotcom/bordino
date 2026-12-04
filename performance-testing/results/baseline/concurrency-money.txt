@@ -1,0 +1,6 @@
+RESULTS {"A_same_request_id":{"statuses":{"201":20},"distinct_rounds":1,"charged":100,"pass":true},"B_parallel_bets":{"statuses":{"201":1,"400":19},"rounds_created":1,"charged":100,"pass":true},"C_parallel_steps":{"statuses":{"200":1,"409":19},"final_step":1,"status":"active","pass":true},"D_parallel_cashouts":{"statuses":{"200":20},"credited":103,"payout":103,"pass":true}}" source=console
+RESULTS 
+✓ A_same_request_id
+✓ B_parallel_bets
+✓ C_parallel_steps
+✓ D_parallel_cashouts

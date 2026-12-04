@@ -1,0 +1,42 @@
+
+/api/v1/wallet/host-sessions/dowr/       in-process med 8.8 ms  status 200
+/api/v1/missions/                        in-process med 51.3 ms  status 200
+/api/v1/customer/profile/me/             in-process med 30.3 ms  status 200
+new DB connection via pgbouncer: med 18.2 ms, max 29.5 ms
+         208591 function calls (203821 primitive calls) in 0.514 seconds
+
+   Ordered by: cumulative time
+   List reduced from 765 to 28 due to restriction <28>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       30    0.000    0.000    0.514    0.017 /opt/venv/lib/python3.13/site-packages/django/test/client.py:1113(get)
+       30    0.000    0.000    0.513    0.017 /opt/venv/lib/python3.13/site-packages/django/test/client.py:467(get)
+       30    0.001    0.000    0.513    0.017 /opt/venv/lib/python3.13/site-packages/django/test/client.py:633(generic)
+       30    0.001    0.000    0.511    0.017 /opt/venv/lib/python3.13/site-packages/django/test/client.py:1066(request)
+       30    0.001    0.000    0.503    0.017 /opt/venv/lib/python3.13/site-packages/django/test/client.py:169(__call__)
+       30    0.000    0.000    0.486    0.016 /opt/venv/lib/python3.13/site-packages/django/core/handlers/base.py:136(get_response)
+   360/30    0.001    0.000    0.484    0.016 /opt/venv/lib/python3.13/site-packages/django/core/handlers/exception.py:52(inner)
+       30    0.000    0.000    0.484    0.016 /opt/venv/lib/python3.13/site-packages/corsheaders/middleware.py:46(__call__)
+   240/30    0.002    0.000    0.477    0.016 /opt/venv/lib/python3.13/site-packages/django/utils/deprecation.py:113(__call__)
+       30    0.000    0.000    0.475    0.016 /opt/venv/lib/python3.13/site-packages/whitenoise/middleware.py:116(__call__)
+       30    0.000    0.000    0.446    0.015 /app/apps/ops/middleware.py:24(__call__)
+       30    0.001    0.000    0.445    0.015 /opt/venv/lib/python3.13/site-packages/django/core/handlers/base.py:174(_get_response)
+       30    0.000    0.000    0.424    0.014 /opt/venv/lib/python3.13/site-packages/django/views/decorators/csrf.py:64(_view_wrapper)
+       30    0.000    0.000    0.424    0.014 /opt/venv/lib/python3.13/site-packages/django/views/generic/base.py:97(view)
+       30    0.001    0.000    0.423    0.014 /opt/venv/lib/python3.13/site-packages/rest_framework/views.py:491(dispatch)
+       30    0.000    0.000    0.287    0.010 /app/apps/wallet/views/host_session.py:23(get)
+      150    0.002    0.000    0.278    0.002 /opt/venv/lib/python3.13/site-packages/django/db/models/query.py:1952(_fetch_all)
+      210    0.004    0.000    0.276    0.001 /opt/venv/lib/python3.13/site-packages/django/db/models/query.py:87(__iter__)
+      120    0.002    0.000    0.245    0.002 /opt/venv/lib/python3.13/site-packages/django/db/models/sql/compiler.py:1593(execute_sql)
+       30    0.000    0.000    0.195    0.007 /app/apps/wallet/services/host_session.py:75(payload)
+       60    0.001    0.000    0.158    0.003 /opt/venv/lib/python3.13/site-packages/django/db/models/query.py:611(get)
+       60    0.000    0.000    0.149    0.002 /opt/venv/lib/python3.13/site-packages/django/db/models/query.py:371(__iter__)
+3930/3180    0.002    0.000    0.130    0.000 {built-in method builtins.len}
+       90    0.000    0.000    0.129    0.001 /opt/venv/lib/python3.13/site-packages/django/db/models/query.py:367(__len__)
+       30    0.001    0.000    0.128    0.004 /opt/venv/lib/python3.13/site-packages/rest_framework/views.py:405(initial)
+      120    0.000    0.000    0.123    0.001 /opt/venv/lib/python3.13/site-packages/rest_framework/request.py:224(user)
+       30    0.000    0.000    0.123    0.004 /opt/venv/lib/python3.13/site-packages/rest_framework/views.py:322(perform_authentication)
+       30    0.000    0.000    0.122    0.004 /opt/venv/lib/python3.13/site-packages/rest_framework/request.py:378(_authenticate)
+
+
+

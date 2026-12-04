@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lottery Performance Baseline</title>
+<style>
+:root {
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #7a7974; --rule: #e4e3de; --grid: #ecebe6;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+  --good: #0ca30c; --warn: #fab219; --crit: #d03b3b; --good-bg: #e8f6e8; --crit-bg: #fbeaea; --warn-bg: #fff5df;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8e86; --rule: #2e2e2b; --grid: #262624;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --good-bg: #13261a; --crit-bg: #2c1515; --warn-bg: #2b2412; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #8f8e86; --rule: #2e2e2b; --grid: #262624;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --good-bg: #13261a; --crit-bg: #2c1515; --warn-bg: #2b2412; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 36px 0 4px; }
+.sub { color: var(--ink-2); margin: 0 0 12px; }
+.banner { border: 1px solid var(--rule); border-left: 4px solid var(--warn); background: var(--warn-bg); padding: 10px 14px; border-radius: 8px; margin: 16px 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; }
+.tile .k { color: var(--ink-2); font-size: 12px; }
+.tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .n { color: var(--muted); font-size: 12px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; margin-top: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 11px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 1.45; max-width: 300px; opacity: 0; transition: opacity .08s; z-index: 10; font-variant-numeric: tabular-nums; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+td.num, th.num { text-align: right; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+.pass { background: var(--good-bg); color: var(--good); } .fail { background: var(--crit-bg); color: var(--crit); }
+.sev { font-weight: 650; } .sev.High { color: var(--crit); } .sev.Medium { color: #b07a00; } .sev.Low { color: var(--ink-2); }
+.note { color: var(--muted); font-size: 12px; }
+.pending { color: var(--ink-2); }
+.toggle { float: right; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <button class="toggle" id="theme" type="button">Theme</button>
+  <h1>Bordino lottery — performance baseline</h1>
+  <p class="sub" id="meta"></p>
+  <div class="banner"><b>Baseline only.</b> These are low-intensity measurements on an isolated, production-like copy. The load, stress, spike and soak tests have <b>not been run yet</b>: they wait for the owner's approval. All thresholds are <b>provisional</b>.</div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <h2>API latency per endpoint (p95)</h2>
+  <p class="sub">One player with no pauses, vs ten players with ~1 s between journeys. Dashed line: provisional 300 ms target. Hover a bar for p50 / p95 / p99.</p>
+  <div class="card"><div class="legend"><span><i style="background:var(--s1)"></i>1 player</span><span><i style="background:var(--s2)"></i>10 players</span></div><div id="c-endpoints"></div></div>
+
+  <h2>Where the API stops scaling</h2>
+  <p class="sub">The cheapest endpoint (9 ms of in-process work) at fixed concurrency, no pauses. Throughput levels off near 70 req/s while the API uses under half of its 4 cores.</p>
+  <div class="grid2">
+    <div class="card"><b>Requests per second</b><div id="c-ceil-rps"></div></div>
+    <div class="card"><b>Median latency (ms)</b><div id="c-ceil-lat"></div></div>
+  </div>
+  <div class="card"><b>CPU at each concurrency (% of one core)</b><div class="legend"><span><i style="background:var(--s1)"></i>API (web)</span><span><i style="background:var(--s2)"></i>PgBouncer</span><span><i style="background:var(--s3)"></i>PostgreSQL</span></div><div id="c-ceil-cpu"></div></div>
+
+  <h2>Throughput over time</h2>
+  <div class="card"><div class="legend"><span><i style="background:var(--s1)"></i>1 player</span><span><i style="background:var(--s2)"></i>10 players</span></div><div id="c-timeline"></div><p class="note">Requests completed per second (all requests: pages, static files, API).</p></div>
+
+  <h2>Container CPU and memory · 10 players</h2>
+  <div class="card"><div id="c-cpu"></div><p class="note">Average CPU over the run (% of one core); hover for the peak and memory.</p></div>
+
+  <h2>Pages: first-visit Largest Contentful Paint</h2>
+  <p class="sub">Real Chromium. Mobile profiles use Lighthouse's settings (4× slower CPU; slow 4G = 150 ms / 1.6 Mb/s; 3G = 400 ms / 400 kb/s). Dashed line: 2.5 s "good".</p>
+  <div class="card"><div class="legend"><span><i style="background:var(--s1)"></i>Desktop</span><span><i style="background:var(--s2)"></i>Mobile, slow 4G</span><span><i style="background:var(--s3)"></i>Mobile, 3G</span></div><div id="c-lcp"></div></div>
+  <div class="card tablewrap"><b>Mobile, slow 4G — all metrics</b><table id="t-fe"></table></div>
+
+  <h2>Pass / fail (provisional thresholds)</h2>
+  <div class="card tablewrap"><table id="t-pf"></table></div>
+
+  <h2>Confirmed bottlenecks</h2>
+  <div class="card tablewrap"><table id="t-bn"></table></div>
+
+  <h2>Database work per endpoint</h2>
+  <div class="card tablewrap"><table id="t-q"></table><p class="note">In-process (one request, connection already open). DB time is Django's own timer, 1 ms resolution.</p></div>
+
+  <h2>Money paths under simultaneous requests</h2>
+  <div class="card tablewrap"><table id="t-race"></table></div>
+
+  <h2>Live site (read-only check from the server itself)</h2>
+  <div class="card tablewrap"><table id="t-prod"></table><p class="note">30 sequential requests per path, 0.3 s apart. Each one includes a fresh TLS handshake through two proxies.</p></div>
+
+  <h2>Not run yet (awaiting approval)</h2>
+  <div class="card pending">Load (10 → 200 players), stress (to breaking point), spike (20 → 200 in 10 s), soak (40 players, 30–60 min), and the before/after comparison.</div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+const D = /*__DATA__*/null;
+const $ = (s) => document.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
+const tip = $('#tip');
+const showTip = (ev, html) => { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
+const hideTip = () => (tip.style.opacity = 0);
+const fmt = (n, d = 0) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const niceMax = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return v; };
+
+function hbar(target, cats, series, { unit = '', threshold, tooltip, labelW = 210 } = {}) {
+  const box = $(target); box.innerHTML = '';
+  const W = Math.max(320, box.clientWidth || 700), bh = 9, gap = 2, groupH = series.length * (bh + gap) + 12, H = cats.length * groupH + 28;
+  const lw = Math.min(labelW, W * 0.42), pw = W - lw - 16;
+  const max = niceMax(Math.max(threshold || 0, ...series.flatMap((s) => s.values)) * 1.05);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, box);
+  const x = (v) => lw + (v / max) * pw;
+  for (let i = 0; i <= 4; i++) { const v = (max / 4) * i; el('line', { x1: x(v), x2: x(v), y1: 0, y2: H - 22, stroke: css('--grid') }, svg); el('text', { x: x(v), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = fmt(v) + unit; }
+  cats.forEach((c, i) => {
+    const y0 = i * groupH + 4;
+    const t = el('text', { x: lw - 8, y: y0 + (series.length * (bh + gap)) / 2 + 4, 'text-anchor': 'end' }, svg); t.textContent = c.length > 34 ? c.slice(0, 33) + '…' : c;
+    series.forEach((s, j) => {
+      const v = s.values[i], y = y0 + j * (bh + gap), w = Math.max(1, x(v) - lw);
+      el('path', { d: `M${lw},${y}h${w - 4}a4,4 0 0 1 4,4v${bh - 8}a4,4 0 0 1 -4,4h${-(w - 4)}z`, fill: s.color }, svg);
+    });
+    const hit = el('rect', { x: 0, y: y0 - 2, width: W, height: groupH - 4, fill: 'transparent' }, svg);
+    hit.addEventListener('mousemove', (ev) => showTip(ev, tooltip ? tooltip(i) : `<b>${c}</b><br>` + series.map((s) => `${s.name}: ${fmt(s.values[i], 1)}${unit}`).join('<br>')));
+    hit.addEventListener('mouseleave', hideTip);
+  });
+  if (threshold) { el('line', { x1: x(threshold), x2: x(threshold), y1: 0, y2: H - 22, stroke: css('--ink-2'), 'stroke-dasharray': '4 3' }, svg); }
+}
+
+function line(target, xs, series, { unit = '', xlabel = '', yMax, height = 220, tooltip } = {}) {
+  const box = $(target); box.innerHTML = '';
+  const W = Math.max(300, box.clientWidth || 500), H = height, L = 46, B = 44, T = 10, R = 12;
+  const max = yMax || niceMax(Math.max(...series.flatMap((s) => s.values)) * 1.05);
+  const xmin = Math.min(...xs), xmax = Math.max(...xs);
+  const X = (v) => L + ((v - xmin) / (xmax - xmin || 1)) * (W - L - R), Y = (v) => T + (1 - v / max) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, box);
+  for (let i = 0; i <= 4; i++) { const v = (max / 4) * i; el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css('--grid') }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v); }
+  const ticks = xs.length <= 8 ? xs : xs.filter((_, i) => i % Math.ceil(xs.length / 6) === 0);
+  ticks.forEach((v) => (el('text', { x: X(v), y: H - B + 16, 'text-anchor': 'middle' }, svg).textContent = fmt(v)));
+  if (xlabel) el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, svg).textContent = xlabel;
+  series.forEach((s) => {
+    el('path', { d: s.values.map((v, i) => `${i ? 'L' : 'M'}${X(xs[i])},${Y(v)}`).join(''), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    if (xs.length <= 12) s.values.forEach((v, i) => el('circle', { cx: X(xs[i]), cy: Y(v), r: 4, fill: s.color, stroke: css('--surface'), 'stroke-width': 2 }, svg));
+  });
+  const cross = el('line', { y1: T, y2: H - B, stroke: css('--muted'), opacity: 0 }, svg);
+  const hit = el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent' }, svg);
+  hit.addEventListener('mousemove', (ev) => {
+    const r = svg.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * W;
+    let i = 0; xs.forEach((v, k) => { if (Math.abs(X(v) - px) < Math.abs(X(xs[i]) - px)) i = k; });
+    cross.setAttribute('x1', X(xs[i])); cross.setAttribute('x2', X(xs[i])); cross.setAttribute('opacity', 1);
+    showTip(ev, tooltip ? tooltip(i) : `<b>${xlabel} ${fmt(xs[i])}</b><br>` + series.map((s) => `${s.name}: ${fmt(s.values[i], 1)}${unit}`).join('<br>'));
+  });
+  hit.addEventListener('mouseleave', () => { cross.setAttribute('opacity', 0); hideTip(); });
+}
+
+function table(target, head, rows, numCols = []) {
+  $(target).innerHTML = '<thead><tr>' + head.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr>' + r.map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+const pill = (ok) => `<span class="pill ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</span>`;
+
+const BOTTLENECKS = [
+  ['High', 'A new database connection on every API request', 'API ↔ PgBouncer', 'Opening one costs ~18 ms (median; password exchange). In-process the cheapest endpoint takes 9 ms, over HTTP 34 ms. 2,385 connection resets (DISCARD ALL) for 2,385 API calls in 60 s.'],
+  ['High', 'Each API worker runs one request at a time', 'gunicorn + uvicorn (ASGI), 4 workers', 'Throughput levels off at ~70 req/s from 8 to 32 concurrent requests while the API uses 128–193 % of 400 %. Latency grows linearly with concurrency (117 → 453 ms median).'],
+  ['Medium', 'profile/me builds its answer twice', 'customer profile view', '14 queries where the second half repeats the first (user, customer, counts). ~29 ms in-process.'],
+  ['Medium', 'missions runs repeated queries and re-reads settings', 'missions view', '20 queries: 4 near-identical attempt counts, 4 settings reads; ~48 ms in-process; p95 488 ms with 10 players.'],
+  ['Medium', 'Settings re-read from the database on many requests', 'configuration lookups', 'SystemConfiguration read 1,936× in the 10-player minute (8 per journey); GameConfiguration 968×.'],
+  ['Medium', 'Main thread busy on first mobile load', 'front-end JavaScript', 'TBT 226–391 ms on 5 of 8 pages (slow 4G profile); Spy first tap 328 ms (INP probe).'],
+  ['Low', 'First-visit LCP over 2.5 s on slow 4G', 'front-end', '2.2–3.3 s on all 8 pages (cold); repeat visits 0.7–1.2 s. ~330 KB of compressed JavaScript per page.'],
+];
+
+function render() {
+  const b1 = D.b1, b2 = D.b2;
+  $('#meta').textContent = `Commit ${D.meta.commit} (${D.meta.branch}) · measured ${D.meta.measured} · ${D.meta.env}`;
+  const cold4 = D.frontend.mobile4g.filter((r) => r.visit === 'cold').map((r) => r.lcp).sort((a, b) => a - b);
+  const peak = Math.max(...D.ceiling.map((c) => c.rps));
+  const tiles = [
+    ['API p95 · 1 player', fmt(b1.total.p95) + ' ms', `p50 ${fmt(b1.total.p50)} · p99 ${fmt(b1.total.p99)} ms`],
+    ['API p95 · 10 players', fmt(b2.total.p95) + ' ms', `p50 ${fmt(b2.total.p50)} · p99 ${fmt(b2.total.p99)} ms`],
+    ['Throughput · 10 players', fmt(b2.total.all_rps, 1) + ' req/s', `${fmt(b2.total.requests)} requests, ${(b2.total.error_rate * 100).toFixed(2)} % errors`],
+    ['API ceiling (cheapest endpoint)', '~' + fmt(peak) + ' req/s', 'measured, 8–32 concurrent'],
+    ['Race checks', `${Object.values(D.race).filter((r) => r.pass).length} / ${Object.keys(D.race).length} pass`, 'charge, round, step, payout'],
+    ['Mobile 4G LCP, first visit', `${fmt(cold4[0] / 1000, 1)}–${fmt(cold4.at(-1) / 1000, 1)} s`, '8 pages; target ≤ 2.5 s'],
+  ];
+  $('#tiles').innerHTML = tiles.map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+
+  const names = Object.keys(b2.endpoints).filter((k) => k.startsWith('GET') || k.startsWith('POST') || k.startsWith('PAGE')).sort((a, b) => b2.endpoints[b].p95 - b2.endpoints[a].p95);
+  hbar('#c-endpoints', names, [{ name: '1 player', color: css('--s1'), values: names.map((n) => b1.endpoints[n]?.p95 || 0) }, { name: '10 players', color: css('--s2'), values: names.map((n) => b2.endpoints[n].p95) }],
+    { unit: ' ms', threshold: D.thresholds.api_p95, tooltip: (i) => { const n = names[i], a = b1.endpoints[n] || {}, b = b2.endpoints[n]; return `<b>${n}</b><br>1 player: p50 ${fmt(a.p50)} · p95 ${fmt(a.p95)} · p99 ${fmt(a.p99)} ms<br>10 players: p50 ${fmt(b.p50)} · p95 ${fmt(b.p95)} · p99 ${fmt(b.p99)} ms<br>${b.n} requests, ${b.errors} errors`; } });
+
+  const cx = D.ceiling.map((c) => c.conc);
+  line('#c-ceil-rps', cx, [{ name: 'req/s', color: css('--s1'), values: D.ceiling.map((c) => c.rps) }], { xlabel: 'concurrent', unit: ' req/s' });
+  line('#c-ceil-lat', cx, [{ name: 'median', color: css('--s1'), values: D.ceiling.map((c) => c.p50) }], { xlabel: 'concurrent', unit: ' ms', tooltip: (i) => `<b>${cx[i]} concurrent</b><br>median ${fmt(D.ceiling[i].p50)} ms · p95 ${fmt(D.ceiling[i].p95)} ms` });
+  line('#c-ceil-cpu', cx, [{ name: 'API', color: css('--s1'), values: D.ceiling.map((c) => c.web) }, { name: 'PgBouncer', color: css('--s2'), values: D.ceiling.map((c) => c.pgb) }, { name: 'PostgreSQL', color: css('--s3'), values: D.ceiling.map((c) => c.db) }], { xlabel: 'concurrent', unit: ' %', yMax: 400 });
+
+  const n = Math.max(b1.timeline.length, b2.timeline.length), xs = Array.from({ length: n }, (_, i) => i);
+  line('#c-timeline', xs, [{ name: '1 player', color: css('--s1'), values: xs.map((i) => b1.timeline[i] ?? 0) }, { name: '10 players', color: css('--s2'), values: xs.map((i) => b2.timeline[i] ?? 0) }], { xlabel: 'second', unit: ' req/s' });
+
+  const svcs = Object.keys(b2.resources).sort((a, b) => b2.resources[b].cpu_avg - b2.resources[a].cpu_avg);
+  hbar('#c-cpu', svcs, [{ name: 'CPU avg', color: css('--s1'), values: svcs.map((s) => b2.resources[s].cpu_avg) }], { unit: ' %', labelW: 110, tooltip: (i) => { const r = b2.resources[svcs[i]]; return `<b>${svcs[i]}</b><br>CPU avg ${r.cpu_avg} % · peak ${r.cpu_max} %<br>memory peak ${r.mem_max} MiB`; } });
+
+  const pages = D.frontend.desktop.filter((r) => r.visit === 'cold').map((r) => r.path);
+  const lcpOf = (p, k) => (D.frontend[k].find((r) => r.path === p && r.visit === 'cold') || {}).lcp || 0;
+  hbar('#c-lcp', pages, [{ name: 'Desktop', color: css('--s1'), values: pages.map((p) => lcpOf(p, 'desktop')) }, { name: 'Slow 4G', color: css('--s2'), values: pages.map((p) => lcpOf(p, 'mobile4g')) }, { name: '3G', color: css('--s3'), values: pages.map((p) => lcpOf(p, 'mobile3g')) }], { unit: ' ms', threshold: D.thresholds.lcp, labelW: 120 });
+
+  table('#t-fe', ['Page', 'Visit', 'FCP ms', 'LCP ms', 'CLS', 'TBT ms', 'INP probe ms', 'Requests', 'KB total', 'KB JS', 'API calls'],
+    D.frontend.mobile4g.map((r) => [r.path, r.visit, fmt(r.fcp), fmt(r.lcp), r.cls, fmt(r.tbt), fmt(r.inp), r.requests, fmt(r.kbTotal), fmt(r.kbJs), r.api]), [2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  table('#t-pf', ['Scenario', 'Metric', 'Threshold', 'Actual', 'Result', 'Detail'], D.passfail.map((p) => [p.scenario, p.metric, p.threshold, p.actual, pill(p.result === 'PASS'), `<span class="note">${p.note}</span>`]));
+  table('#t-bn', ['Severity', 'Bottleneck', 'Component', 'Measured evidence'], BOTTLENECKS.map(([s, t, c, e]) => [`<span class="sev ${s}">${s}</span>`, t, c, e]));
+  table('#t-q', ['Endpoint', 'Queries', 'DB ms', 'Total ms', 'Bytes'], D.queries.sort((a, b) => b.total_ms - a.total_ms).map((q) => [q.endpoint, q.queries, fmt(q.db_ms), fmt(q.total_ms, 1), fmt(q.bytes)]), [1, 2, 3, 4]);
+  const RACE = { A_same_request_id: 'Same bet resent 20× (one request id)', B_parallel_bets: '20 different bets at once', C_parallel_steps: '20 steps from lane 0 at once', D_parallel_cashouts: '20 cash-outs of one round' };
+  table('#t-race', ['Check', 'Responses', 'Outcome', 'Result'], Object.entries(D.race).map(([k, v]) => [RACE[k] || k, Object.entries(v.statuses).map(([s, c]) => `${c}× ${s}`).join(', '),
+    k.startsWith('A') ? `${v.distinct_rounds} round, charged ${v.charged}` : k.startsWith('B') ? `${v.rounds_created} round, charged ${v.charged}` : k.startsWith('C') ? `chicken at lane ${v.final_step}` : `credited ${v.credited} (payout ${v.payout})`, pill(v.pass)]));
+  table('#t-prod', ['Path', 'Status', 'TTFB p50', 'p90', 'p95', 'max'], D.prod.map((p) => [p.path, p.status, p.p50 + ' ms', p.p90 + ' ms', p.p95 + ' ms', p.max + ' ms']), [2, 3, 4, 5]);
+}
+let theme = null;
+try { theme = localStorage.getItem('perf-theme'); } catch (e) {}
+if (theme) document.documentElement.dataset.theme = theme;
+$('#theme').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('perf-theme', document.documentElement.dataset.theme); } catch (e) {}
+  render();
+});
+render();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+</script>
+</body>
+</html>

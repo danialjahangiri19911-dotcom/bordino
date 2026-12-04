@@ -1,0 +1,6 @@
+conc=1  checks_succeeded...: 100.00% 419 out of 419  http_req_duration..............: med=34.26ms p(95)=47.66ms  http_reqs......................: 419 27.911386/s  | cpu avg: web 52% pgbouncer 25% db 6%
+conc=2  checks_succeeded...: 100.00% 667 out of 667  http_req_duration..............: med=43.23ms p(95)=59.62ms  http_reqs......................: 667 44.40154/s  | cpu avg: web 91% pgbouncer 41% db 11%
+conc=4  checks_succeeded...: 100.00% 825 out of 825  http_req_duration..............: med=69.81ms p(95)=108.09ms  http_reqs......................: 825 54.853715/s  | cpu avg: web 115% pgbouncer 51% db 12%
+conc=8  checks_succeeded...: 100.00% 1021 out of 1021  http_req_duration..............: med=117.24ms p(95)=163.84ms  http_reqs......................: 1021 67.734091/s  | cpu avg: web 128% pgbouncer 49% db 13%
+conc=16  checks_succeeded...: 100.00% 1066 out of 1066  http_req_duration..............: med=228.42ms p(95)=331.7ms   http_reqs......................: 1066 70.271035/s  | cpu avg: web 183% pgbouncer 59% db 16%
+conc=32  checks_succeeded...: 100.00% 1053 out of 1053  http_req_duration..............: med=452.9ms p(95)=720.64ms  http_reqs......................: 1053 68.984725/s  | cpu avg: web 193% pgbouncer 60% db 13%
