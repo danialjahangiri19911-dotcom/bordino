@@ -44,7 +44,7 @@ th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
 td.num, th.num { text-align: right; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; }
 .pass { background: var(--good-bg); color: var(--good); } .fail { background: var(--crit-bg); color: var(--crit); }
-.sev { font-weight: 650; } .sev.High { color: var(--crit); } .sev.Medium { color: #b07a00; } .sev.Low { color: var(--ink-2); }
+.sev { font-weight: 650; } .sev.High { color: var(--crit); } .sev.Fixed { color: var(--good); } .sev.Medium { color: #b07a00; } .sev.Low { color: var(--ink-2); }
 .note { color: var(--muted); font-size: 12px; }
 .pending { color: var(--ink-2); }
 .toggle { float: right; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 12px; }
@@ -55,11 +55,19 @@ td.num, th.num { text-align: right; }
   <button class="toggle" id="theme" type="button">Theme</button>
   <h1>Bordino lottery — performance assessment</h1>
   <p class="sub" id="meta"></p>
-  <div class="banner">All tests ran on an <b>isolated, production-like copy</b> (same images and settings as the live server, test data only), on a host shared with another project, so absolute capacity is on the low side. No load was sent to the live server. Thresholds are <b>provisional</b>. Optimisations have <b>not</b> been applied yet.</div>
+  <div class="banner">All tests ran on an <b>isolated, production-like copy</b> (same images and settings as the live server, test data only), on a host shared with another project, so absolute capacity is on the low side. No load was sent to the live server. Thresholds are <b>provisional</b>. <b>Live since 2026-12-04:</b> PgBouncer pool 60 / 1,000 (setting A), O1 (cheaper pool sign-in) and O2 (Django connection pool); see "Before / after" below.</div>
 
   <div class="tiles" id="tiles"></div>
 
-  <h2>Load: 10 → 200 players (run twice)</h2>
+  <h2>Before / after: what the live changes did</h2>
+  <p class="sub">Each comparison ran back to back on the same test copy, same images and tests. Server errors = HTTP 5xx and timeouts.</p>
+  <div class="grid2">
+    <div class="card"><b>1 · Pool settings: server errors (%) in the stress ramp</b><div class="legend" id="lg-pool"></div><div id="c-pool-err"></div></div>
+    <div class="card"><b>2 · O1 + O2: requests per second in the stress ramp</b><div class="legend" id="lg-o1o2"></div><div id="c-o1o2-rps"></div></div>
+  </div>
+  <div class="card"><b>2 · O1 + O2: API p95 (s) in the stress ramp</b><div class="legend" id="lg-o1o2b"></div><div id="c-o1o2-p95"></div><p class="note">Race checks (one charge, one payout, one step, one open round under 20 simultaneous requests) passed in every configuration.</p></div>
+
+  <h2>Load: 10 → 200 players (run twice, before the changes)</h2>
   <p class="sub">Each level held for 100 s, players pause ~1 s between journeys. Throughput stops growing at ~60 req/s; past that, players wait longer. Dashed line: 300 ms target.</p>
   <div class="grid2">
     <div class="card"><b>API p95 (ms) by players</b><div class="legend"><span><i style="background:var(--s1)"></i>Run 1</span><span><i style="background:var(--s2)"></i>Run 2</span></div><div id="c-load-p95"></div></div>
@@ -195,11 +203,11 @@ function table(target, head, rows, numCols = []) {
 const pill = (ok) => `<span class="pill ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</span>`;
 
 const BOTTLENECKS = [
-  ['High', 'A new database connection on every API request', 'API ↔ PgBouncer', 'Opening one costs ~18 ms (median; password exchange). In-process the cheapest endpoint takes 9 ms, over HTTP 34 ms. 2,385 connection resets (DISCARD ALL) for 2,385 API calls in 60 s.'],
+  ['Fixed (live)', 'A new database connection on every API request (O1 + O2 live)', 'API ↔ PgBouncer', 'Opening one costs ~18 ms (median; password exchange). In-process the cheapest endpoint takes 9 ms, over HTTP 34 ms. 2,385 connection resets (DISCARD ALL) for 2,385 API calls in 60 s.'],
   ['High', 'Requests queue for PgBouncer\'s 20 database connections; above 400 waiting they fail (HTTP 500)', 'PgBouncer (session mode, pool 20, max_client_conn 400): same as live', 'API processes run 50–68 requests in parallel, but only 20 reach Postgres; throughput stops at ~60 req/s from 25 players. Stress: errors from ~150 players, 23 % at 400–449, ~50 % above 450 (7,468 × "no more connections allowed").'],
-  ['Medium', 'profile/me builds its answer twice', 'customer profile view', '14 queries where the second half repeats the first (user, customer, counts). ~29 ms in-process.'],
-  ['Medium', 'missions runs repeated queries and re-reads settings', 'missions view', '20 queries: 4 near-identical attempt counts, 4 settings reads; ~48 ms in-process; p95 488 ms with 10 players.'],
-  ['Medium', 'Settings re-read from the database on many requests', 'configuration lookups', 'SystemConfiguration read 1,936× in the 10-player minute (8 per journey); GameConfiguration 968×.'],
+  ['Fixed', 'profile/me built its answer twice (now 7 queries instead of 14)', 'customer profile view', '14 queries where the second half repeats the first (user, customer, counts). ~29 ms in-process.'],
+  ['Fixed', 'missions ran four counts separately (now one; 13 queries instead of 16)', 'missions view', '20 queries: 4 near-identical attempt counts, 4 settings reads; ~48 ms in-process; p95 488 ms with 10 players.'],
+  ['Fixed', 'Settings set nowhere were re-read from the database on every request (now cached)', 'configuration lookups', 'SystemConfiguration read 1,936× in the 10-player minute (8 per journey); GameConfiguration 968×.'],
   ['Medium', 'Main thread busy on first mobile load', 'front-end JavaScript', 'TBT 226–391 ms on 5 of 8 pages (slow 4G profile); Spy first tap 328 ms (INP probe).'],
   ['Low', 'First-visit LCP over 2.5 s on slow 4G', 'front-end', '2.2–3.3 s on all 8 pages (cold); repeat visits 0.7–1.2 s. ~330 KB of compressed JavaScript per page.'],
 ];
@@ -222,6 +230,18 @@ function render() {
   $('#tiles').innerHTML = tiles.map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
 
 
+
+  const CMP = D.compare || {};
+  // (only the player bands every configuration reached: a missing band is not a zero)
+  const bandsOf = (cmp) => { const sets = Object.values(cmp.stress).map((rows) => new Set(rows.filter((x) => typeof x.level === 'string').map((x) => x.level))); return [...sets[0]].filter((b) => sets.every((s) => s.has(b))).sort((a, b) => parseInt(a) - parseInt(b)); };
+  const series3 = [css('--s1'), css('--s2'), css('--s3')];
+  const legend = (id, cmp) => { $(id).innerHTML = Object.values(cmp.labels).map((l, i) => `<span><i style="background:${series3[i]}"></i>${l}</span>`).join(''); };
+  const bandLine = (target, cmp, key, scale, unit) => {
+    const bands = bandsOf(cmp), xs = bands.map((b) => parseInt(b) + 25);
+    line(target, xs, Object.keys(cmp.labels).map((cfg, i) => ({ name: cmp.labels[cfg], color: series3[i], values: bands.map((b) => ((cmp.stress[cfg] || []).find((x) => x.level === b) || {})[key] * scale || 0) })), { xlabel: 'players', unit });
+  };
+  if (CMP.pool) { legend('#lg-pool', CMP.pool); bandLine('#c-pool-err', CMP.pool, 'srv_err_rate', 100, ' %'); }
+  if (CMP.o1o2) { legend('#lg-o1o2', CMP.o1o2); legend('#lg-o1o2b', CMP.o1o2); bandLine('#c-o1o2-rps', CMP.o1o2, 'rps', 1, ' req/s'); bandLine('#c-o1o2-p95', CMP.o1o2, 'p95', 0.001, ' s'); }
   const H = D.heavy || {};
   const lv = (run) => (H[run]?.levels || []).filter((x) => typeof x.level === 'number' && x.level >= 10);
   if (H.load1) {

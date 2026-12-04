@@ -51,6 +51,23 @@ for k in ("spike200", "spike400"):
     held = [x for x in h["levels"] if x["level"] == peak]
     h["spike"] = {"peak": peak, "before_p95": b, "peak_p95": held[0]["p95"] if held else None, "peak_err": held[0]["err_rate"] if held else None, "recovery_s": rec}
 
+# before / after (2026-12-04): PgBouncer settings, then O1 + O2, each run back to back on the test copy
+def comparison(path, labels):
+    f = os.path.join(R, path)
+    if not os.path.exists(f): return None
+    d = json.load(open(f))
+    out = {"labels": labels, "load": {}, "stress": {}, "race": {}}
+    for cfg in labels:
+        c = d.get(cfg, {})
+        for t in ("load", "stress"):
+            out[t][cfg] = [{k: x[k] for k in ("level", "rps", "p95", "srv_err_rate") if k in x} for x in c.get(t, {}).get("levels", [])]
+        out["race"][cfg] = all(v.get("pass") for v in c.get("race", {}).values()) if c.get("race") else None
+    return out
+COMPARE = {
+    "pool": comparison("results/after-optimization/comparison.json", {"before": "Before (pool 20 / 400)", "A": "A: pool 60 / 1,000", "B": "B: transaction mode"}),
+    "o1o2": comparison("results/after-o1o2/comparison.json", {"A": "A (pool 60 / 1,000)", "A_O1": "A + O1", "A_O1_O2": "A + O1 + O2"}),
+}
+
 # pass / fail
 PF = []
 def pf(scenario, metric, threshold, actual, ok, note=""):
@@ -96,7 +113,7 @@ data = {
     "meta": {"commit": "ea7249b", "branch": "feat/neobrutalism-ui", "measured": "2026-12-04", "env": "Isolated production-like copy on the dev box (4 cores pinned, shared host)"},
     "thresholds": TH, "b1": {"total": tot(b1), "endpoints": ep(b1), "resources": res(b1), "timeline": b1["total"]["rps_timeline"]},
     "b2": {"total": tot(b2), "endpoints": ep(b2), "resources": res(b2), "timeline": b2["total"]["rps_timeline"]},
-    "ceiling": ceil, "heavy": HEAVY, "race": race, "queries": qrows, "prod": prod, "passfail": PF,
+    "ceiling": ceil, "heavy": HEAVY, "compare": COMPARE, "race": race, "queries": qrows, "prod": prod, "passfail": PF,
     "frontend": {k: [{x: r[x] for x in ("path", "visit", "fcp", "lcp", "cls", "tbt", "inp", "requests", "kbTotal", "kbJs", "kbImg", "api")} for r in v["rows"]] for k, v in fe.items()},
 }
 json.dump(data, open(os.path.join(R, "dashboard/data.json"), "w"), ensure_ascii=False, indent=1)
