@@ -22,6 +22,9 @@ import useAuthStore, { tokenUser } from "@/libs/stores/authStore";
  * game's top bar gets the app's exit arrow, and loses the «بردینو» prefix (as every game, 2026-12-04).
  */
 const THEME = { neu: "soft", brutal: "adventure", neon: "neon" } as const;
+/** The game's files are cached a day on phones (/bd/*): a new version gets a new address, here and in
+ * public/bd/hokm/index.html (its ?v= on style.css and the scripts). Change both on every game update. */
+const VERSION = "2026-12-04b";
 
 const LEAVE = {
 	title: "از حکم خارج می‌شوی؟",
@@ -80,7 +83,7 @@ export default function HokmGame() {
 	const player = playerKey(tokenUser(token));
 	useEffect(() => {
 		if (!allowed || !player || src) return;
-		const q = new URLSearchParams({ theme: THEME[style] ?? "soft", mode: scheme, player });
+		const q = new URLSearchParams({ theme: THEME[style] ?? "soft", mode: scheme, player, v: VERSION });
 		setSrc(`/bd/hokm/index.html?${q}`);
 	}, [allowed, player, style, scheme, src]);
 
