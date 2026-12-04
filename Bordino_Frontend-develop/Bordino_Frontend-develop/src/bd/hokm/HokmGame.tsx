@@ -47,7 +47,12 @@ function dress(doc: Document, onExit: () => void) {
 	if (!doc.getElementById("bd-hokm-dress")) {
 		const style = doc.createElement("style");
 		style.id = "bd-hokm-dress";
-		style.textContent = ".brand strong,.brand-rule{display:none}#bd-exit svg{transform:none}";
+		// The table's off-screen parts (side players' hands, deal flights, the left player's card arriving
+		// from the edge) made the page wider than the phone, so the screen slid while they moved (the
+		// owner, 2026-12-04). Clip at the page edge: the page stays fixed, the cards still fly in.
+		style.textContent =
+			".brand strong,.brand-rule{display:none}#bd-exit svg{transform:none}" +
+			"html,body{overflow-x:clip;overscroll-behavior-x:none}@supports not (overflow:clip){html,body{overflow-x:hidden}}";
 		doc.head.appendChild(style);
 	}
 	const tools = doc.querySelector(".topbar .tools");
