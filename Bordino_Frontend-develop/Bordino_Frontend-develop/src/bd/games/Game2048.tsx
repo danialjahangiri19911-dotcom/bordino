@@ -387,7 +387,6 @@ function View() {
 							<b>4</b>
 						</span>
 						<div>
-							<span className="g48-eyebrow">بردینو / بازی‌های فکری</span>
 							<h2 id="game-title" tabIndex={-1}>
 								۲۰۴۸
 							</h2>

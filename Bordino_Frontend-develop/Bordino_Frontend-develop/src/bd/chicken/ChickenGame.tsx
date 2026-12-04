@@ -375,7 +375,6 @@ export default function ChickenGame() {
 					<div className="ck-heading">
 						<img src={ART(bdStyle)} alt="" width={48} height={56} />
 						<div>
-							<div className="ck-kicker">BORDINO / CHICKEN ROAD</div>
 							<h1>مرغ فراری</h1>
 						</div>
 					</div>

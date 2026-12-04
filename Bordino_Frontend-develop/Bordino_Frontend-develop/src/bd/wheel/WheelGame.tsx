@@ -358,7 +358,7 @@ export default function WheelGame() {
 				<GameBar playing={phase === "spinning" && !paused}>
 					<header className="wh-header">
 						<div>
-							<small className="wh-eyebrow">بردینو / {wheel?.name || "گردونه شانس"}</small>
+							<small className="wh-eyebrow">{wheel?.name || "گردونه شانس"}</small>
 							<h2>
 								وقتِ شانسته<span>!</span>
 							</h2>

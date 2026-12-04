@@ -561,8 +561,23 @@ export default function DowrGame() {
 		});
 	};
 	leaveRef.current = leave;
-	useBackHandler(true, leave);
-	useBrowserBackGuard(running, leave);
+	// Back during a game (the owner, 2026-12-04): the module's own «بازگشت به تنظیمات» question (its button
+	// is hidden from the play screen), and Back again closes it; between games Back leaves as before.
+	// The header's exit arrow still asks to leave the game.
+	const back = () => {
+		const root = host.current;
+		const modal = root?.querySelector<HTMLElement>(".dr-modal");
+		if (modal && !modal.hidden) {
+			root?.querySelector<HTMLButtonElement>('.dr-modal [data-act="close"]')?.click();
+			return;
+		}
+		const reset = root?.querySelector<HTMLButtonElement>('[data-act="reset"]');
+		const now = game.current?.getState()?.phase ?? "setup";
+		if (RUNNING.includes(now) && reset) reset.click();
+		else leave();
+	};
+	useBackHandler(true, back);
+	useBrowserBackGuard(running, back);
 
 	/** Clicks the module's own buttons, in order (the setup steps only exist between games). */
 	const act = (...names: string[]) => {

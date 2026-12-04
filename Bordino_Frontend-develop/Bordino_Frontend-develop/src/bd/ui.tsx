@@ -300,7 +300,6 @@ function ShellMain({ title, heading, headingExtra, children }: Pick<ShellProps, 
 			{heading ?? (
 				<div className="rt-page-heading">
 					<div>
-						<p className="bd-muted">بردینو / {title}</p>
 						<h2>{title}</h2>
 					</div>
 					{headingExtra}
@@ -339,7 +338,6 @@ export function AppShell({ nav, title, heading, headingExtra, allowGuest = false
 					<main className="bd-dash rt-content" id="main">
 						<div className="rt-page-heading">
 							<div>
-								<p className="bd-muted">بردینو / {title}</p>
 								<h2>{title}</h2>
 							</div>
 						</div>
@@ -403,7 +401,6 @@ function SignedInShell({
 					{heading ?? (
 						<div className="rt-page-heading">
 							<div>
-								<p className="bd-muted">بردینو / {title}</p>
 								<h2>{title}</h2>
 							</div>
 							{headingExtra}
@@ -434,7 +431,6 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
 				<main className="bd-dash rt-content" id="main">
 					<div className="rt-page-heading">
 						<div>
-							<p className="bd-muted">بردینو / {title}</p>
 							<h2>{title}</h2>
 						</div>
 					</div>

@@ -419,7 +419,6 @@ export default function SudokuGame() {
 							))}
 						</span>
 						<div>
-							<span className="sd-eyebrow">بردینو / بازی‌های فکری</span>
 							<h2 id="game-title" tabIndex={-1}>
 								سودوکو
 							</h2>

@@ -413,7 +413,6 @@ export default function CrashGame() {
 							<img src="/bd/games/crash-logo.svg" alt="" width={48} height={48} />
 						</span>
 						<div>
-							<small>بردینو / بازی‌ها</small>
 							<h2>
 								انفجار
 							</h2>

@@ -169,8 +169,10 @@ export function plot(endSec: number, k: number, multiplier: number, width: numbe
 	for (let i = 1; i <= 40; i++) {
 		const t = i * tStep;
 		if (t > maxT + 1e-9) break;
-		ticks.push({ x: x(t), label: `${fa(t)}ث` });
+		ticks.push({ x: x(t), label: fa(t) });
 	}
+	// (2026-12-04: «۲ث» read as «۲۵» — the numbers alone, and the unit once, on the last one)
+	if (ticks.length) ticks[ticks.length - 1].label += " ثانیه";
 	const cashSec = cashAt && cashAt >= 1 ? Math.log(cashAt) / k : null;
 	const mark = cashSec !== null && cashSec <= endSec + 0.001 ? ([x(cashSec), y(cashAt!)] as [number, number]) : null;
 	return { line, area: `${line} L${tip[0]} ${bottom} L${left} ${bottom} Z`, tip, grid, ticks, mark, left, right };

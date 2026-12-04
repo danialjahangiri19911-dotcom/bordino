@@ -73,3 +73,19 @@
 .dr-quick-summary { display: flex; gap: 6px; align-items: flex-start; margin: 14px 0 10px; font-size: 13px; line-height: 1.7; opacity: .85; }
 .dr-quick-summary svg { flex: none; margin-top: 3px; }
 .dr-quick-actions { display: grid; gap: 10px; }
+
+/* The play screen on one screen (the owner, 2026-12-04): no team score boxes, no seat number, no
+   «بازگشت به تنظیمات» (Back asks the same question), no «با کلمه‌ها بازی کن» footer; the player's name
+   smaller, the text in the circle larger and in proportion to it. */
+#bordino-directions .dr .dr-scoreboard,
+#bordino-directions .dr .dr-footer,
+#bordino-directions .dr [data-act="reset"],
+#bordino-directions .dr .dr-turn > span:nth-of-type(2) { display: none !important; }
+#bordino-directions .dr .dr-main { padding-top: 4px; padding-bottom: 8px; }
+#bordino-directions .dr .dr-turn .dr-player-name { font-size: clamp(26px, 8vw, 34px); line-height: 1.4; }
+#bordino-directions .dr .dr-turn .dr-current-player small { font-size: 13px; }
+#bordino-directions .dr .dr-word-stage .dr-word { font-size: clamp(38px, 12vw, 54px); line-height: 1.3; }
+#bordino-directions .dr .dr-word-stage .dr-time { font-size: clamp(40px, 13vw, 58px); line-height: 1.2; }
+#bordino-directions .dr .dr-word-stage .dr-kicker,
+#bordino-directions .dr .dr-word-stage > small { font-size: 16px; }
+#bordino-directions .dowr-page .dr { min-height: calc(100dvh - 24px); } /* (the page keeps its 24 px bottom padding: no scroll for nothing) */

@@ -1157,7 +1157,6 @@ export default function PantomimeGame() {
 			);
 		} else if ((g.phase === "playing" || g.phase === "paused") && g.current) {
 			const paused = g.phase === "paused";
-			const cat = topic(g.current.category);
 			const correct = g.log.filter((x) => x.result === "correct").length;
 			body = (
 				<>
@@ -1172,16 +1171,12 @@ export default function PantomimeGame() {
 					<p className="pm-player-role">
 						{reverse ? "حدس‌زن" : "اجراکننده"}: <strong>{g.player}</strong>
 					</p>
-					<div className="pm-clock-row">
-						<span>زمان باقی‌مانده</span>
-						<strong className="pm-time">
-							{fa(Math.ceil(g.remaining / 1000))}
-							<small> ثانیه</small>
-						</strong>
-					</div>
-					<div className="pm-timer-track">
-						<div className="pm-timer-bar" style={{ width: `${(100 * g.remaining) / (g.turnSeconds * 1000)}%` }} />
-					</div>
+					{/* The countdown as a ring round the word, as in «دُور» (the owner, 2026-12-04). */}
+					<div className={`pm-ring-card ${paused ? "pm-paused" : ""}`}>
+					<svg className="pm-ring" viewBox="0 0 100 100" aria-hidden="true">
+						<circle className="pm-ring-track" cx="50" cy="50" r="47" />
+						<circle className="pm-ring-bar" cx="50" cy="50" r="47" pathLength={100} style={{ strokeDashoffset: 100 - (100 * g.remaining) / (g.turnSeconds * 1000) }} />
+					</svg>
 					<div className={`pm-stage pm-word-stage bd-liquid-host ${paused ? "pm-paused" : ""}`}>
 						{/* the turn's time as a liquid rising from the bottom behind the word (the owner's «Liquid
 						    Fill»; empty at the start, full when the time is up — 2026-11-30) */}
@@ -1193,11 +1188,12 @@ export default function PantomimeGame() {
 									? "چالش تأییدشده · پاسخ درست ۱ امتیاز"
 									: categoryName(g.current.category) + " · " + LEVELS[g.current.difficulty]}
 						</span>
-						<span className="pm-stage-icon">
-							<Icon name={paused ? "pause" : iconOf(cat?.icon ?? "drama")} />
-						</span>
 						<h3 className="pm-word">{paused ? "بازی متوقف شد" : g.current.text}</h3>
-						<p>{paused ? "کلمه پنهان است؛ هر وقت آماده بودید ادامه دهید." : reverse ? "همه اجرا کنید؛ یک نفر حدس بزند." : "بدون حرف و بدون اشاره به نوشته‌ها!"}</p>
+						<strong className="pm-time" role="timer" aria-label={`${fa(Math.ceil(g.remaining / 1000))} ثانیه مانده`}>
+							{fa(Math.ceil(g.remaining / 1000))}
+						</strong>
+						<small className="pm-time-unit">{paused ? "کلمه پنهان است؛ هر وقت آماده بودید ادامه دهید." : reverse ? "ثانیه · همه اجرا کنند" : "ثانیه"}</small>
+					</div>
 					</div>
 					{g.isDuel ? (
 						<p className="pm-live-points">
@@ -1383,7 +1379,8 @@ export default function PantomimeGame() {
 		}
 		return (
 			<>
-				{g.phase === "finished" ? null : scoreboard}
+				{/* (no team boxes while a turn is played — the owner, 2026-12-04) */}
+				{g.phase === "finished" || g.phase === "playing" || g.phase === "paused" ? null : scoreboard}
 				{body}
 				{g.phase !== "finished" ? button("بازگشت به تنظیمات", "reset", () => openDialog("reset"), "pm-quiet") : null}
 			</>
@@ -1471,7 +1468,6 @@ export default function PantomimeGame() {
 								<Icon name="drama" />
 							</span>
 							<div>
-								<small>بردینو / دورهمی</small>
 								<h2>
 									پانتومیم
 								</h2>

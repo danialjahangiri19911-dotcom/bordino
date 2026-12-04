@@ -1304,3 +1304,63 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 #bordino-directions .sp .spy-players-link { width: 100%; justify-content: flex-start; text-align: right; margin: -8px 0 18px; }
 #bordino-directions .sp .spy-players-link strong { display: block; font-size: 14px; }
 #bordino-directions .sp .spy-players-link small { display: block; font-size: 12px; font-weight: 400; color: var(--sp-muted); }
+
+/* No «بردینو / …» line over the page and game titles (the owner, 2026-12-04); Dowr and Spy draw it in
+   their own module, so it is hidden here. */
+#bordino-directions .dr .dr-logo + div > small,
+#bordino-directions .sp .sp-brand small { display: none; }
+
+/* ── Selected = filled + check, everywhere (the owner, 2026-12-04) ──────────────────────────────
+   A chosen option, mode, team or tab is filled with its game's accent, its text in the colour made for
+   that fill, with a thicker border, a lift, and a check. Chips and tabs carry the check before their
+   text; larger cards and team boxes carry it as a badge in the corner. (On/off switches such as the
+   sound icons keep their own look.) Each family takes its own game's colours. */
+#bordino-directions :is(.ng-chips .ng-chip[aria-pressed="true"], .rt-theme-option[aria-checked="true"], .rt-style-option[aria-checked="true"]) { --sel-bg: var(--bd-accent); --sel-fg: var(--bd-on); }
+#bordino-directions .sd .sd-level-choice [aria-checked="true"] { --sel-bg: var(--s-accent); --sel-fg: var(--s-on); }
+#bordino-directions .cr .cr-mode button[aria-pressed="true"] { --sel-bg: var(--c-accent); --sel-fg: var(--c-on); }
+#bordino-directions .ck-game .ck-risk-tabs button[aria-pressed="true"] { --sel-bg: var(--ck-accent); --sel-fg: var(--ck-on); }
+#bordino-directions :is(.pm .pm-mode-options button[aria-pressed="true"], .pm .pm-categories button[aria-pressed="true"], .pm .pm-team.pm-active,
+	.dr .dr-mode-options button[aria-pressed="true"], .dr .dr-categories button[aria-pressed="true"], .dr .dr-team.dr-active) { --sel-bg: var(--p-accent); --sel-fg: var(--p-on); }
+#bordino-directions :is(.sp .sp-chips .sp-chip.selected, .sp .sp-mode-grid .sp-mode.selected, .sp .sp-vote-option.selected) { --sel-bg: var(--sp-solid); --sel-fg: var(--sp-on); }
+
+#bordino-directions :is(.ng-chips .ng-chip[aria-pressed="true"], .rt-theme-option[aria-checked="true"], .rt-style-option[aria-checked="true"],
+	.sd .sd-level-choice [aria-checked="true"], .cr .cr-mode button[aria-pressed="true"], .ck-game .ck-risk-tabs button[aria-pressed="true"],
+	.pm .pm-mode-options button[aria-pressed="true"], .pm .pm-categories button[aria-pressed="true"], .pm .pm-team.pm-active,
+	.dr .dr-mode-options button[aria-pressed="true"], .dr .dr-categories button[aria-pressed="true"], .dr .dr-team.dr-active,
+	.sp .sp-chips .sp-chip.selected, .sp .sp-mode-grid .sp-mode.selected, .sp .sp-vote-option.selected) {
+	position: relative;
+	background: var(--sel-bg) !important;
+	color: var(--sel-fg) !important;
+	border: 2px solid var(--sel-bg) !important;
+	box-shadow: 0 6px 16px color-mix(in srgb, var(--sel-bg) 42%, transparent) !important;
+	transform: translateY(-1px);
+}
+#bordino-directions :is(.ng-chips .ng-chip[aria-pressed="true"],
+	.sd .sd-level-choice [aria-checked="true"], .cr .cr-mode button[aria-pressed="true"], .ck-game .ck-risk-tabs button[aria-pressed="true"],
+	.pm .pm-mode-options button[aria-pressed="true"], .pm .pm-categories button[aria-pressed="true"], .pm .pm-team.pm-active,
+	.dr .dr-mode-options button[aria-pressed="true"], .dr .dr-categories button[aria-pressed="true"], .dr .dr-team.dr-active,
+	.sp .sp-chips .sp-chip.selected, .sp .sp-mode-grid .sp-mode.selected, .sp .sp-vote-option.selected) :is(span, small, strong, b, svg, i) { color: inherit !important; }
+/* (the appearance options hold a preview of each look: only their own labels change colour) */
+#bordino-directions :is(.rt-theme-option[aria-checked="true"], .rt-style-option[aria-checked="true"]) > :is(span, small, strong, b, svg, i) { color: inherit !important; }
+/* the check: before the text on chips and tabs */
+#bordino-directions :is(.ng-chips .ng-chip[aria-pressed="true"], .sd .sd-level-choice [aria-checked="true"],
+	.cr .cr-mode button[aria-pressed="true"], .ck-game .ck-risk-tabs button[aria-pressed="true"], .pm .pm-categories button[aria-pressed="true"],
+	.sp .sp-chips .sp-chip.selected)::before {
+	content: "✓"; font-weight: 900; margin-inline-end: 4px; line-height: 1;
+}
+/* the check: a badge in the corner of cards and team boxes */
+#bordino-directions :is(.pm .pm-mode-options button[aria-pressed="true"], .pm .pm-team.pm-active,
+	.dr .dr-mode-options button[aria-pressed="true"], .dr .dr-team.dr-active, .sp .sp-vote-option.selected)::after {
+	content: "✓"; position: absolute; top: 6px; inset-inline-start: 6px; z-index: 1; width: 20px; height: 20px; display: grid; place-items: center;
+	border-radius: 50%; background: var(--sel-fg); color: var(--sel-bg); font-size: 12px; font-weight: 900; line-height: 1;
+}
+@media (prefers-reduced-motion: reduce) { #bordino-directions :is(.ng-chips .ng-chip, .pm .pm-mode-options button, .dr .dr-mode-options button) { transition: none; } }
+/* (topic buttons lay out in a row in some looks: their check sits in the corner instead, no room taken) */
+/* (Dowr's topics show their own check) */
+#bordino-directions .pm .pm-categories button[aria-pressed="true"]::before {
+	position: absolute; top: 4px; inset-inline-start: 6px; margin: 0; font-size: 12px;
+}
+/* (the appearance options' own round check sits on the new fill: in the fill's text colour) */
+#bordino-directions :is(.rt-style-option[aria-checked="true"], .rt-theme-option[aria-checked="true"]) .rt-style-mark { color: var(--sel-fg) !important; }
+/* (Dowr's turn-order arrow at the table's centre: the yellow accent on cream was 1.3:1 in Neubrutalism light) */
+#bordino-directions .dr.dr-brutal .dr-table-center svg { color: var(--p-ink); }

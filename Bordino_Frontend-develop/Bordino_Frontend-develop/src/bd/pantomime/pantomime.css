@@ -102,3 +102,17 @@
 .pm .pm-link-row small{font-size:11px;line-height:1.6}
 .pm-setup-compact ~ .pm-details,.pm-setup-compact ~ .pm-scoring{margin:8px 0}
 .pm .pm-mode-tiles button,.pm .pm-mode-tiles button:first-child{grid-column:auto}
+/* The turn's countdown as a ring round the word, as in «دُور» (the owner, 2026-12-04): one screen. */
+.pm-ring-card{position:relative;width:min(80vw,310px);aspect-ratio:1;margin:8px auto 12px}
+.pm-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.pm-ring circle{fill:none;stroke-width:4}
+.pm-ring-track{stroke:var(--p-line)}
+.pm-ring-bar{stroke:var(--p-accent);stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .3s linear}
+.pm-urgent .pm-ring-bar{stroke:#c33d59}
+.pm .pm-ring-card .pm-word-stage{position:absolute;inset:6%;min-height:0;padding:14px;margin:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden;text-align:center}
+.pm .pm-ring-card .pm-kicker{font-size:13px}
+.pm .pm-ring-card .pm-word{font-size:clamp(28px,8.5vw,40px);line-height:1.3;margin:4px 0 2px}
+.pm .pm-ring-card .pm-time{font-size:clamp(40px,12vw,56px);line-height:1.1;color:var(--p-accent)}
+.pm .pm-ring-card .pm-time-unit{font-size:13px;color:var(--p-muted);max-width:80%}
+@media(prefers-reduced-motion:reduce){.pm-ring-bar{transition:none}}
+.pm .pm-ring-card svg.pm-ring{position:absolute;inset:0;width:100%;height:100%;max-width:none} /* (beats «.pm svg» 20 px) */
