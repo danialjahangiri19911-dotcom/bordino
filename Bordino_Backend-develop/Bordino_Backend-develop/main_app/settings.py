@@ -84,6 +84,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First: its duration covers every other middleware and the view (main_app/request_timing.py).
+    "main_app.request_timing.RequestTimingMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # CORS Django Headers
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

@@ -15,8 +15,11 @@ urlpatterns = [
 ]
 if settings.DEBUG:
     urlpatterns += [path("silk/", include("silk.urls", namespace="silk"))]
+# The API description (/schema/, /swagger/, /redoc/) only off the live server (2026-12-04, security
+# review F1): public, it handed anyone a map of every endpoint, the admin ones included.
+if settings.DEBUG or settings.ENVIRONMENT != "prod":
+    urlpatterns += [path("", include("apps.django_helper.swagger.urls"))]
 urlpatterns += [
-    path("", include("apps.django_helper.swagger.urls")),
     path("", include("apps.user_management.urls")),
     path("", include("apps.wallet.urls")),
     path("", include("apps.lottery.urls")),

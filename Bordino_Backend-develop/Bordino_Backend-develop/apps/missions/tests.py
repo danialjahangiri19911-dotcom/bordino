@@ -207,6 +207,30 @@ class MissionTests(TestCase):
         attempt.refresh_from_db()
         self.assertTrue(attempt.proof_image.name.endswith(".png"), attempt.proof_image.name)
 
+    def test_proof_formats_only_real_photo_decoders(self):
+        """(2026-12-04, D1) TIFF / BMP / GIF never reach a decoder; a camera's multi-picture JPEG
+        (Pillow: "MPO") is a JPEG and is accepted, stored as .jpg."""
+        from io import BytesIO  # pylint: disable=import-outside-toplevel
+
+        from django.core.files.uploadedfile import SimpleUploadedFile  # pylint: disable=import-outside-toplevel
+        from PIL import Image  # pylint: disable=import-outside-toplevel
+
+        def made(fmt, **kw):
+            b = BytesIO()
+            Image.new("RGB", (8, 8), (200, 10, 10)).save(b, fmt, **kw)
+            return b.getvalue()
+
+        m = self.review_mission(repeat=Mission.Repeat.DAILY, daily_limit=5)
+        for fmt in ("TIFF", "BMP", "GIF"):
+            attempt = services.start(self.customer, m.pk)
+            with self.assertRaises(services.MissionError, msg=fmt):
+                services.submit_proof(self.customer, attempt.pk, "0912", SimpleUploadedFile("p.jpg", made(fmt), content_type="image/jpeg"))
+        attempt = services.start(self.customer, m.pk)
+        mpo = made("MPO", save_all=True, append_images=[Image.new("RGB", (8, 8), (0, 0, 200))])
+        services.submit_proof(self.customer, attempt.pk, "0912", SimpleUploadedFile("camera.jpg", mpo, content_type="image/jpeg"))
+        attempt.refresh_from_db()
+        self.assertTrue(attempt.proof_image.name.endswith(".jpg"), attempt.proof_image.name)
+
     def test_a_try_under_review_leaves_the_rest_of_the_day_open(self):
         m = self.review_mission(repeat=Mission.Repeat.DAILY, daily_limit=2)
         first = services.start(self.customer, m.pk)

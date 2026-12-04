@@ -27,7 +27,8 @@ SECTION = "mission"
 # A mission that has ended stays in the list (as «پایان‌یافته») this long.
 SHOW_ENDED_FOR = timedelta(days=14)
 PROOF_MAX_BYTES = 5 * 1024 * 1024
-PROOF_FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+# (MPO = the multi-picture JPEG some phone cameras write: a JPEG file, stored as .jpg)
+PROOF_FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp"}
 
 Status = MissionAttempt.Status
 TAKEN = (Status.PENDING, Status.COMPLETED)
@@ -142,21 +143,23 @@ def listing(customer: Customer) -> list[View]:
     )
     ids = [m.pk for m in missions]
     mine = MissionAttempt.objects.filter(customer=customer, mission_id__in=ids)
-    used_once = dict(
-        mine.filter(status__in=TAKEN).values_list("mission_id").annotate(n=Count("id")).values_list("mission_id", "n")
+    # The four per-mission counts in one grouped query (2026-12-04: they were four queries).
+    counts = (
+        mine.order_by()
+        .values("mission_id")
+        .annotate(
+            once=Count("id", filter=Q(status__in=TAKEN)),
+            today=Count("id", filter=Q(status__in=TAKEN, day=today)),
+            pending=Count("id", filter=Q(status=Status.PENDING)),
+            completed=Count("id", filter=Q(status=Status.COMPLETED)),
+        )
     )
-    used_today = dict(
-        mine.filter(status__in=TAKEN, day=today)
-        .values_list("mission_id")
-        .annotate(n=Count("id"))
-        .values_list("mission_id", "n")
-    )
-    pending = dict(
-        mine.filter(status=Status.PENDING).values_list("mission_id").annotate(n=Count("id")).values_list("mission_id", "n")
-    )
-    completed = dict(
-        mine.filter(status=Status.COMPLETED).values_list("mission_id").annotate(n=Count("id")).values_list("mission_id", "n")
-    )
+    used_once, used_today, pending, completed = {}, {}, {}, {}
+    for row in counts:
+        used_once[row["mission_id"]] = row["once"]
+        used_today[row["mission_id"]] = row["today"]
+        pending[row["mission_id"]] = row["pending"]
+        completed[row["mission_id"]] = row["completed"]
     latest = {
         a.mission_id: a
         for a in mine.order_by("mission_id", "-create_time").distinct("mission_id")
@@ -322,7 +325,9 @@ def _check_image(image):
     if image.size > PROOF_MAX_BYTES:
         raise MissionError("حجم تصویر باید کمتر از ۵ مگابایت باشد.")
     try:
-        with Image.open(image) as picture:
+        from apps.user_management.services.image.image_processor import PHOTO_FORMATS  # pylint: disable=import-outside-toplevel
+
+        with Image.open(image, formats=PHOTO_FORMATS) as picture:
             kind = picture.format
             picture.verify()
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:

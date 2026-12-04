@@ -43,7 +43,9 @@ class CustomerProfileView(
         # Treat fetching one's own profile as an "app open": bump the
         # consecutive-active-days streak (at most once per local day).
         if kwargs.get(self.lookup_url_kwarg) == "me":
-            CustomerStreakService().register_activity(self.get_object())
+            # (one lookup for both the streak and the answer)
+            customer = CustomerStreakService().register_activity(self.get_object())
+            return Response(self.get_serializer(customer).data)
         return super().retrieve(request, *args, **kwargs)
 
     @extend_schema(

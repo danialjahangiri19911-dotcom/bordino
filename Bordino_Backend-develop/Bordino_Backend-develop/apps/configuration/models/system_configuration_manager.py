@@ -10,6 +10,10 @@ class SystemConfigurationManager(models.Manager):
     CACHE_KEY_PREFIX = "system_config:"
     GENERATION_PREFIX = "system_config_gen:"
     CACHE_TIMEOUT = 3600
+    # "Not set anywhere" is cached too (2026-12-04): most keys have no row and no env value, and each
+    # read of one went to the database (1,936 empty queries a minute at 10 players). A save moves the
+    # key's generation (invalidate), so a new row is still read at once.
+    MISSING = "\x00system_config:missing"
 
     # Each key's cached value lives under its current generation, and every change moves the
     # generation on. A read that fetched the old value from the database just before a change, and
@@ -72,6 +76,8 @@ class SystemConfigurationManager(models.Manager):
         """Config: Redis cache → DB → env → default."""
         generation = self._generation(key)  # (read BEFORE the database: a fill is filed under it)
         val = self._get_from_cache(key, generation)
+        if val == self.MISSING:
+            return default
         if val is not None:
             return val
         val = self._get_from_db(key)
@@ -80,6 +86,7 @@ class SystemConfigurationManager(models.Manager):
         val = os.environ.get(key)
         if val is not None and str(val).strip():
             return self._set_cache(key, self._cast_env(val, default), generation)
+        self._set_cache(key, self.MISSING, generation)
         return default
 
     def invalidate(

@@ -8,6 +8,14 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 # An avatar is shown at most ~128 px: keep 512 (sharp on 3× screens) and refuse absurd sources.
 AVATAR_MAX_SIDE = 512
 MAX_SOURCE_PIXELS = 25_000_000
+# The only decoders Pillow may use for an upload (2026-12-04, security review D1): the decoder is
+# chosen from the file's bytes, not from its name or declared type, so without this list a crafted
+# TIFF / FlashPix / PSD… reached decoders with published memory bugs. Phone photos are JPEG, PNG or
+# WebP (the app converts iPhone HEIC to JPEG first); a camera's multi-picture JPEG opens through the
+# JPEG decoder and reports itself as "MPO".
+PHOTO_FORMATS = ("JPEG", "PNG", "WEBP")
+# (WebP's decoder registers itself only when its plugin is imported)
+from PIL import JpegImagePlugin, PngImagePlugin, WebPImagePlugin  # noqa: E402,F401  pylint: disable=wrong-import-position,unused-import
 
 
 class ImageProcessorService:
@@ -24,7 +32,7 @@ class ImageProcessorService:
             BytesIO: The converted image in WebP format
         """
         try:
-            img = Image.open(image_file)
+            img = Image.open(image_file, formats=PHOTO_FORMATS)
             # Size is known from the header, before any pixel is decoded: refuse decompression
             # bombs and 20000×1 "images" (WebP is limited to 16383 px per side) up front.
             if img.width * img.height > MAX_SOURCE_PIXELS:

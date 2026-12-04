@@ -67,11 +67,12 @@ class CustomerProfileSerializer(BaseModelSerializer):
         return obj.avatar in avatars.ALL
 
     def to_representation(self, instance):
-        representation = super().to_representation(instance)
-
+        # Load the related rows first, then build the answer once (2026-12-04: it was built, thrown
+        # away and built again whenever the profile came without them, i.e. on every GET).
         if not hasattr(instance, "_prefetched_objects_cache"):
-            instance = Customer.objects.prefetch_related(
-                "signup_reasons", "favorite_categories"
-            ).get(pk=instance.pk)
-            representation = super().to_representation(instance)
-        return representation
+            instance = (
+                Customer.objects.select_related("user", "daily_usage_minutes")
+                .prefetch_related("signup_reasons", "favorite_categories")
+                .get(pk=instance.pk)
+            )
+        return super().to_representation(instance)
