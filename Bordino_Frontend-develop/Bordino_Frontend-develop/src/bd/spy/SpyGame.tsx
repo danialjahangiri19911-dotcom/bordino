@@ -230,6 +230,9 @@ export default function SpyGame() {
 				// button low on that page; it opens the module's players page as a raised box over a still copy
 				// of the rules (✕, or its own «ادامه» / «رد کردن», come back).
 				let toRules = false;
+				// One tap after seeing the card (the owner, 2026-12-04): «پنهان کردن کارت و تحویل به نفر بعد» hides it
+				// and hands the phone on; no «دوباره ببین» in between (the module's hide → handoff, pressed for them).
+				let handOver = false;
 				let sheetBg: HTMLElement | null = null;
 				const playersCount = () => {
 					try {
@@ -244,6 +247,7 @@ export default function SpyGame() {
 						const el = (e.target as Element | null)?.closest?.("button[data-a]") as HTMLElement | null;
 						if (!el) return;
 						if (el.dataset.a === "new" || el.dataset.a === "discard") toRules = true;
+						else if (el.dataset.a === "hide-card") handOver = true;
 						else if (el.dataset.a === "players" && root.querySelector('[data-a="start-confirm"]')) {
 							toRules = false;
 							// the rules page as it is now, still and out of reach, behind the box
@@ -261,6 +265,22 @@ export default function SpyGame() {
 				closeSheet.current = () => root.querySelector<HTMLElement>('[data-a="rules"]')?.click();
 				const polish = () => {
 					applyLook(root, lookRef.current);
+					const hide = root.querySelector<HTMLElement>('[data-a="hide-card"]');
+					if (hide && !hide.dataset.bdLabel) {
+						hide.dataset.bdLabel = "1";
+						const text = [...hide.childNodes].reverse().find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+						if (text) text.textContent = " پنهان کردن کارت و تحویل به نفر بعد";
+					}
+					const handoff = root.querySelector<HTMLElement>('[data-a="handoff"]');
+					if (handoff) {
+						// the card already seen: no «دوباره ببین»
+						root.querySelectorAll<HTMLElement>('[data-a="reveal"]').forEach((b) => (b.hidden = true));
+						if (handOver) {
+							handOver = false;
+							// (after the module's 250 ms double-tap guard)
+							window.setTimeout(() => root.querySelector<HTMLElement>('[data-a="handoff"]')?.click(), 260);
+						}
+					}
 					const eyebrow = root.querySelector<HTMLElement>(".sp-heading .sp-eyebrow");
 					const onPlayers = !!root.querySelector('[data-a="skip-players"]');
 					const onRules = !!root.querySelector('[data-a="start-confirm"]');
