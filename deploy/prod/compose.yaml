@@ -11,7 +11,7 @@ x-backend: &backend
     # then this deployment's overrides — later files win.
     - ../Bordino/claude/Bordino_Backend-develop/Bordino_Backend-develop/main_app/.env
     - ./backend.env
-  environment:
+  environment: &backend-env
     SECRET_KEY: ${SECRET_KEY:?set in .env}
     DB_PASSWORD: ${DB_PASSWORD:?set in .env}
     KAVENEGAR_API_KEY: ${KAVENEGAR_API_KEY:?set in .env}
@@ -40,7 +40,9 @@ services:
       DB_PORT: "5432"
       DB_USER: lottery
       DB_PASSWORD: ${DB_PASSWORD:?set in .env}
-      AUTH_TYPE: scram-sha-256
+      # O1 (2026-12-04, owner-approved): the password is still checked, without SCRAM on every new
+      # connection (16 ms -> 1.4 ms); it travels only on this compose network.
+      AUTH_TYPE: plain
       POOL_MODE: session
       LISTEN_PORT: "6432"
       # 2026-12-04 (owner-approved, setting A): 20/400 made overload fail with HTTP 500 above ~400
@@ -98,6 +100,12 @@ services:
       python manage.py collectstatic --noinput -v 0 &&
       exec python -m gunicorn main_app.asgi:application -k uvicorn.workers.UvicornWorker
       -b 0.0.0.0:8000 --workers 4 --timeout 120 --access-logfile -"
+    # O2 (2026-12-04, owner-approved): Django keeps up to 10 open connections per API process
+    # (4 processes = 40 of the pool's 60); worker and beat keep a connection per task (no pool).
+    environment:
+      <<: *backend-env
+      DB_POOL_MAX: "10"
+      DB_POOL_TIMEOUT: "60"
     mem_limit: 1g
 
   worker:
