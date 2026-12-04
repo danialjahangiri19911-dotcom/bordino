@@ -1,0 +1,58 @@
+Unable to find image 'semgrep/semgrep:1.120.0' locally
+1.120.0: Pulling from semgrep/semgrep
+733463f3c6d6: Pulling fs layer
+a30f934f8fa3: Pulling fs layer
+9234b3cea091: Pulling fs layer
+209d93d71cd8: Pulling fs layer
+ad8bd971944e: Pulling fs layer
+835eeb4ef864: Pulling fs layer
+f04b6fcee760: Pulling fs layer
+bd9ddc54bea9: Pulling fs layer
+dcaaa1e800ef: Pulling fs layer
+f6d8e471ccf1: Pulling fs layer
+e8b9f2e4ab00: Pulling fs layer
+bd9ddc54bea9: Pulling fs layer
+bd9ddc54bea9: Pulling fs layer
+f86f790cc685: Pulling fs layer
+aacc63b1a0bb: Pulling fs layer
+a12098686f8a: Pulling fs layer
+ac0c0e70dd99: Pulling fs layer
+7c53b06ce7fb: Pulling fs layer
+445e38b1cfc4: Pulling fs layer
+9202dfcecbc0: Download complete
+209d93d71cd8: Download complete
+bd9ddc54bea9: Download complete
+733463f3c6d6: Download complete
+445e38b1cfc4: Download complete
+9234b3cea091: Download complete
+dcaaa1e800ef: Download complete
+f6d8e471ccf1: Download complete
+ad8bd971944e: Download complete
+a30f934f8fa3: Download complete
+f86f790cc685: Download complete
+7c53b06ce7fb: Download complete
+a12098686f8a: Download complete
+ac0c0e70dd99: Download complete
+f04b6fcee760: Download complete
+aacc63b1a0bb: Download complete
+a30f934f8fa3: Pull complete
+209d93d71cd8: Pull complete
+9234b3cea091: Pull complete
+ad8bd971944e: Pull complete
+835eeb4ef864: Download complete
+e8b9f2e4ab00: Download complete
+835eeb4ef864: Pull complete
+f04b6fcee760: Pull complete
+bd9ddc54bea9: Pull complete
+dcaaa1e800ef: Pull complete
+f6d8e471ccf1: Pull complete
+e8b9f2e4ab00: Pull complete
+f86f790cc685: Pull complete
+aacc63b1a0bb: Pull complete
+a12098686f8a: Pull complete
+ac0c0e70dd99: Pull complete
+445e38b1cfc4: Pull complete
+7c53b06ce7fb: Pull complete
+733463f3c6d6: Pull complete
+Digest: sha256:8a93e2e3652eb807cc884e8e7bb4ee81bde27fbe8f6e01ac344b918b0f5eed2b
+Status: Downloaded newer image for semgrep/semgrep:1.120.0

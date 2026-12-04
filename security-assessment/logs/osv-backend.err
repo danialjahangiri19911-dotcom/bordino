@@ -1,0 +1,26 @@
+Unable to find image 'ghcr.io/google/osv-scanner:v2.2.4' locally
+v2.2.4: Pulling from google/osv-scanner
+91631faa732a: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+ff411d5e156e: Pulling fs layer
+f8b05a63073d: Pulling fs layer
+d67e5e103bf2: Pulling fs layer
+efffc070653a: Pulling fs layer
+2acde2ee2095: Pulling fs layer
+4f4fb700ef54: Already exists
+f8b05a63073d: Download complete
+2acde2ee2095: Download complete
+efffc070653a: Download complete
+ff411d5e156e: Download complete
+2acde2ee2095: Pull complete
+d67e5e103bf2: Download complete
+91631faa732a: Download complete
+91631faa732a: Pull complete
+efffc070653a: Pull complete
+4f4fb700ef54: Pull complete
+ff411d5e156e: Pull complete
+f8b05a63073d: Pull complete
+d67e5e103bf2: Pull complete
+Digest: sha256:f7ba4be68bac8086b1f88fd598fdca1ca67239c79ad2c2b5c78e03a82e5187c4
+Status: Downloaded newer image for ghcr.io/google/osv-scanner:v2.2.4
+Scanned /src/poetry.lock file as a poetry.lock and found 112 packages
