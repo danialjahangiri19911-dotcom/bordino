@@ -49,7 +49,8 @@ def _payment_rows(limit=200, customer=None):
             "user_id": str(p.customer.user_id),
             "phone": "0" + p.customer.user.phone_number,
             "name": p.customer.user.username or "",
-            "what": f"{p.coins:,} سکه",
+            "what": "",
+            "coins": p.coins,
             "amount_toman": p.amount_toman,
             "status": p.status,
             "status_label": p.get_status_display(),
@@ -67,6 +68,7 @@ def _payment_rows(limit=200, customer=None):
             "phone": "0" + p.creator.user.phone_number,
             "name": p.creator.user.username or "",
             "what": f"{p.get_purpose_display()}: {p.game.title or 'بازی بی‌نام'}",
+            "coins": None,
             "amount_toman": p.amount_toman,
             "status": p.status,
             "status_label": p.get_status_display(),
@@ -146,7 +148,7 @@ def payments_summary() -> dict:
         "payers_ever": len(payers_all),
         "days": [d.isoformat() for d in days],
         "toman_per_day": [int((c_day.get(d) or 0) + (g_day.get(d) or 0)) for d in days],
-        "packages": [{"name": f"{p['coins']:,} سکه", "paid": p["n"], "toman": int(p["toman"] or 0)} for p in packages],
+        "packages": [{"coins": p["coins"], "paid": p["n"], "toman": int(p["toman"] or 0)} for p in packages],
         "top_payers": [
             {"user_id": str(t["customer__user_id"]), "phone": "0" + t["customer__user__phone_number"], "name": t["customer__user__username"] or "", "paid": t["n"], "toman": int(t["toman"] or 0)}
             for t in top

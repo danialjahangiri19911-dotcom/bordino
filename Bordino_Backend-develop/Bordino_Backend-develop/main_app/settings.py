@@ -133,6 +133,9 @@ if DB_TYPE == "postgres":
             "PASSWORD": get_env_value("DB_PASSWORD"),
             "HOST": get_env_value("DB_HOST"),
             "PORT": get_env_value("DB_PORT"),
+            # Behind PgBouncer in *transaction* mode a server-side cursor (queryset.iterator()) can land
+            # on another connection; this switch makes Django fetch client-side instead. Off unless set.
+            "DISABLE_SERVER_SIDE_CURSORS": str(get_env_value("DB_DISABLE_SERVER_SIDE_CURSORS", "false")).lower() in ("1", "true", "yes"),
         }
     }
 elif DB_TYPE == "sqlite3":

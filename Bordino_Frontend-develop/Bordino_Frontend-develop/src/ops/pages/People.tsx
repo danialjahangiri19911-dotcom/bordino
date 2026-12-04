@@ -33,6 +33,7 @@ interface Payment {
 	phone: string;
 	name: string;
 	what: string;
+	coins: number | null;
 	amount_toman: number;
 	status: string;
 	status_label: string;
@@ -46,7 +47,7 @@ interface Summary {
 	payers_ever: number;
 	days: string[];
 	toman_per_day: number[];
-	packages: { name: string; paid: number; toman: number }[];
+	packages: { coins: number; paid: number; toman: number }[];
 	top_payers: { user_id: string; phone: string; name: string; paid: number; toman: number }[];
 	test_payments: number;
 }
@@ -93,8 +94,8 @@ export function PaymentsPage() {
 							{s.packages.length ? (
 								<ul className="ops-facts">
 									{s.packages.map((p) => (
-										<li key={p.name}>
-											{p.name}: {fa(p.paid)} بار، {toman(p.toman)}
+										<li key={p.coins}>
+											بستهٔ {fa(p.coins)} سکه: {fa(p.paid)} بار، {toman(p.toman)}
 										</li>
 									))}
 								</ul>
@@ -150,7 +151,7 @@ function PaymentTable({ rows, withUser = false }: { rows: Payment[]; withUser?: 
 									<Link href={OPS.user(p.user_id)}>{p.name || p.phone}</Link>
 								</td>
 							) : null}
-							<td>{p.kind === "coins" ? p.what : `سازنده · ${p.what}`}</td>
+							<td>{p.kind === "coins" ? `${fa(p.coins ?? 0)} سکه` : `سازنده · ${p.what}`}</td>
 							<td>{toman(p.amount_toman)}</td>
 							<td>
 								{p.status_label}
@@ -301,7 +302,18 @@ interface User360 extends UserCard {
 	devices?: { web_push: string[]; app: string[] };
 }
 
-const GAME: Record<string, string> = { crash: "انفجار", chicken: "مرغ فراری", sudoku: "سودوکو", pantomime: "پانتومیم", dowr: "دُور" };
+const GAME: Record<string, string> = {
+	crash: "انفجار",
+	chicken: "مرغ فراری",
+	sudoku: "سودوکو",
+	pantomime: "پانتومیم",
+	dowr: "دُور",
+	spy: "جاسوس",
+	game_2048: "۲۰۴۸",
+	game_2048_undo: "۲۰۴۸ · برگشت یک حرکت",
+	dowr_host: "دُور · امکانات میزبان",
+	pantomime_host: "پانتومیم · امکانات میزبان",
+};
 const GENDER: Record<string, string> = { male: "مرد", female: "زن", M: "مرد", F: "زن" };
 const MISSION: Record<string, string> = { started: "شروع‌شده", pending: "در انتظار بررسی", completed: "انجام‌شده", rejected: "ردشده" };
 
@@ -350,7 +362,7 @@ export function User360Page({ id }: { id: string }) {
 								{u.money.unfinished ? <li>{fa(u.money.unfinished)} پرداخت نیمه‌کاره (پولی پرداخت نشد)</li> : null}
 								{u.money.coins_spent_on_games.map((g) => (
 									<li key={g.game}>
-										{g.game}: {fa(g.times)} بار، {fa(g.coins)} سکه
+										{GAME[g.game] ?? g.game}: {fa(g.times)} بار، {fa(g.coins)} سکه
 									</li>
 								))}
 								{u.money.host_sessions ? <li>امکانات میزبان: {fa(u.money.host_sessions)} بار</li> : null}

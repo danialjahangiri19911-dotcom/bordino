@@ -291,8 +291,10 @@ $('#theme').addEventListener('click', () => {
   try { localStorage.setItem('perf-theme', document.documentElement.dataset.theme); } catch (e) {}
   render();
 });
-render();
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+// Inside the admin app's frame: tell it this page's height, so it can show it whole.
+const tellHeight = () => { try { if (parent !== window) parent.postMessage({ perfHeight: document.documentElement.scrollHeight }, '*'); } catch (e) {} };
+render(); tellHeight();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { render(); tellHeight(); }, 150); });
 </script>
 </body>
 </html>
