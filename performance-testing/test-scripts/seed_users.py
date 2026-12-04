@@ -10,7 +10,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.user_management.services.user.registration import UserRegistrationService
 from apps.wallet.models import TokenWalletAccount
 
-N = 300
+import os
+N = int(os.environ.get("N", "1000"))
 User = get_user_model()
 svc = UserRegistrationService()
 tokens = []

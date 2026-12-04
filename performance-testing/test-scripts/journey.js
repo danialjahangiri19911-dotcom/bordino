@@ -21,7 +21,12 @@ const PROFILES = {
   soak: { executor: 'constant-vus', vus: Number(__ENV.VUS || 50), duration: __ENV.DURATION || '30m' },
 };
 export const options = {
-  scenarios: { players: { ...PROFILES[__ENV.PROFILE || 'baseline'], gracefulStop: '10s' } },
+  scenarios: { players: { ...PROFILES[__ENV.PROFILE || 'baseline'], gracefulStop: '10s', ...(__ENV.PROFILE === 'baseline' || __ENV.PROFILE === 'soak' ? {} : { gracefulRampDown: '5s' }) } },
+  // Safety stop (test plan): abort when the system is clearly broken, after a 30 s grace.
+  thresholds: __ENV.ABORT_ERR ? {
+    http_req_failed: [{ threshold: `rate<${__ENV.ABORT_ERR}`, abortOnFail: true, delayAbortEval: '30s' }],
+    ...(__ENV.ABORT_P95 ? { http_req_duration: [{ threshold: `p(95)<${__ENV.ABORT_P95}`, abortOnFail: true, delayAbortEval: '30s' }] } : {}),
+  } : {},
   discardResponseBodies: false,
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
   noConnectionReuse: false,

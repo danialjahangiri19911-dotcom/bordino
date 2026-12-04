@@ -15,7 +15,7 @@ for r in csv.DictReader(src):
         dur[name].append(float(r["metric_value"])); status[name][r.get("status", "")] += 1
         per_sec[ts] += 1
         t0 = ts if t0 is None else min(t0, ts); t1 = ts if t1 is None else max(t1, ts)
-    elif m == "http_req_failed" and r["metric_value"] == "1": fail[name] += 1
+    elif m == "http_req_failed" and float(r["metric_value"]) == 1: fail[name] += 1
     elif m == "data_received": size[name].append(float(r["metric_value"]))
 
 def pct(v, p):
@@ -59,3 +59,46 @@ print(f"{'endpoint':34}{'n':>6}{'avg':>8}{'p50':>8}{'p90':>8}{'p95':>8}{'p99':>8
 for n, s in sorted(endpoints.items(), key=lambda kv: -kv[1]["p95"]):
     print(f"{n:34}{s['n']:6}{s['avg']:8.1f}{s['p50']:8.1f}{s['p90']:8.1f}{s['p95']:8.1f}{s['p99']:8.1f}{s['max']:8.1f}{s['errors']:6}{(s['bytes_avg'] or 0)/1024:7.1f}")
 print("resources:", ", ".join(f"{s} cpu {d['cpu_avg']:.0f}%/{d['cpu_max']:.0f}% mem {d['mem_max_mib']:.0f}MiB" for s, d in sorted(resources.items())))
+
+# ── per-second timeline and per-level breakdown (load / stress / spike / soak) ──
+import bisect
+src = gzip.open(f"{run}.csv.gz", "rt") if not os.path.exists(f"{run}.csv") else open(f"{run}.csv")
+vus_pts, reqs = [], []  # (ts, vus) ; (ts, ms, failed, is_api)
+fails = {}
+for r in csv.DictReader(src):
+    m = r["metric_name"]
+    if m == "vus": vus_pts.append((int(r["timestamp"]), int(float(r["metric_value"]))))
+    elif m == "http_req_duration": reqs.append([int(r["timestamp"]), float(r["metric_value"]), 0, (r.get("name") or "").startswith(("GET", "POST"))])
+    elif m == "http_req_failed" and float(r["metric_value"]) == 1: fails[int(r["timestamp"])] = fails.get(int(r["timestamp"]), 0) + 1
+vus_pts.sort(); vts = [t for t, _ in vus_pts]
+def vus_at(t):
+    i = bisect.bisect_right(vts, t) - 1
+    return vus_pts[i][1] if i >= 0 else 0
+sec = collections.defaultdict(lambda: {"n": 0, "api": []})
+for t, ms, _f, api in reqs:
+    s = sec[t]; s["n"] += 1
+    if api: s["api"].append(ms)
+timeline = []
+for t in range(min(sec), max(sec) + 1) if sec else []:
+    s = sec.get(t, {"n": 0, "api": []})
+    timeline.append({"t": t - min(sec), "vus": vus_at(t), "rps": s["n"], "api_p95": round(pct(s["api"], 95)) if s["api"] else None, "errors": fails.get(t, 0)})
+# levels: exact VU values held ≥ 30 s (load/spike holds); otherwise 50-VU bands (stress ramp)
+held = collections.Counter(x["vus"] for x in timeline)
+levels = collections.defaultdict(lambda: {"secs": 0, "req": 0, "api": [], "err": 0})
+for x in timeline:
+    key = x["vus"] if held[x["vus"]] >= 30 else f"{(x['vus'] // 50) * 50}-{(x['vus'] // 50) * 50 + 49}"
+    L = levels[key]; L["secs"] += 1; L["req"] += x["rps"]; L["err"] += x["errors"]
+for t, ms, _f, api in reqs:
+    x = timeline[t - min(sec)]
+    key = x["vus"] if held[x["vus"]] >= 30 else f"{(x['vus'] // 50) * 50}-{(x['vus'] // 50) * 50 + 49}"
+    if api: levels[key]["api"].append(ms)
+lv = []
+for k, L in levels.items():
+    if not L["api"] or L["secs"] < 5: continue
+    lv.append({"level": k, "secs": L["secs"], "rps": round(L["req"] / L["secs"], 1), "err_rate": L["err"] / max(1, L["req"]),
+               "p50": round(pct(L["api"], 50)), "p95": round(pct(L["api"], 95)), "p99": round(pct(L["api"], 99)), "max": round(max(L["api"]))})
+lv.sort(key=lambda d: (d["level"] if isinstance(d["level"], int) else int(str(d["level"]).split("-")[0])))
+out["timeline"] = timeline; out["levels"] = lv
+json.dump(out, open(f"{run}-analysis.json", "w"), ensure_ascii=False, indent=1)
+print(f"{'players':>9}{'secs':>6}{'req/s':>8}{'err %':>8}{'API p50':>9}{'p95':>7}{'p99':>7}{'max':>7}")
+for d in lv: print(f"{str(d['level']):>9}{d['secs']:6}{d['rps']:8}{d['err_rate']*100:8.2f}{d['p50']:9}{d['p95']:7}{d['p99']:7}{d['max']:7}")

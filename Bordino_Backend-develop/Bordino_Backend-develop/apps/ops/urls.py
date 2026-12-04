@@ -7,6 +7,8 @@ from apps.ops import views_coins as c
 from apps.ops import views_dash as d
 from apps.ops import views_games as g
 from apps.ops import views_money as m
+from apps.ops import views_people as people
+from apps.ops import views_report as rep
 
 P = "api/v1/ops/"
 urlpatterns = [
@@ -19,6 +21,7 @@ urlpatterns = [
     path(P + "staff/", a.StaffView.as_view(), name="ops_staff"),
     path(P + "staff/<uuid:member_id>/", a.StaffMemberView.as_view(), name="ops_staff_member"),
     path(P + "audit/", a.AuditView.as_view(), name="ops_audit"),
+    path(P + "perf-report/", rep.PerfReportView.as_view(), name="ops_perf_report"),
     # games
     path(P + "games/queue/", g.QueueView.as_view(), name="ops_queue"),
     path(P + "games/versions/<uuid:version_id>/", g.VersionView.as_view(), name="ops_version"),
@@ -46,4 +49,7 @@ urlpatterns = [
     path(P + "overview/", d.OverviewView.as_view(), name="ops_overview"),
     path(P + "maintenance/", d.MaintenanceView.as_view(), name="ops_maintenance"),
     path(P + "users/", d.UserSearchView.as_view(), name="ops_users"),
+    path(P + "users/list/", people.UsersListView.as_view(), name="ops_users_list"),
+    path(P + "users/<uuid:user_id>/", people.User360View.as_view(), name="ops_user_360"),
+    path(P + "payments/", people.PaymentsView.as_view(), name="ops_payments"),
 ]

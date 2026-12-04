@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lottery Performance Baseline</title>
+<title>Lottery Performance Report</title>
 <style>
 :root {
   --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #7a7974; --rule: #e4e3de; --grid: #ecebe6;
@@ -53,18 +53,45 @@ td.num, th.num { text-align: right; }
 <body>
 <main>
   <button class="toggle" id="theme" type="button">Theme</button>
-  <h1>Bordino lottery — performance baseline</h1>
+  <h1>Bordino lottery — performance assessment</h1>
   <p class="sub" id="meta"></p>
-  <div class="banner"><b>Baseline only.</b> These are low-intensity measurements on an isolated, production-like copy. The load, stress, spike and soak tests have <b>not been run yet</b>: they wait for the owner's approval. All thresholds are <b>provisional</b>.</div>
+  <div class="banner">All tests ran on an <b>isolated, production-like copy</b> (same images and settings as the live server, test data only), on a host shared with another project, so absolute capacity is on the low side. No load was sent to the live server. Thresholds are <b>provisional</b>. Optimisations have <b>not</b> been applied yet.</div>
 
   <div class="tiles" id="tiles"></div>
 
-  <h2>API latency per endpoint (p95)</h2>
+  <h2>Load: 10 → 200 players (run twice)</h2>
+  <p class="sub">Each level held for 100 s, players pause ~1 s between journeys. Throughput stops growing at ~60 req/s; past that, players wait longer. Dashed line: 300 ms target.</p>
+  <div class="grid2">
+    <div class="card"><b>API p95 (ms) by players</b><div class="legend"><span><i style="background:var(--s1)"></i>Run 1</span><span><i style="background:var(--s2)"></i>Run 2</span></div><div id="c-load-p95"></div></div>
+    <div class="card"><b>Requests per second by players</b><div class="legend"><span><i style="background:var(--s1)"></i>Run 1</span><span><i style="background:var(--s2)"></i>Run 2</span></div><div id="c-load-rps"></div></div>
+  </div>
+
+  <h2>Stress: ramp to 600 players (breaking point)</h2>
+  <p class="sub">Above ~400 waiting requests PgBouncer refuses new connections ("max_client_conn") and the API answers HTTP 500.</p>
+  <div class="grid2">
+    <div class="card"><b>Error rate (%) per 50-player band</b><div id="c-stress-err"></div></div>
+    <div class="card"><b>API p95 (s) per 50-player band</b><div id="c-stress-p95"></div></div>
+  </div>
+
+  <h2>Spikes: 20 → 200 and 20 → 400 players in 10 s</h2>
+  <div class="grid2">
+    <div class="card"><b>API p95 per second (ms)</b><div class="legend"><span><i style="background:var(--s1)"></i>to 200</span><span><i style="background:var(--s2)"></i>to 400</span></div><div id="c-spike-p95"></div></div>
+    <div class="card"><b>Players (virtual users)</b><div class="legend"><span><i style="background:var(--s1)"></i>to 200</span><span><i style="background:var(--s2)"></i>to 400</span></div><div id="c-spike-vus"></div></div>
+  </div>
+  <div class="card tablewrap"><table id="t-spike"></table></div>
+
+  <h2>Soak: 15 players for 30 minutes</h2>
+  <div class="grid2">
+    <div class="card"><b>API p95 per minute (ms)</b><div id="c-soak-p95"></div></div>
+    <div class="card"><b>Memory (MiB)</b><div class="legend"><span><i style="background:var(--s1)"></i>API</span><span><i style="background:var(--s2)"></i>Next front</span><span><i style="background:var(--s3)"></i>PostgreSQL</span></div><div id="c-soak-mem"></div></div>
+  </div>
+
+  <h2>Baseline: API latency per endpoint (p95)</h2>
   <p class="sub">One player with no pauses, vs ten players with ~1 s between journeys. Dashed line: provisional 300 ms target. Hover a bar for p50 / p95 / p99.</p>
   <div class="card"><div class="legend"><span><i style="background:var(--s1)"></i>1 player</span><span><i style="background:var(--s2)"></i>10 players</span></div><div id="c-endpoints"></div></div>
 
   <h2>Where the API stops scaling</h2>
-  <p class="sub">The cheapest endpoint (9 ms of in-process work) at fixed concurrency, no pauses. Throughput levels off near 70 req/s while the API uses under half of its 4 cores.</p>
+  <p class="sub">The cheapest endpoint (9 ms of in-process work) at fixed concurrency, no pauses. Throughput levels off near 70 req/s: the API runs many requests at once, but only 20 of them can hold a database connection (PgBouncer pool, session mode); the rest wait.</p>
   <div class="grid2">
     <div class="card"><b>Requests per second</b><div id="c-ceil-rps"></div></div>
     <div class="card"><b>Median latency (ms)</b><div id="c-ceil-lat"></div></div>
@@ -97,8 +124,8 @@ td.num, th.num { text-align: right; }
   <h2>Live site (read-only check from the server itself)</h2>
   <div class="card tablewrap"><table id="t-prod"></table><p class="note">30 sequential requests per path, 0.3 s apart. Each one includes a fresh TLS handshake through two proxies.</p></div>
 
-  <h2>Not run yet (awaiting approval)</h2>
-  <div class="card pending">Load (10 → 200 players), stress (to breaking point), spike (20 → 200 in 10 s), soak (40 players, 30–60 min), and the before/after comparison.</div>
+  <h2>Not run yet</h2>
+  <div class="card pending">The before/after comparison: it follows the approved optimisations (see the roadmap).</div>
 </main>
 <div class="tip" id="tip"></div>
 <script>
@@ -142,7 +169,7 @@ function line(target, xs, series, { unit = '', xlabel = '', yMax, height = 220, 
   const xmin = Math.min(...xs), xmax = Math.max(...xs);
   const X = (v) => L + ((v - xmin) / (xmax - xmin || 1)) * (W - L - R), Y = (v) => T + (1 - v / max) * (H - T - B);
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, box);
-  for (let i = 0; i <= 4; i++) { const v = (max / 4) * i; el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css('--grid') }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v); }
+  for (let i = 0; i <= 4; i++) { const v = (max / 4) * i; el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: css('--grid') }, svg); el('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = fmt(v, v % 1 ? 1 : 0); }
   const ticks = xs.length <= 8 ? xs : xs.filter((_, i) => i % Math.ceil(xs.length / 6) === 0);
   ticks.forEach((v) => (el('text', { x: X(v), y: H - B + 16, 'text-anchor': 'middle' }, svg).textContent = fmt(v)));
   if (xlabel) el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, svg).textContent = xlabel;
@@ -169,7 +196,7 @@ const pill = (ok) => `<span class="pill ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' :
 
 const BOTTLENECKS = [
   ['High', 'A new database connection on every API request', 'API ↔ PgBouncer', 'Opening one costs ~18 ms (median; password exchange). In-process the cheapest endpoint takes 9 ms, over HTTP 34 ms. 2,385 connection resets (DISCARD ALL) for 2,385 API calls in 60 s.'],
-  ['High', 'Each API worker runs one request at a time', 'gunicorn + uvicorn (ASGI), 4 workers', 'Throughput levels off at ~70 req/s from 8 to 32 concurrent requests while the API uses 128–193 % of 400 %. Latency grows linearly with concurrency (117 → 453 ms median).'],
+  ['High', 'Requests queue for PgBouncer\'s 20 database connections; above 400 waiting they fail (HTTP 500)', 'PgBouncer (session mode, pool 20, max_client_conn 400): same as live', 'API processes run 50–68 requests in parallel, but only 20 reach Postgres; throughput stops at ~60 req/s from 25 players. Stress: errors from ~150 players, 23 % at 400–449, ~50 % above 450 (7,468 × "no more connections allowed").'],
   ['Medium', 'profile/me builds its answer twice', 'customer profile view', '14 queries where the second half repeats the first (user, customer, counts). ~29 ms in-process.'],
   ['Medium', 'missions runs repeated queries and re-reads settings', 'missions view', '20 queries: 4 near-identical attempt counts, 4 settings reads; ~48 ms in-process; p95 488 ms with 10 players.'],
   ['Medium', 'Settings re-read from the database on many requests', 'configuration lookups', 'SystemConfiguration read 1,936× in the 10-player minute (8 per journey); GameConfiguration 968×.'],
@@ -189,8 +216,42 @@ function render() {
     ['API ceiling (cheapest endpoint)', '~' + fmt(peak) + ' req/s', 'measured, 8–32 concurrent'],
     ['Race checks', `${Object.values(D.race).filter((r) => r.pass).length} / ${Object.keys(D.race).length} pass`, 'charge, round, step, payout'],
     ['Mobile 4G LCP, first visit', `${fmt(cold4[0] / 1000, 1)}–${fmt(cold4.at(-1) / 1000, 1)} s`, '8 pages; target ≤ 2.5 s'],
+    ...(D.heavy?.stress ? [['Breaking point (stress)', '~400 players', 'errors from ~150; 23–54 % above 400']] : []),
+    ...(D.heavy?.spike400?.spike ? [['Spike recovery', `${D.heavy.spike200.spike.recovery_s}–${D.heavy.spike400.spike.recovery_s} s`, 'after 200 / 400-player spikes']] : []),
   ];
   $('#tiles').innerHTML = tiles.map(([k, v, n]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`).join('');
+
+
+  const H = D.heavy || {};
+  const lv = (run) => (H[run]?.levels || []).filter((x) => typeof x.level === 'number' && x.level >= 10);
+  if (H.load1) {
+    const xs = lv('load1').map((x) => x.level);
+    const pick = (run, k) => xs.map((n) => (lv(run).find((x) => x.level === n) || {})[k] ?? 0);
+    line('#c-load-p95', xs, [{ name: 'Run 1', color: css('--s1'), values: pick('load1', 'p95') }, { name: 'Run 2', color: css('--s2'), values: pick('load2', 'p95') }], { xlabel: 'players', unit: ' ms' });
+    line('#c-load-rps', xs, [{ name: 'Run 1', color: css('--s1'), values: pick('load1', 'rps') }, { name: 'Run 2', color: css('--s2'), values: pick('load2', 'rps') }], { xlabel: 'players', unit: ' req/s' });
+  }
+  if (H.stress) {
+    const bands = H.stress.levels.filter((x) => typeof x.level === 'string');
+    const xs = bands.map((x) => Number(x.level.split('-')[0]) + 25);
+    const tip2 = (i) => `<b>${bands[i].level} players</b><br>errors ${(bands[i].err_rate * 100).toFixed(1)} %<br>p50 ${fmt(bands[i].p50)} · p95 ${fmt(bands[i].p95)} ms<br>${fmt(bands[i].rps, 1)} req/s`;
+    line('#c-stress-err', xs, [{ name: 'errors', color: css('--s2'), values: bands.map((x) => x.err_rate * 100) }], { xlabel: 'players', unit: ' %', yMax: 100, tooltip: tip2 });
+    line('#c-stress-p95', xs, [{ name: 'p95', color: css('--s1'), values: bands.map((x) => x.p95 / 1000) }], { xlabel: 'players', unit: ' s', tooltip: tip2 });
+  }
+  if (H.spike200 && H.spike400) {
+    const n = Math.max(H.spike200.timeline.length, H.spike400.timeline.length), xs = Array.from({ length: n }, (_, i) => i);
+    const carry = (tl) => { let last = 0; return xs.map((i) => (last = tl[i]?.api_p95 ?? last)); };
+    line('#c-spike-p95', xs, [{ name: 'to 200', color: css('--s1'), values: carry(H.spike200.timeline) }, { name: 'to 400', color: css('--s2'), values: carry(H.spike400.timeline) }], { xlabel: 'second', unit: ' ms' });
+    line('#c-spike-vus', xs, [{ name: 'to 200', color: css('--s1'), values: xs.map((i) => H.spike200.timeline[i]?.vus ?? 0) }, { name: 'to 400', color: css('--s2'), values: xs.map((i) => H.spike400.timeline[i]?.vus ?? 0) }], { xlabel: 'second', unit: ' players' });
+    table('#t-spike', ['Spike', 'p95 before', 'p95 at peak', 'Errors at peak', 'Errors, whole test', 'Back to normal after'],
+      ['spike200', 'spike400'].map((k) => { const sp = H[k].spike; return [`20 → ${sp.peak} players`, fmt(sp.before_p95) + ' ms', fmt(sp.peak_p95) + ' ms', (sp.peak_err * 100).toFixed(2) + ' %', (H[k].total.error_rate * 100).toFixed(2) + ' %', sp.recovery_s == null ? '—' : sp.recovery_s + ' s']; }), [1, 2, 3, 4, 5]);
+  }
+  if (H.soak) {
+    const tl = H.soak.timeline, mins = Math.floor(tl.length / 60), xs = Array.from({ length: mins }, (_, i) => i + 1);
+    const med = (a) => { a = a.filter((v) => v != null).sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : 0; };
+    line('#c-soak-p95', xs, [{ name: 'p95', color: css('--s1'), values: xs.map((m) => med(tl.slice((m - 1) * 60, m * 60).map((x) => x.api_p95))) }], { xlabel: 'minute', unit: ' ms' });
+    const r = H.soak.resources, len = Math.min(...['web', 'front', 'db'].map((k) => r[k]?.mem_series.length || 0)), mx = Array.from({ length: len }, (_, i) => +(i * 10 / 60).toFixed(1));
+    line('#c-soak-mem', mx, [{ name: 'API', color: css('--s1'), values: r.web.mem_series.slice(0, len) }, { name: 'Next front', color: css('--s2'), values: r.front.mem_series.slice(0, len) }, { name: 'PostgreSQL', color: css('--s3'), values: r.db.mem_series.slice(0, len) }], { xlabel: 'minute', unit: ' MiB' });
+  }
 
   const names = Object.keys(b2.endpoints).filter((k) => k.startsWith('GET') || k.startsWith('POST') || k.startsWith('PAGE')).sort((a, b) => b2.endpoints[b].p95 - b2.endpoints[a].p95);
   hbar('#c-endpoints', names, [{ name: '1 player', color: css('--s1'), values: names.map((n) => b1.endpoints[n]?.p95 || 0) }, { name: '10 players', color: css('--s2'), values: names.map((n) => b2.endpoints[n].p95) }],

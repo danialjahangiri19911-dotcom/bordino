@@ -1,5 +1,5 @@
-import { UsersPage } from "@/ops/pages/Admin";
+import { UsersListPage } from "@/ops/pages/People";
 
 export default function Page() {
-	return <UsersPage />;
+	return <UsersListPage />;
 }

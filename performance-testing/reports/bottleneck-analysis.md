@@ -28,30 +28,35 @@ Severity is based on measured impact today.
 7. **Expected improvement (estimate):** −15 to −25 ms per API call, and lower API and PgBouncer CPU. The cheapest endpoint should approach its 9 ms in-process time.
 8. **Verify:** rerun `concurrency-ceiling.js` and baseline b1/b2, then compare p50 and CPU.
 
-## B2 · Each API worker effectively runs one request at a time — **High, confirmed**
+## B2 · Requests queue for PgBouncer's 20 database connections; above 400 waiting, they fail — **High, confirmed (corrected 2026-12-04 after the stress test)**
 
-1. **Component:** gunicorn + uvicorn worker (ASGI), 4 workers; all views except Crash's wait are synchronous.
-2. **Evidence:** fixed concurrency on one cheap endpoint (`concurrency-ceiling.txt`):
-
-| concurrent | req/s | median | p95 | API CPU | PgBouncer | Postgres |
-|---|---|---|---|---|---|---|
-| 1 | 27.9 | 34 ms | 48 ms | 52 % | 25 % | 6 % |
-| 2 | 44.4 | 43 ms | 60 ms | 91 % | 41 % | 11 % |
-| 4 | 54.9 | 70 ms | 108 ms | 115 % | 51 % | 12 % |
-| 8 | 67.7 | 117 ms | 164 ms | 128 % | 49 % | 13 % |
-| 16 | 70.3 | 228 ms | 332 ms | 183 % | 59 % | 16 % |
-| 32 | 69.0 | 453 ms | 721 ms | 193 % | 60 % | 13 % |
-
-   Throughput stops at ~70 req/s from 8 concurrent upward. Latency then grows in proportion to the queue, while the API uses under half of its 4 cores and Postgres ~15 %.
-3. **Root cause (strongly indicated, not yet isolated):**
-   - Under ASGI, Django runs synchronous middleware and views through `sync_to_async(thread_sensitive=True)`, i.e. on a single thread per worker process.
-   - Each worker therefore handles one request at a time, including the ~18 ms it waits for the database connection (B1), so waiting time is not overlapped.
-   - Contention from the shared host (other projects on these cores) also lowers the ceiling.
-4. **Reproduce:** `CONC=1…32` runs of `test-scripts/api-test/concurrency-ceiling.js`.
-5. **Impact:** sets the API's capacity. With the real player journey, 10 players with pauses already push p95 to **332 ms** (5 endpoints over 300 ms).
-6. **Recommended solution:** roadmap O3 (more parallelism per worker, or serve the sync API through WSGI threads and keep ASGI only for Crash's wait).
-7. **Expected improvement (estimate):** throughput would then be bounded by CPU rather than by waiting, plausibly 2–3× on the same 4 cores. To be measured.
-8. **Verify:** the same `concurrency-ceiling.js` table must show req/s still rising beyond 4–8 concurrent requests.
+1. **Component:** PgBouncer in *session* mode, `DEFAULT_POOL_SIZE=20`, `MAX_CLIENT_CONN=400` (the same values as production), in front of the 4 ASGI API workers.
+2. **Evidence:**
+   - **Inside the API, requests run in parallel.** During the 200-player spike each API process had **50–68 threads** (one per request in flight). PgBouncer held **~190 client connections**, but Postgres had only **21** (the pool of 20 + one).
+   - **Session mode ties up a connection for the whole request.** Each request keeps one of the 20 server connections from start to end, including all its Python work. Everyone else waits inside PgBouncer.
+   - **Throughput stops near 60–70 req/s** (`concurrency-ceiling.txt`, both load runs) while Postgres uses ≤ 50 % of a core.
+   - **Above 400 waiting requests, PgBouncer refuses new ones.** It answers `FATAL: no more connections allowed (max_client_conn)`, which the API returns as **HTTP 500**. In the stress run:
+     - error rate 0.4–1.6 % at 150–350 players (occasional bursts above 400);
+     - **23 % at 400–449 players, 46–54 % above 450**;
+     - 7,468 HTTP 500s in total, every one of them this refusal (API log).
+   - **The shared host compounds it.** The other project on the same cores leaves the API about 230 % of CPU at most.
+3. **Root cause:**
+   - session pooling, with the pool sized for far fewer simultaneous requests than the API accepts;
+   - each request's connection costs ~18 ms to open (B1), lengthening the time it holds a pool slot;
+   - the client limit (400) is lower than what the API will accept, and the overflow surfaces as a 500 instead of a short queue.
+   - (My first explanation, "one request at a time per worker", was wrong: the thread counts show requests run concurrently.)
+4. **Reproduce:** `results/stress/stress-1` (ramp to 600 players); thread and connection counts with `/proc/<pid>/task` and `pg_stat_activity` during `results/spike/spike-200`.
+5. **Impact:**
+   - this is the system's **capacity limit and breaking point**;
+   - slowest 5 % of API calls over 300 ms from ~10–15 continuously active players;
+   - about 2.7 s at 100 players;
+   - **first errors near 150 players, heavy failure above 400.**
+6. **Recommended solution** (roadmap O3, revised):
+   - *transaction* pooling (connection held only during each query or transaction; Django needs `DISABLE_SERVER_SIDE_CURSORS=True`), and/or a larger pool, within Postgres' 100 connections;
+   - `MAX_CLIENT_CONN` raised so overload means waiting rather than errors;
+   - plus B1's fix, which shortens every hold.
+7. **Expected improvement (estimate):** throughput then bounded by API CPU instead of the 20 slots, and no 500s until much later. To be measured.
+8. **Verify:** rerun `stress-1`; the error onset must move well above 400 players and req/s must keep rising past 25 players.
 
 ## B3 · `customer/profile/me` builds its answer twice — **Medium, confirmed**
 

@@ -908,6 +908,10 @@ body { margin: 0; }
 #bordino-directions .ops-log-search .rt-field { flex: 1 1 200px; margin: 0; }
 #bordino-directions .ops-log-steps { margin: 0; padding: 0 18px 0 0; display: grid; gap: 8px; }
 #bordino-directions .ops-log-steps li[data-level="error"] b { color: var(--bd-accent); }
+/* «کاربران»: pages of 50 */
+#bordino-directions .ops-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0; }
+/* «گزارش کارایی»: the dashboard in its own sandboxed frame, as tall as the screen allows */
+#bordino-directions .ops-report-frame { display: block; width: 100%; height: calc(100dvh - 190px); min-height: 560px; border: 1px solid var(--bd-border); border-radius: 12px; background: #f9f9f7; }
 #bordino-directions .ops-log-steps pre { margin: 4px 0 0; padding: 8px; font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; background: var(--bd-bg); border-radius: 8px; max-height: 220px; overflow: auto; }
 
 /* 2026-11-26 product review: a game card says what it costs and what it pays before it opens. */

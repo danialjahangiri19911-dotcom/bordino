@@ -1,23 +1,40 @@
-# Executive summary (baseline stage)
+# Executive summary
 
-**Overall:** the system is **correct and stable at today's traffic, with a low ceiling for bursts.**
-- Measured baseline: 0 errors, API p95 96 ms for one player, money rules intact under simultaneous requests.
-- The load, stress, spike and soak tests have **not run yet**; they need your approval.
+**Overall:** **correct and resilient, with a low ceiling for simultaneous activity.**
+- Over the whole suite, money rules held under simultaneous requests, and no component crashed or ran out of memory.
+- Throughput tops out at ~60 requests/s, and errors appear when ~150–400 players act at once.
+- The cause is a configuration limit (PgBouncer's 20 database connections and 400 waiting slots), not hardware. The live server has the same configuration.
 
-**Major findings (all measured):**
-1. **Every API call opens a new database connection, which costs ~18 ms** before any work happens. The cheapest endpoint does 9 ms of work but takes 34 ms.
-2. **Each of the 4 API workers serves one request at a time.** Throughput stops at **~70 requests/s** from 8 concurrent requests upward, while the API uses under half of its CPU. With the real player journey, **10 continuously active players already push p95 to 332 ms**.
-3. **Two endpoints do redundant database work:**
-   - `profile/me` builds its answer twice (14 queries);
-   - `missions` repeats counts and settings reads (20 queries; p95 488 ms with 10 players).
-4. **The database is not a bottleneck:** < 1 ms per query, everything from memory, ≤ 16 % CPU.
-5. **Pages:** first visits on a slow-4G phone take 2.2–3.3 s to show the main content (target 2.5 s); repeat visits take 0.7–1.2 s. Spy's first tap takes 328 ms (target 200).
-6. **Production traffic is ~56 API calls per hour**, so current capacity is far above the average. Peak minutes are unknown because production logs no timings.
+**Measured** (isolated copy of the live stack, 2026-12-04):
+1. **Load, run twice:**
 
-**Highest-priority recommendations** (not applied; each needs approval):
-- **O7:** log request duration on production.
-- **O1:** make the internal API→pool connection cheaper (configuration only).
-- **O5:** remove the duplicate queries in profile/missions.
-- **Then O2/O3,** a real connection pool and more parallelism per worker. These are the ones that raise the 70 req/s ceiling.
+| Continuously active players | Slowest 5 % of API calls |
+|---|---|
+| 10 | ~300 ms |
+| 25 | ~0.8 s |
+| 50 | ~1.5 s |
+| 100 | ~2.8 s |
+| 200 | ~5.5 s |
 
-Details: `performance-report.md`, `bottleneck-analysis.md`, `../dashboard/performance-dashboard.html`.
+   No errors up to 200 players. Throughput stops growing at ~60 req/s from 25 players on.
+2. **Stress:** the first errors appear at ~150 players and the **breaking point is ~400**, with 23 % and then ~50 % of requests failing. All 7,468 failures were PgBouncer refusing new connections ("max_client_conn", limit 400).
+3. **Spikes:**
+   - a jump to 200 players in 10 s: slowest 5 % at 6 s, 0.4 % errors;
+   - a jump to 400: slowest 5 % at 12 s, 0.06 % errors;
+   - **back to normal within 17 and 29 s**.
+4. **Soak, 15 players for 30 min:** 103,042 requests with 0 errors, steady response times (slowest 5 % ~460 ms throughout) and flat memory (+0.4 %). No leaks.
+5. **Per-request overhead:** every API call opens a new database connection, costing ~18 ms. `profile/me` and `missions` do redundant database work.
+6. **Database:** not a bottleneck. Queries take under 1 ms, everything is served from memory, and Postgres CPU stayed ≤ 51 % at the breaking point.
+7. **Pages:**
+   - first visit on a slow-4G phone: 2.2–3.3 s (target 2.5);
+   - repeat visits: 0.7–1.2 s;
+   - Spy's first tap: 328 ms (target 200).
+8. **Live traffic** is ~56 API calls an hour, far below every limit. Peak minutes are unknown because the live server logs no timings.
+
+**Top recommendations** (not applied; each needs your approval):
+- **O3 · PgBouncer:** transaction pooling or a bigger pool, plus a higher client limit (configuration only). This targets the measured breaking point directly.
+- **O1 · Cheaper internal database sign-in** (configuration only): about −10 to −20 ms per call.
+- **O7 · Request timings in the live server's log**, so real peaks become visible.
+- **Then O5** (redundant queries in profile/missions) **and O2** (connection reuse in Django), followed by a rerun of the same tests for the before/after comparison.
+
+Details: `performance-report.md`, `bottleneck-analysis.md`, `capacity-planning.md`, `optimization-roadmap.md`. Dashboard: «بردینو ادمین» › «گزارش کارایی» (after deploy).

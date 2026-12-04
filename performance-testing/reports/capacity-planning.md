@@ -1,27 +1,49 @@
-# Capacity planning (preliminary)
+# Capacity planning
 
-> Only the **measured** rows below are measurements. Everything else is an **extrapolation** and is labelled as such. The load and stress tests (not yet approved) will replace the estimates.
+> **Measured** = from the tests on the isolated copy (4 shared cores). **Estimate** = extrapolation, labelled. Nothing was load-tested on the live server.
 
-## Measured
+## Measured on the isolated copy
 
-| What | Value | Where |
+| What | Value | Source |
 |---|---|---|
-| Real production traffic | **787 API calls in 14 h** (≈ 56/hour, ≈ 0.016/s average) | production access log, 2026-12-03 19:16 → 12-04 09:18 UTC |
-| Production peak minute | unknown | the log has no timestamps (O7) |
-| API ceiling, cheapest endpoint, isolated copy | **~70 req/s** from 8 to 32 concurrent | `concurrency-ceiling.txt` |
-| Realistic journey, 10 players with ~1 s pauses | 50 req/s total, of which 38.5 API req/s; API p95 332 ms; 0 errors; API CPU avg 137 % / peak 189 % | `b2-10vu` |
-| Realistic journey, 1 player with no pauses | 22 req/s total; API p95 96 ms | `b1-1vu` |
+| Maximum stable throughput | **~60–64 req/s** (~46 API calls/s), reached at 25 players | load ×2 |
+| Players continuously active, API p95 ≤ 300 ms | **~10** (p95 305 / 288 ms) | load ×2 |
+| Players with p95 ≤ 1 s | **~25** (p95 787 / 832 ms) | load ×2 |
+| Players with no errors | **200** (0 / 0.02 %) | load ×2 |
+| First errors | **~150 players** (0.4 %) | stress |
+| Breaking point | **~400 players**: 23 % errors at 400–449, ~50 % above 450 | stress |
+| Burst to 200 / 400 players in 10 s | survived; p95 6.3 / 12.4 s; back to normal in 17 / 29 s | spikes |
+| Sustained 15 players for 30 min | see soak (section 9 of the report) | soak |
+| Resource at the limit | PgBouncer's 20 database connections (session mode). CPU, memory and Postgres all had headroom. | stress, spike |
 
-## Estimates (to be confirmed by the load test)
+"Players" here are **continuously active**: each opens a screen with 9 API calls about every 2 s. A real person in a game such as Dowr, Spy or Pantomime makes almost no calls for minutes.
 
-- **Safe level, isolated copy (estimate):** about **10–15 players acting continuously**, meaning players who open a screen every ~2 s. Above that, the API's p95 passes the provisional 300 ms.
-  - "Players acting continuously" is far more than "people with the app open". Real players pause for minutes inside a game such as Dowr, Spy or Pantomime, which make few or no API calls.
-- **Average-traffic headroom:** today's average (0.016 API calls/s) is roughly **2,000–4,000× below** the measured ceiling of 38–70 API calls/s. Peaks are unknown, so this says nothing about a launch-day burst.
-- **2× / 5× / 10× today's traffic:** at averages of 0.03 / 0.08 / 0.16 calls/s, there would be no measurable effect on this infrastructure. The real question is burst concurrency (e.g. a push notification that brings hundreds of people in the same minute). That is what the spike test is for.
-- **Production vs the isolated copy:** production has 4 Broadwell vCPU shared with caffemenu (mostly idle at the time of the snapshot: lottery and caffemenu containers ~1 % CPU, load average 2.3–2.6). No production load is planned, so the dev → prod factor stays an estimate.
+## Live traffic (measured, read-only)
 
-## Scaling notes (to confirm after the load test)
+About **787 API calls in 14 h**, i.e. **~56 per hour** (0.016/s on average). The peak minute is unknown, because the live server does not log request times (roadmap O7).
 
-- **Vertical before horizontal.** The current limit is waiting (B1/B2), not cores. O1–O3 should raise capacity on the same hardware, so there is no reason to buy CPU yet.
-- **Horizontal scaling is possible with little change.** A second API container behind Caddy would work, because the API keeps its state in Postgres and Redis. PgBouncer's pool of 20 would need raising.
-- **PostgreSQL is not near its limits.** It used ≤ 16 % CPU in every test, 100 MB of memory, and every read came from memory (17 MB database).
+## Estimates
+
+| Traffic | Average API calls/s | Effect on the current setup (estimate) |
+|---|---|---|
+| today | 0.016 | none: ~3,000× below the measured ceiling |
+| 2× | 0.03 | none |
+| 5× | 0.08 | none |
+| 10× | 0.16 | none on average |
+| a push notification bringing 200–400 people in the same minute | bursts like the spike tests | slow (6–12 s) but working; back to normal in < 30 s |
+| > 400 people acting at once | — | errors (PgBouncer refuses) |
+
+- **Safe operating capacity (estimate):**
+  - about **10–25 continuously active players** for good or acceptable response times;
+  - **~150 before errors appear**.
+  - Converted to real users with normal pauses, that is likely several hundred people online at once. This needs a production peak measurement (O7) to confirm.
+- **Live server vs the isolated copy:** a different CPU (4 × Broadwell vs EPYC), shared with caffemenu instead of another dev project. **The PgBouncer limits are identical (pool 20, max 400), so the breaking-point mechanism is the same on the live server.** Throughput figures may differ by an unknown factor.
+
+## Scaling recommendations
+
+1. **Before any hardware: fix the pool** (roadmap O3).
+   - The limit is 20 database connections held for each request's full duration, not CPU (Postgres ≤ 51 %, API ≤ ~230 % of 400 % on a shared host).
+   - Transaction pooling or a larger pool, plus a higher client limit, should move both the throughput plateau and the error point. To be measured.
+2. **Then the per-request connection cost** (O1/O2): ~18 ms and CPU on every call.
+3. **Horizontal scaling is possible later.** The API is stateless (state lives in Postgres and Redis), so a second API container behind Caddy works once the pool allows it.
+4. **Vertical scaling is not justified yet.** Cores were not the first limit reached.

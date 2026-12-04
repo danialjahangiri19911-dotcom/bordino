@@ -1,0 +1,20 @@
+results/soak/soak-30m: 103042 req in 1803s = 57.2 req/s, errors 0.00%
+endpoint                               n     avg     p50     p90     p95     p99     max   err     KB
+GET missions                        8014   420.0   403.2   609.6   678.8   837.8  1267.2     0    0.0
+POST chicken/rounds (bet)           2332   397.6   380.3   572.3   640.9   808.3  2857.6     0    0.0
+GET wallet/points/transactions      8014   325.0   310.7   470.3   525.3   656.0  1243.3     0    0.0
+POST chicken/cashout                2210   303.8   285.3   442.3   497.7   647.5  2388.3     0    0.0
+POST chicken/step                   2332   295.2   281.7   428.9   489.5   635.8  1072.0     0    0.0
+GET profile/me                      8014   267.9   255.3   397.3   450.7   573.0   876.7     0    0.0
+GET wallet/ad-reward/offer          8014   223.8   210.6   344.9   397.9   515.3   881.4     0    0.0
+GET wallet/points/summary           8014   183.0   170.5   275.0   317.7   418.6   827.4     0    0.0
+GET wallet/games/prices             8014   182.3   170.3   274.2   314.7   409.7   817.9     0    0.0
+GET games/pantomime/config          8014   159.2   149.1   239.8   273.6   356.5   708.3     0    0.0
+GET notifications/preferences       8014   151.1   139.9   230.7   265.1   362.4   732.6     0    0.0
+GET wallet/host-sessions/dowr       8014   146.6   137.5   223.2   253.3   337.5   764.4     0    0.0
+PAGE /pwa/gameNet                   8014    15.7    14.5    23.0    27.2    38.7   127.5     0    0.0
+STATIC game picture                 8014     6.5     5.0    11.1    15.1    28.4   112.7     0    0.0
+STATIC js chunk                     8014     1.5     1.1     2.7     3.5     5.4    19.1     0    0.0
+resources: db cpu 30%/41% mem 142MiB, front cpu 7%/39% mem 224MiB, pgbouncer cpu 42%/55% mem 8MiB, proxy cpu 7%/10% mem 49MiB, redis cpu 4%/8% mem 10MiB, web cpu 181%/216% mem 679MiB
+  players  secs   req/s   err %  API p50    p95    p99    max
+       15  1800    57.2    0.00      206    492    655   2858

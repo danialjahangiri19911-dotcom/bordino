@@ -24,14 +24,17 @@ export const OPS = {
 	settings: "/ops/settings",
 	coins: "/ops/coins",
 	users: "/ops/users",
+	user: (id: string) => `/ops/users/${id}`,
+	payments: "/ops/payments",
 	maintenance: "/ops/maintenance",
 	staff: "/ops/staff",
 	audit: "/ops/audit",
 	logs: "/ops/logs",
 	ads: "/ops/ads",
+	performance: "/ops/performance",
 } as const;
 
-export type OpsNav = "home" | "games" | "withdrawals" | "banks" | "settings" | "coins" | "users" | "maintenance" | "staff" | "audit" | "logs" | "ads";
+export type OpsNav = "home" | "games" | "withdrawals" | "banks" | "settings" | "coins" | "users" | "maintenance" | "staff" | "audit" | "logs" | "ads" | "performance" | "payments";
 
 /** The menu: each entry shows only for the roles that can use it ("owner" = the super admin). */
 const NAV: { key: OpsNav; icon: IconName; label: string; href: string; roles: (OpsRole | "owner" | "any")[] }[] = [
@@ -42,11 +45,13 @@ const NAV: { key: OpsNav; icon: IconName; label: string; href: string; roles: (O
 	{ key: "settings", icon: "pencil", label: "تنظیمات", href: OPS.settings, roles: ["settings"] },
 	{ key: "coins", icon: "coins", label: "سکه و هزینهٔ بازی‌ها", href: OPS.coins, roles: ["settings"] },
 	{ key: "ads", icon: "play", label: "ویدیوهای جایزه‌دار", href: OPS.ads, roles: ["finance", "settings"] },
+	{ key: "payments", icon: "wallet", label: "پرداخت‌ها", href: OPS.payments, roles: ["finance", "settings"] },
 	{ key: "users", icon: "users", label: "کاربران", href: OPS.users, roles: ["any"] },
 	{ key: "maintenance", icon: "monitor", label: "سلامت سرور", href: OPS.maintenance, roles: ["any"] },
 	{ key: "staff", icon: "user-plus", label: "کارکنان و نقش‌ها", href: OPS.staff, roles: ["owner"] },
 	{ key: "audit", icon: "history", label: "سابقهٔ کارها", href: OPS.audit, roles: ["any"] },
 	{ key: "logs", icon: "search", label: "ردیابی برنامه", href: OPS.logs, roles: ["any"] },
+	{ key: "performance", icon: "zap", label: "گزارش کارایی", href: OPS.performance, roles: ["owner"] },
 ];
 
 export function allowed(me: OpsMe | undefined, roles: (OpsRole | "owner" | "any")[]): boolean {

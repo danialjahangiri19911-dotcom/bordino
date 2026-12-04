@@ -1,6 +1,6 @@
 # Bordino lottery: performance report
 
-**Stage: baseline.** Sections 6–9 and 19 are pending your approval.
+**Stage: full test suite done** (baseline, load ×2, stress, 2 spikes, 30-min soak, concurrency). Section 19 waits for approved optimisations.
 Commit `ea7249b` (branch `feat/neobrutalism-ui`), measured 2026-12-04.
 Every number below comes from a file under `results/` and can be reproduced (see `../README.md`).
 
@@ -68,10 +68,80 @@ See `executive-summary.md`.
 
 **Production** (read-only, TTFB over a new TLS connection each time): p50 53–63 ms, p95 62–78 ms for `/`, `/pwa/gameNet`, a picture, and an API 401.
 
-## 6. Load testing: pending approval (plan in `test-plan.md`)
-## 7. Stress testing: pending approval
-## 8. Spike testing: pending approval
-## 9. Soak testing: pending approval
+## 6. Load testing (approved 2026-12-04; run twice)
+`results/load/load-{1,2}`. Profile: 10 → 25 → 50 → 100 → 200 players, each held 100 s, ~1 s between journeys. API percentiles are in ms, computed per level from the raw samples:
+
+| Players | req/s (run 1 / 2) | API p50 | API p95 | API p99 | Errors |
+|---|---|---|---|---|---|
+| 10 | 51 / 54 | 127 / 118 | **305 / 288** | 424 / 400 | 0 % |
+| 25 | 64 / 62 | 363 / 376 | 787 / 832 | 972 / 1,061 | 0 % |
+| 50 | 63 / 64 | 884 / 865 | 1,516 / 1,488 | 1,888 / 1,819 | 0 % |
+| 100 | 60 / 60 | 2,001 / 1,992 | 2,737 / 2,813 | 3,160 / 3,446 | 0 % |
+| 200 | 55 / 59 | 4,470 / 4,184 | 5,904 / 5,140 | 6,661 / 5,547 | 0 % / 0.02 % |
+
+- **Repeatable:** the two runs agree within ~10 %.
+- **Maximum stable throughput is ~60–64 req/s**, about 46 API calls/s, reached at 25 players. After that, more players only add waiting time.
+- **No errors up to 200 players.**
+- **Resources (run 1):** API CPU averaged 182 % with a 231 % peak, PgBouncer 43 / 60 %, Postgres 31 / 42 %; API memory peaked at 606 MiB of 1 GiB.
+
+## 7. Stress testing
+`results/stress/stress-1`. Profile: ramp from 50 to 600 players over 10 min with 0.5 s pauses, then 3 min at 20 players (recovery).
+
+| Players (band) | req/s | API p50 | API p95 | Errors |
+|---|---|---|---|---|
+| 50–99 | 62.5 | 1,464 | 2,305 | 0.03 % |
+| 100–149 | 62.7 | 2,481 | 3,415 | 0.06 % |
+| 150–199 | 61.8 | 3,539 | 4,883 | 0.38 % |
+| 200–249 | 58.0 | 4,988 | 5,824 | 0.88 % |
+| 250–299 | 55.3 | 6,333 | 8,418 | 1.61 % |
+| 300–349 | 51.1 | 7,981 | 9,283 | 0.93 % |
+| 350–399 | 50.1 | 9,983 | 11,432 | 0.07 % |
+| **400–449** | 58.6 | 11,372 | 14,990 | **23.4 %** |
+| 450–499 | 71.9 | 2,780 ¹ | 19,989 | 45.7 % |
+| 500–549 | 77.2 | 3,427 ¹ | 22,422 | 49.9 % |
+| 550–599 | 80.6 | 3,951 ¹ | 25,419 | 54.0 % |
+
+¹ The median falls because the refused requests fail fast.
+
+- **Breaking point:** **~400 simultaneous players**, and errors begin sporadically at ~150.
+- **Every failure has the same cause.** All 7,468 errors were HTTP 500 caused by PgBouncer's `no more connections allowed (max_client_conn)` (limit 400; the live server has the same value).
+- **No other component saturated:**
+  - Postgres CPU ≤ 51 %;
+  - API memory peaked at 722 MiB of its 1 GiB limit;
+  - no crashes, restarts or out-of-memory kills;
+  - Postgres connections never exceeded 22 (`stress-1-dbconn.csv`).
+- **Recovery:** at 20 players after the overload, p95 was back under 1 s; the slow tail (max 13 s) was the queue draining.
+
+## 8. Spike testing
+`results/spike/spike-{200,400}`. Profile: 20 players → the peak in 10 s, held 60 s, back to 20, then 4 min of recovery.
+
+| Spike | p95 before | p95 at peak | Errors at peak | Errors, whole test | Back to normal after the spike |
+|---|---|---|---|---|---|
+| 20 → 200 | 663 ms | 6,313 ms | 0.43 % | 0.07 % | **17 s** |
+| 20 → 400 | 561 ms | 12,387 ms | 0.06 % | 0.05 % | **29 s** |
+
+The system absorbs sudden bursts by queuing. Response times rise steeply but almost nothing fails, and it is back to normal within half a minute. During the spike each API process ran 50–68 requests in parallel, PgBouncer held ~190 client connections, and Postgres had 21.
+
+## 9. Soak testing
+`results/soak/soak-30m`: **15 players for 30 minutes** (approved length), with ~1 s between journeys.
+
+| Quarter | req/s | median per-second API p95 | errors |
+|---|---|---|---|
+| 1 (0–7.5 min) | 55.3 | 465 ms | 0 |
+| 2 | 58.2 | 441 ms | 0 |
+| 3 | 58.1 | 437 ms | 0 |
+| 4 (22.5–30 min) | 57.0 | 460 ms | 0 |
+
+- **Overall:** 103,042 requests, **0 errors**. API p50 / p95 / p99 were 206 / 492 / 655 ms.
+- **Memory, first vs last quarter:**
+  - API 675 → 678 MiB (+0.4 %);
+  - Next front 221 → 224 MiB;
+  - Postgres 138 → 120 MiB;
+  - PgBouncer and Redis flat.
+- **Connections:** Postgres connections steady at 19–21 for the whole run (`soak-30m-dbconn.csv`).
+- **CPU:** steady (API average 181 %, PgBouncer 42 %, Postgres 30 %).
+- **Verdict:** no memory or connection leak, and no degradation over 30 minutes.
+- **Note:** 15 continuous players is already at the throughput plateau (~57 of ~60 req/s), so this was a busy soak, not an idle one.
 
 ## 10. Concurrency testing
 20 simultaneous requests against each money rule, on the isolated copy (`results/baseline/concurrency-money.txt`). All 4 pass:
@@ -143,36 +213,53 @@ See `frontend-performance-report.md`. In short:
 
 ## 15. Bottleneck analysis
 See `bottleneck-analysis.md`. Confirmed:
-- **High:** B1 per-request DB connection; B2 one request at a time per worker.
+- **High:** B1 per-request DB connection; B2 PgBouncer's 20-connection pool (session mode) and its 400-client limit, which is the throughput plateau and the breaking point.
 - **Medium:** B3 profile twice; B4 missions queries; B5 settings re-reads; B6 main-thread work.
 - **Low/Medium:** B7 first-visit LCP.
 
 ## 16. Pass/fail assessment (provisional thresholds)
-13 of 18 checks pass. The failures are:
-- API p95 with 10 players (332 ms);
-- 5 endpoints over 300 ms;
-- mobile LCP (7 of 8 pages);
-- mobile TBT (5 of 8);
-- Spy INP (328 ms).
-
-The full table is in the dashboard and in `../dashboard/data.json`.
+The full table is in the dashboard and in `../dashboard/data.json`. In short:
+- **Pass:**
+  - error rate in every load level up to 200 players;
+  - API p95 at 10 players (305 / 288 ms; borderline);
+  - all 4 race checks;
+  - spike error rates (< 1 %);
+  - soak errors, latency drift and memory growth;
+  - page CLS.
+- **Fail:**
+  - API p95 at 25+ players;
+  - errors in the stress test from 250 players;
+  - the 10-player baseline's p95 (332 ms) and 5 endpoints over 300 ms;
+  - mobile first-visit LCP (7 of 8 pages);
+  - TBT (5 of 8);
+  - Spy's tap response (328 ms).
 
 ## 17. Capacity planning
-See `capacity-planning.md`. Measured: an API ceiling of ~70 req/s for the cheapest endpoint, and 10 continuous players already at p95 332 ms. Production traffic is about 56 API calls an hour.
+See `capacity-planning.md`.
+- **Measured:**
+  - maximum stable throughput ~60 req/s;
+  - p95 ≤ 300 ms up to ~10 continuously active players, ≤ 1 s up to ~25;
+  - no errors up to 200;
+  - first errors at ~150 in the stress ramp;
+  - breaking point ~400;
+  - bursts to 400 survived, with recovery in < 30 s.
+- **Live traffic:** ~56 API calls per hour.
 
 ## 18. Optimization recommendations
-See `optimization-roadmap.md`. Proposed first batch: O7 (production timing) + O1 (cheaper internal authentication) + O5 (profile/missions queries).
+See `optimization-roadmap.md`. Proposed first batch, revised after the stress test: **O3 (PgBouncer pool mode/size and client limit) + O1 (cheaper internal sign-in) + O7 (request timings on the live server)**. Then O5 and O2.
 
 ## 19. Before/after comparison: after approved changes
 
-## 20. Final verdict (preliminary)
-**Stable and correct, but not yet scalable for bursts.**
-- **Stable and correct:**
-  - 0 errors in every run;
-  - money rules hold under simultaneous requests;
-  - the database is barely used;
-  - production traffic today is tiny compared with capacity.
-- **The limit:** a fixed ~18 ms connection cost per request, plus one request at a time per worker. Throughput stops near 70 req/s on 4 cores while the CPUs are still half idle.
-- **Pages:** fast on repeat visits and on desktop; first visits on slow mobile networks are slow.
+## 20. Final verdict
+**Correct, stable and resilient, but its capacity is capped by one configuration limit.**
+- **Correct and stable:**
+  - money rules held under simultaneous requests;
+  - no crashes, restarts or out-of-memory kills in any test;
+  - no leaks or slowdown over a busy 30-minute soak;
+  - spikes to 400 players were absorbed with recovery in under 30 s.
+- **The limit:** PgBouncer's 20 database connections (session mode) cap throughput at ~60 req/s. Its 400-client limit turns overload into HTTP 500 errors from ~150 players (sporadic) and ~400 (heavy). The live server has the same settings.
+- **Today:** live traffic (~56 calls/hour) is far below these limits.
+- **Production-ready for bursts?** Not yet, on account of the pool limit. Fixing it is configuration only (O3), followed by the per-request connection cost (O1/O2).
+- **Pages:** fast on repeat visits; first visits on slow mobile networks are the main front-end gap.
 
-The load, stress, spike and soak tests will turn the estimates here into measured limits.
+The before/after comparison (section 19) follows once you approve the optimisations.

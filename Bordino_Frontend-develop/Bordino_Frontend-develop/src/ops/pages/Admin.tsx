@@ -140,7 +140,7 @@ export function SettingsPage() {
 
 // ── users ──
 
-interface UserCard {
+export interface UserCard {
 	id: string;
 	phone: string;
 	name: string;
@@ -204,7 +204,7 @@ export function UsersPage() {
 	);
 }
 
-function UserDetail({ u }: { u: UserCard }) {
+export function UserDetail({ u }: { u: UserCard }) {
 	return (
 		<>
 			<Panel title={u.name || u.phone}>

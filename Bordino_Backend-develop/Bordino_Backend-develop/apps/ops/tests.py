@@ -541,3 +541,91 @@ class AdsDailyReportTests(OpsTestCase):
         self.assertEqual((report["total"]["started"], report["total"]["players"]), (3, 1))
         # Only the money and settings roles see it.
         self.assertEqual(self.ops(self.reviewer).get(O + "ads/daily/").status_code, 403)
+
+
+class PerfReportTests(OpsTestCase):
+    """«گزارش کارایی»: the owners only; the file is never public."""
+
+    def test_only_the_owner_sees_the_report_and_it_is_audited(self):
+        import tempfile  # pylint: disable=import-outside-toplevel
+
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
+            f.write("<!doctype html><title>Lottery Performance Baseline</title>")
+        with self.settings(OPS_PERF_REPORT=f.name):
+            r = self.ops(self.owner).get(O + "perf-report/")
+            self.assertEqual(r.status_code, 200, r.content)
+            self.assertIn("Lottery Performance Baseline", body(r)["html"])
+            self.assertTrue(OpsAuditLog.objects.filter(action="perf_report_view", actor=self.owner).exists())
+            # staff with any other role, a player's own token, and nobody: refused
+            self.assertEqual(self.ops(self.reviewer).get(O + "perf-report/").status_code, 403)
+            self.assertEqual(self.ops(self.finance).get(O + "perf-report/").status_code, 403)
+            self.assertEqual(self.player_client(self.owner).get(O + "perf-report/").status_code, 403)
+            self.assertIn(APIClient().get(O + "perf-report/").status_code, (401, 403))
+
+    def test_the_shipped_report_exists_and_is_not_under_a_public_folder(self):
+        from apps.ops.views_report import REPORT  # pylint: disable=import-outside-toplevel
+
+        self.assertTrue(REPORT.exists(), REPORT)
+        self.assertNotIn("media", REPORT.parts)
+        self.assertNotIn("static", REPORT.parts)
+        self.assertEqual(self.ops(self.owner).get(O + "perf-report/").status_code, 200)
+
+
+class PeopleTests(OpsTestCase):
+    """«پرداخت‌ها» and «کاربران» (2026-12-04): counts and sums only live, paid payments; the list
+    sorts by money; the 360° view shows a user's whole picture; who may see what."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.coins.models import CoinPackage, CoinPurchase  # pylint: disable=import-outside-toplevel
+
+        pack = CoinPackage.objects.create(coins=1000, price_toman=80_000, sort_order=1)
+        c = self.player.customer
+        mk = lambda status, mode, toman, n: CoinPurchase.objects.create(  # noqa: E731
+            customer=c, package=pack, coins=1000, amount_toman=toman, track_id=f"t{n}", mode=mode, status=status, ref_number="r" if status == "paid" else ""
+        )
+        mk("paid", "live", 80_000, 1)
+        mk("paid", "live", 10_000, 2)
+        mk("pending", "live", 210_000, 3)  # opened, never paid
+        mk("paid", "sandbox", 10_000, 4)  # no money moved
+        mk("failed", "live", 80_000, 5)
+
+    def test_payments_sum_only_live_paid_and_list_everything(self):
+        r = self.ops(self.finance).get(O + "payments/")
+        self.assertEqual(r.status_code, 200, r.content)
+        s = body(r)["summary"]
+        self.assertEqual({k: s["total"]["all"][k] for k in ("paid", "toman", "payers", "unfinished", "unfinished_toman", "failed")},
+                         {"paid": 2, "toman": 90_000, "payers": 1, "unfinished": 1, "unfinished_toman": 210_000, "failed": 1})
+        self.assertEqual(s["total"]["today"]["toman"], 90_000)
+        self.assertEqual(sum(s["toman_per_day"]), 90_000)
+        self.assertEqual(s["test_payments"], 1)
+        self.assertEqual(s["top_payers"][0]["toman"], 90_000)
+        self.assertEqual(len(body(r)["payments"]), 5)
+        # money is for finance / settings (and the owner), not for a reviewer
+        self.assertEqual(self.ops(self.owner).get(O + "payments/").status_code, 200)
+        self.assertEqual(self.ops(self.reviewer).get(O + "payments/").status_code, 403)
+
+    def test_users_list_sorts_by_money_and_filters(self):
+        r = self.ops(self.reviewer).get(O + "users/list/?sort=paid")
+        self.assertEqual(r.status_code, 200, r.content)
+        data = body(r)
+        self.assertEqual(data["total"], 4)  # owner, reviewer, finance, player
+        top = data["users"][0]
+        self.assertEqual((top["phone"], top["paid_toman"], top["payments"]), ("09120001009", 90_000, 2))
+        only = body(self.ops(self.reviewer).get(O + "users/list/?q=0912000100"))
+        self.assertEqual({u["phone"] for u in only["users"]}, {"09120001001", "09120001002", "09120001009"})
+        self.assertEqual(body(self.ops(self.reviewer).get(O + "users/list/?sort=nonsense"))["sort"], "joined")
+
+    def test_the_360_view_and_its_audit(self):
+        uid = str(self.player.pk)
+        r = self.ops(self.reviewer).get(O + f"users/{uid}/")
+        self.assertEqual(r.status_code, 200, r.content)
+        u = body(r)["user"]
+        self.assertEqual((u["money"]["paid_toman"], u["money"]["payments"], u["money"]["unfinished"]), (90_000, 2, 1))
+        self.assertEqual(len(u["money"]["list"]), 5)
+        for area in ("profile", "play", "rewards", "devices"):
+            self.assertIn(area, u)
+        self.assertEqual(u["play"]["chicken"]["rounds"], 0)
+        self.assertTrue(OpsAuditLog.objects.filter(action="user_view", target_id=uid).exists())
+        self.assertEqual(self.ops(self.reviewer).get(O + f"users/{uuid.uuid4()}/").status_code, 404)
+        self.assertEqual(self.player_client(self.player).get(O + f"users/{uid}/").status_code, 403)
