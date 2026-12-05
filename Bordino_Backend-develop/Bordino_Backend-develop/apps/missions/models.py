@@ -331,6 +331,10 @@ class Mystery(AbstractBaseModel):
     access = models.CharField(max_length=10, choices=Access.choices, default=Access.PUBLIC, verbose_name=_("دسترسی"))
     invite_token = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
     completion_message = models.TextField(blank=True, verbose_name=_("پیام پایان"))
+    # How the player's page shows it (2026-12-05): {} = the usual list of clues; {"kind": "envelopes",
+    # "start": the start button's words, "remix": a template key for «منم یکی بسازم»} = envelopes, one
+    # at a time (the Game Master «اولین دیدار» template).
+    presentation = models.JSONField(default=dict, blank=True, verbose_name=_("نحوهٔ نمایش"))
     age_min = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("حداقل سن"))
     age_max = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name=_("حداکثر سن"))
     gender = models.CharField(max_length=1, choices=Audience.choices, default=Audience.ANY, blank=True, verbose_name=_("مخاطب"))
@@ -388,6 +392,8 @@ class MysteryStep(AbstractBaseModel):
         STAFF = "staff", _("کدی که کارکنان محل می‌دهند")
         CHOICE = "choice", _("انتخاب گزینهٔ درست")
         INFO = "info", _("فقط خواندن (دکمهٔ ادامه)")
+        # (2026-12-05) any option opens the creator's note: unscored, nothing is right or wrong
+        REVEAL = "reveal", _("انتخاب و دیدن جواب سازنده (بدون درست و غلط)")
 
     mystery = models.ForeignKey(Mystery, on_delete=models.CASCADE, related_name="steps", verbose_name=_("معما"))
     order = models.PositiveSmallIntegerField(default=1, verbose_name=_("مرحله"))
@@ -414,6 +420,11 @@ class MysteryStep(AbstractBaseModel):
         max_length=120, blank=True, verbose_name=_("کد تخفیف یا هدیه"),
         help_text=_("بعد از حل این مرحله به بازیکن نشان داده می‌شود."),
     )
+    # «انتخاب و دیدن جواب سازنده» (2026-12-05): what opens once an option is picked —
+    # {"mode": "same", "head", "text"} (any option: the same note) or {"mode": "each", "items": [{"head",
+    # "text"}, …]} (one per option, in the options' order); "quiet": options whose pick is not echoed
+    # back (e.g. «یادم نیست، تو بگو!»); "continue": the words of the button after it (any stage).
+    reveal = models.JSONField(default=dict, blank=True, verbose_name=_("پاسخ سازنده"))
     is_place = models.BooleanField(
         default=True, verbose_name=_("این مرحله یک مکان واقعی است"),
         help_text=_("خاموش برای پرسش یا محتوایی که به جای خاصی ربط ندارد (راهنمایی «نشان دادن محل» ندارد)."),
@@ -605,6 +616,8 @@ class MysteryCheckin(AbstractBaseModel):
     # How far from the place the phone said it was (when the location was checked).
     distance_m = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("فاصله (متر)"))
     accuracy_m = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("دقت موقعیت (متر)"))
+    # The option a «reveal» step was opened with (what the player picked; its note is shown again later).
+    choice = models.CharField(max_length=120, blank=True, default="", verbose_name=_("انتخاب بازیکن"))
     activity_transaction = models.OneToOneField(
         "wallet.ActivityTransaction", on_delete=models.PROTECT, null=True, blank=True, related_name="mystery_checkin"
     )

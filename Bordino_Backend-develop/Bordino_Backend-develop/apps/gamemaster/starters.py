@@ -3,7 +3,19 @@ creator then edits: names, places and answers in brackets are theirs to fill in.
 
 from copy import deepcopy
 
+from apps.gamemaster import first_meeting
+
 TEMPLATES = {
+    # (2026-12-05) a ready birthday game: three envelopes, then a birthday note. Built from a few choices
+    # (first_meeting.py); playable as a sample before anything is created («نمونه رو بازی کن»).
+    first_meeting.KEY: {
+        "category": "personal",
+        "name": first_meeting.TITLE,
+        "summary": first_meeting.SUMMARY,
+        "icon": "heart",
+        "sample": True,
+        "definition": first_meeting.sample(),
+    },
     "birthday": {
         "category": "personal",
         "name": "تولد معمایی",
@@ -24,6 +36,47 @@ TEMPLATES = {
                  "question": "کدام؟", "options": ["کتاب", "گل", "شکلات"], "answers": ["گل"], "points": 0},
                 {"id": "s3", "type": "media", "title": "یک پیام", "text": "این را از ته دل نوشتم… (پیام خودتان را بنویسید)", "points": 0},
                 {"id": "s4", "type": "reward", "title": "هدیه", "text": "هدیه‌ات در (جای هدیه) منتظر توست.", "coupon": "", "points": 0},
+            ],
+        },
+    },
+    # (2026-12-05) two friends, a café's chocolate cake and a suspicious receipt; the last card is a real
+    # invitation. Only existing stage types: a choice (the receipt), read-only cards with their own button
+    # words ("continue"), a choice whose two answers both go on (the banter). Personal, so private.
+    "second_witness": {
+        "category": "personal",
+        "name": "شاهد دوم لازم است",
+        "summary": "یه قهوه، یه برش کیک، دو تا چنگال. این رسید یه جای کارش می‌لنگه. می‌فهمی کجاش؟",
+        "icon": "coffee",
+        "definition": {
+            "title": "شاهد دوم لازم است",
+            "summary": "یه قهوه، یه برش کیک، دو تا چنگال. این رسید یه جای کارش می‌لنگه. می‌فهمی کجاش؟",
+            "story": "یه پرونده دارم که تنهایی نمی‌تونم ببندمش. سه دقیقه وقت داری، کارآگاه؟",
+            "access": "private",
+            "finish_points": 0,
+            "budget_points": 0,
+            "hint_penalty": 0,
+            "completion_message": "",
+            "stages": [
+                {"id": "s1", "type": "choice", "title": "رسید مشکوک",
+                 "text": "رسید کافه:\n• یه قهوه\n• یه برش کیک شکلاتی\n• دو تا چنگال",
+                 "question": "من تنها رفتم کافه. کدوم خط این رسید لو می‌ده که کل داستان رو نگفتم؟",
+                 "options": ["یه قهوه", "یه برش کیک شکلاتی", "دو تا چنگال"], "answers": ["دو تا چنگال"],
+                 "continue": "", "points": 0},
+                {"id": "s2", "type": "media", "title": "واسه صندلی روبه‌رو",
+                 "text": "آره، دومی رو خودم خواستم. حالا ببین واسه کی.\n\nکنار پنجره یه میز دونفره‌ست. روی میز یه کاغذ تاخورده گذاشتم. روش نوشتم: «واسه صندلی روبه‌رو».",
+                 "continue": "بازش کن، فضول 😄", "points": 0},
+                # the inside joke: the stage to edit for your own
+                {"id": "s3", "type": "media", "title": "کاغذ تاخورده",
+                 "text": "دنبال کسی‌ام که اول می‌گه «من دسر نمی‌خوام»، بعد با چنگالش صاف می‌ره سراغ کیک من. کسی رو نمی‌شناسی؟",
+                 "continue": "خیلی خب، گرفتم منظورت کیه 😂", "points": 0},
+                {"id": "s4", "type": "choice", "title": "کل‌کل کیک", "text": "",
+                 "question": "من می‌گم این بهترین کیک شکلاتی شهره. حرفمو همین‌جوری قبول می‌کنی؟",
+                 "options": ["تو؟ دفعهٔ پیشم همینو گفتی 😂", "تا خودم نخورم، قبول نیست."],
+                 "answers": ["تو؟ دفعهٔ پیشم همینو گفتی 😂", "تا خودم نخورم، قبول نیست."], "points": 0},
+                # the invitation: the place and time to edit for your own (the café and the time are only a sample)
+                {"id": "s5", "type": "media", "title": "چنگال دوم",
+                 "text": "از اولم می‌دونستم بدون مدرک قانع نمی‌شی.\nخب کارآگاه، چنگال دوم مال تو بود.\n\nپنجشنبه ساعت ۶، کافه‌ی نارنج؟ این بار دوتایی بریم. من کیک سفارش می‌دم، تو هم طبق معمول «فقط یه قاشق» بخور 😄\n\nجوابتو توی همون چتی بده که لینک رو برات فرستادم.",
+                 "continue": "بستن پرونده", "points": 0},
             ],
         },
     },
@@ -105,11 +158,21 @@ TEMPLATES = {
 
 def listing() -> list[dict]:
     return [
-        {"id": key, "category": t["category"], "name": t["name"], "summary": t["summary"], "icon": t["icon"], "stages": len(t["definition"]["stages"])}
+        {"id": key, "category": t["category"], "name": t["name"], "summary": t["summary"], "icon": t["icon"], "stages": len(t["definition"]["stages"]),
+         # «نمونه رو بازی کن» (played as it is, nothing created) and a focused editor of its own
+         "sample": bool(t.get("sample")), "editor": key if t.get("sample") else ""}
         for key, t in TEMPLATES.items()
     ]
 
 
 def definition(key: str) -> dict | None:
     template = TEMPLATES.get(key)
+    if key == first_meeting.KEY:
+        return first_meeting.sample()  # (always the defaults: never anyone's own notes)
     return deepcopy(template["definition"]) if template else None
+
+
+def sample(key: str) -> dict | None:
+    """A template's sample to play as it is (only the templates that offer one)."""
+    template = TEMPLATES.get(key)
+    return definition(key) if template and template.get("sample") else None

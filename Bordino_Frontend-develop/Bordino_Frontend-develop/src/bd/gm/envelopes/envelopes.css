@@ -1,0 +1,120 @@
+/* «اولین دیدار»: envelopes, one at a time (2026-12-05). The app's own colours (--bd-*), so every look
+   and dark mode carries it; the envelope is drawn with CSS (no pictures to load). Phone first. */
+#bordino-directions .env { display: grid; gap: 14px; max-width: 520px; margin: 0 auto; scroll-margin-top: 80px; }
+#bordino-directions .env-banner { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: var(--bd-radius, 14px); background: var(--bd-tint); color: var(--bd-fg); font-size: 13px; }
+#bordino-directions .env-banner a, #bordino-directions .env-banner button { margin-inline-start: auto; }
+
+#bordino-directions .env-card {
+	position: relative; display: grid; gap: 14px; padding: 46px 18px 20px; text-align: center;
+	border-radius: var(--bd-radius, 16px); background: var(--bd-surface); color: var(--bd-fg);
+	border: 1px solid var(--bd-border); box-shadow: var(--bd-shadow, 0 8px 24px #0000001a); overflow: hidden;
+}
+/* the envelope's flap, closed, across the top */
+#bordino-directions .env-card::before {
+	content: ""; position: absolute; inset: 0 0 auto 0; height: 34px;
+	background: linear-gradient(to bottom left, transparent 49.5%, var(--bd-tint) 50%) right / 50.2% 100% no-repeat,
+		linear-gradient(to bottom right, transparent 49.5%, var(--bd-tint) 50%) left / 50.2% 100% no-repeat;
+	transform: scaleY(-1); opacity: .9;
+}
+#bordino-directions .env-card h2 { margin: 0; font-size: 22px; line-height: 1.6; }
+#bordino-directions .env-card h3 { margin: 0; font-size: 20px; line-height: 1.6; }
+#bordino-directions .env-story, #bordino-directions .env-question, #bordino-directions .env-note-text { margin: 0; font-size: 15px; line-height: 2.05; white-space: pre-line; }
+#bordino-directions .env-question { font-weight: 600; }
+#bordino-directions .env-kicker { margin: 0; font-size: 12px; color: var(--bd-muted); letter-spacing: 0; }
+#bordino-directions .env-seal {
+	justify-self: center; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+	background: var(--bd-accent); color: var(--bd-on, #fff); box-shadow: 0 4px 14px #00000026;
+}
+#bordino-directions .env-seal svg { width: 24px; height: 24px; }
+#bordino-directions .env-stack { display: flex; justify-content: center; gap: 10px; }
+#bordino-directions .env-mini {
+	width: 56px; height: 38px; border-radius: 6px; border: 1px solid var(--bd-border); background: var(--bd-bg);
+	background-image: linear-gradient(to bottom left, transparent 49%, var(--bd-border) 50%, transparent 52%), linear-gradient(to bottom right, transparent 49%, var(--bd-border) 50%, transparent 52%);
+	background-size: 50% 60%; background-position: right top, left top; background-repeat: no-repeat;
+}
+#bordino-directions .env-mini:nth-child(2) { transform: translateY(-6px) rotate(-4deg); }
+#bordino-directions .env-mini:nth-child(3) { transform: rotate(5deg); }
+#bordino-directions .env-go { justify-self: stretch; justify-content: center; min-height: 48px; font-size: 15px; }
+
+/* the row of envelopes: where you are, which are open (open ones can be read again) */
+#bordino-directions .env-strip { display: flex; justify-content: center; gap: 10px; }
+#bordino-directions .env-dot {
+	display: grid; place-items: center; width: 46px; height: 34px; padding: 0; border-radius: 7px; cursor: pointer;
+	border: 1px solid var(--bd-border); background: var(--bd-surface); color: var(--bd-muted); position: relative;
+}
+#bordino-directions .env-dot:disabled { opacity: .45; cursor: default; }
+#bordino-directions .env-dot svg { width: 16px; height: 16px; }
+#bordino-directions .env-dot-flap { position: absolute; inset: 0 0 auto; height: 15px;
+	background: linear-gradient(to bottom left, transparent 48%, var(--bd-border) 50%, transparent 54%) right / 50% 100% no-repeat,
+		linear-gradient(to bottom right, transparent 48%, var(--bd-border) 50%, transparent 54%) left / 50% 100% no-repeat; }
+#bordino-directions .env-dot-open { background: var(--bd-tint); color: var(--bd-accent); }
+#bordino-directions .env-dot-now { border-color: var(--bd-accent); box-shadow: 0 0 0 2px var(--bd-accent); }
+#bordino-directions .env-dot:focus-visible { outline: 3px solid var(--bd-focus, var(--bd-accent)); outline-offset: 2px; }
+
+/* the player's options: calm, equal, never marked right or wrong */
+#bordino-directions .env-options { display: grid; gap: 10px; }
+#bordino-directions .env-option {
+	min-height: 52px; padding: 12px 14px; border-radius: 12px; cursor: pointer; text-align: center;
+	border: 1px solid var(--bd-border); background: var(--bd-bg); color: var(--bd-fg); font: inherit; font-size: 15px; line-height: 1.7;
+	transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
+}
+#bordino-directions .env-option:hover { border-color: var(--bd-accent); }
+#bordino-directions .env-option:active { transform: scale(.98); }
+#bordino-directions .env-option:focus-visible { outline: 3px solid var(--bd-focus, var(--bd-accent)); outline-offset: 2px; }
+#bordino-directions .env-option-picked { border-color: var(--bd-accent); background: var(--bd-tint); }
+
+/* opened: the player's pick (as it was), then the sender's letter rising out of the envelope */
+#bordino-directions .env-mine { display: grid; gap: 2px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--bd-bg); border: 1px dashed var(--bd-border); }
+#bordino-directions .env-mine small, #bordino-directions .env-letter small { font-size: 11.5px; color: var(--bd-muted); }
+#bordino-directions .env-mine span { font-size: 14.5px; }
+#bordino-directions .env-letter {
+	position: relative; display: grid; gap: 6px; padding: 18px 16px 16px; border-radius: 12px; text-align: right;
+	background: var(--bd-bg); border: 1px solid var(--bd-border); box-shadow: 0 6px 18px #00000014;
+	animation: env-rise .45s ease-out both;
+}
+#bordino-directions .env-letter b { font-size: 16.5px; line-height: 1.7; color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .env-letter p { margin: 0; font-size: 15px; line-height: 2.05; white-space: pre-line; }
+#bordino-directions .env-letter-flap { position: absolute; top: -1px; inset-inline: 22%; height: 10px; border-radius: 0 0 10px 10px; background: var(--bd-tint); }
+@keyframes env-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the birthday note */
+#bordino-directions .env-note { padding-top: 26px; }
+#bordino-directions .env-note::before { display: none; }
+#bordino-directions .env-note-text { text-align: right; font-size: 16px; }
+#bordino-directions .env-done { margin: 0; display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 700; color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .env-done svg { width: 20px; height: 20px; }
+/* «منم یکی بسازم»: there, but quiet (after the note, never before it) */
+#bordino-directions .env-remix { justify-self: center; font-size: 13px; color: var(--bd-muted); text-decoration: underline; text-underline-offset: 4px; padding: 6px 10px; }
+#bordino-directions .env-problem { margin: 0; font-size: 13px; color: var(--bd-negative, #b3261e); }
+
+@media (max-width: 360px) {
+	#bordino-directions .env-card { padding: 42px 14px 16px; }
+	#bordino-directions .env-option { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#bordino-directions .env-letter { animation: none; }
+	#bordino-directions .env-option { transition: none; }
+}
+
+/* The «اولین دیدار» editor (2026-12-05): three decisions, each with its note; the invitations; the
+   possible outcomes; «از نگاه بازیکن ببین» always at hand. */
+#bordino-directions .fm-editor { display: grid; gap: 12px; }
+#bordino-directions .fm-editor textarea { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.9; }
+#bordino-directions .fm-lead { margin: 0 0 10px; line-height: 1.9; }
+#bordino-directions .fm-look { width: 100%; justify-content: center; min-height: 46px; }
+#bordino-directions .fm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }
+#bordino-directions .fm-chips .ng-chip { white-space: normal; text-align: center; line-height: 1.6; }
+#bordino-directions .fm-reset { font-size: 12px; margin-top: 4px; }
+#bordino-directions .fm-invites { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+#bordino-directions .fm-invites li { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--bd-border); border-radius: 12px; background: var(--bd-bg); }
+#bordino-directions .fm-invites li.fm-on { border-color: var(--bd-accent); }
+#bordino-directions .fm-switch { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 32px; }
+#bordino-directions .fm-switch input { width: 20px; height: 20px; accent-color: var(--bd-accent); }
+#bordino-directions .fm-outcomes { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bd-tint); }
+#bordino-directions .fm-outcomes p { margin: 6px 0; font-size: 13px; line-height: 1.9; }
+#bordino-directions .fm-outcomes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#bordino-directions .fm-outcomes li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--bd-surface); }
+#bordino-directions .fm-outcomes small { color: var(--bd-muted); font-size: 11.5px; }
+#bordino-directions .fm-outcomes span { font-size: 13.5px; line-height: 1.9; }
+#bordino-directions .fm-next { display: flex; flex-wrap: wrap; gap: 8px; }
+#bordino-directions .fm-next > * { flex: 1 1 160px; justify-content: center; min-height: 46px; }

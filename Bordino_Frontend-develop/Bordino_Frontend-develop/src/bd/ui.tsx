@@ -674,7 +674,7 @@ export function useNavFromPath(): NavKey {
 }
 
 /** Copies `text` (the Clipboard API on https, the old select-and-copy way elsewhere) and says so. */
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label, visible = false }: { text: string; label: string; visible?: boolean }) {
 	const [state, setState] = useState<"idle" | "done" | "failed">("idle");
 	const copy = async () => {
 		let ok = false;
@@ -705,9 +705,9 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 		window.setTimeout(() => setState("idle"), 2000);
 	};
 	return (
-		<button type="button" className="bd-copy" onClick={copy} aria-label={label} title={label}>
+		<button type="button" className={visible ? "bd-copy bd-action bd-copy-wide" : "bd-copy"} onClick={copy} aria-label={label} title={label}>
 			<Icon name={state === "done" ? "check" : "copy"} />
-			<span aria-live="polite">{state === "done" ? "کپی شد" : state === "failed" ? "کپی نشد" : ""}</span>
+			<span aria-live="polite">{state === "done" ? "کپی شد" : state === "failed" ? "کپی نشد" : visible ? label : ""}</span>
 		</button>
 	);
 }

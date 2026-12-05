@@ -16,7 +16,13 @@ fixed set of types the mission engine already checks on the server.
 
 Stage types: question, puzzle (an answer; text or number), choice (one right option), qr (the
 place's QR), location (the phone at the place), staff (a code the staff give), media (read, then
-«ادامه»), reward (a coupon or message, then «ادامه»).
+«ادامه»), reward (a coupon or message, then «ادامه»), reveal (2026-12-05: pick any option, then the
+creator's note opens — the same note for every option, or each option's own; nothing is scored).
+
+A reveal stage's "reveal": {"mode": "same"|"each", "head", "text", "items": [{"head", "text"}],
+"quiet": [option indexes not echoed back]}; any stage's "continue": its next button's words.
+"presentation": {"kind": ""|"envelopes", "start": the start button's words, "remix": a template key};
+"first_meeting": the «اولین دیدار» template's choices (first_meeting.py builds the stages from them).
 """
 
 import json
@@ -33,7 +39,7 @@ from dateutil.relativedelta import relativedelta
 from apps.missions import leaderboard as boards
 
 SCHEMA = 1
-STAGE_TYPES = ("question", "puzzle", "choice", "qr", "location", "staff", "media", "reward")
+STAGE_TYPES = ("question", "puzzle", "choice", "qr", "location", "staff", "media", "reward", "reveal")
 # The proof each stage type compiles to (MysteryStep.Proof).
 PROOF_OF = {
     "question": "answer",
@@ -44,7 +50,10 @@ PROOF_OF = {
     "staff": "staff",
     "media": "info",
     "reward": "info",
+    "reveal": "reveal",
 }
+REVEAL_MODES = ("same", "each")
+PRESENTATIONS = ("", "envelopes")
 MAX_STAGES = 20
 MAX_BYTES = 64 * 1024
 MAX_STAGE_POINTS = 50_000  # (1 coin = 1 toman since 2026-11-12; was 500)
@@ -159,6 +168,29 @@ def _when(value) -> str | None:
     return parsed.isoformat() if parsed else None
 
 
+def _reveal(raw) -> dict:
+    r = raw if isinstance(raw, dict) else {}
+    items = r.get("items") if isinstance(r.get("items"), list) else []
+    quiet = r.get("quiet") if isinstance(r.get("quiet"), list) else []
+    return {
+        "mode": r.get("mode") if r.get("mode") in REVEAL_MODES else "same",
+        "head": _text(r.get("head"), 120),
+        "text": _text(r.get("text"), 1500),
+        "items": [{"head": _text(i.get("head"), 120), "text": _text(i.get("text"), 1500)} for i in items[:8] if isinstance(i, dict)],
+        "quiet": sorted({int(q) for q in quiet[:8] if isinstance(q, int) and 0 <= q < 8}),
+    }
+
+
+def _presentation(raw) -> dict:
+    p = raw if isinstance(raw, dict) else {}
+    remix = _text(p.get("remix"), 40)
+    return {
+        "kind": p.get("kind") if p.get("kind") in PRESENTATIONS else "",
+        "start": _text(p.get("start"), 60),
+        "remix": remix if re.fullmatch(r"[a-z_]{1,40}", remix or "") else "",
+    }
+
+
 def clean(definition) -> dict:
     """The definition in its stored form: known keys only, every value bounded (unknown keys and
     oversized texts dropped). It may still be incomplete (a draft); `check` says what is missing."""
@@ -191,8 +223,13 @@ def clean(definition) -> dict:
         "completion_message": _text(definition.get("completion_message"), 1000),
         "availability": availability(definition.get("availability"), definition.get("ends_at")),
         "leaderboard": boards.clean(definition.get("leaderboard")),
+        "presentation": _presentation(definition.get("presentation")),
         "stages": [],
     }
+    if isinstance(definition.get("first_meeting"), dict):
+        from apps.gamemaster import first_meeting  # pylint: disable=import-outside-toplevel
+
+        out["first_meeting"] = first_meeting.clean_choices(definition["first_meeting"])
     if out["availability"]["expiry"] != "date":
         out["ends_at"] = None  # (the end is then a duration, or none)
     stages = definition.get("stages") if isinstance(definition.get("stages"), list) else []
@@ -229,6 +266,8 @@ def clean(definition) -> dict:
                 "points": _int(raw.get("points"), 0, MAX_STAGE_POINTS) or 0,
                 "time_limit_s": _int(raw.get("time_limit_s"), 10, 86_400),
                 "coupon": _text(raw.get("coupon"), 120),
+                "reveal": _reveal(raw.get("reveal")) if kind == "reveal" else None,
+                "continue": _text(raw.get("continue"), 60),
             }
         )
     return out
@@ -280,6 +319,18 @@ def check(definition: dict) -> dict:
                 errors[f"{p}.options"] = "گزینه‌ها نباید تکراری باشند."
             elif not s["answers"] or s["answers"][0] not in s["options"]:
                 errors[f"{p}.answers"] = "گزینهٔ درست را انتخاب کنید."
+        if t == "reveal":
+            r = s["reveal"]
+            if not s["question"]:
+                errors[f"{p}.question"] = "پرسش را بنویسید."
+            if not s["options"]:
+                errors[f"{p}.options"] = "دست‌کم یک گزینه بنویسید."
+            elif len(set(s["options"])) != len(s["options"]):
+                errors[f"{p}.options"] = "گزینه‌ها نباید تکراری باشند."
+            elif r["mode"] == "each" and (len(r["items"]) != len(s["options"]) or not all(i["text"] for i in r["items"])):
+                errors[f"{p}.reveal"] = "برای هر گزینه متنی بنویسید که بعد از انتخابش دیده شود."
+            elif r["mode"] == "same" and not r["text"]:
+                errors[f"{p}.reveal"] = "متنی را بنویسید که بعد از انتخاب دیده شود."
         if t == "staff" and not s["staff_code"]:
             errors[f"{p}.staff_code"] = "کدی را که کارکنان محل می‌گویند بنویسید."
         needs_point = t == "location" or s["check_location"]
@@ -320,13 +371,14 @@ def compile_steps(definition: dict) -> list[dict]:
                 "proof": proof,
                 "question": s["question"],
                 "answers": "|".join(s["answers"]) if proof in ("answer", "choice") else "",
+                "reveal": {**(s["reveal"] or {}), "continue": s.get("continue", "")} if proof == "reveal" else ({"continue": s["continue"]} if s.get("continue") else {}),
                 "answer_type": s["answer_type"],
-                "options": s["options"] if proof == "choice" else [],
+                "options": s["options"] if proof in ("choice", "reveal") else [],
                 "staff_code": s["staff_code"] if proof == "staff" else "",
                 "latitude": f"{s['lat']:.6f}" if has_point(s) else None,
                 "longitude": f"{s['lng']:.6f}" if has_point(s) else None,
                 "radius_m": s["radius_m"],
-                "check_location": bool(s["check_location"] and proof in ("answer", "staff", "choice", "info")),
+                "check_location": bool(s["check_location"] and proof in ("answer", "staff", "choice", "info")),  # (never a reveal)
                 "qr_rotating": bool(s.get("qr_rotating")) and proof == "qr",
                 "time_limit_s": s["time_limit_s"],
                 "coupon_text": s["coupon"],

@@ -14,6 +14,8 @@ from apps.gamemaster.views import (
     ProfileView,
     QrView,
     ShareView,
+    TemplateBuildView,
+    TemplateSampleView,
     TemplatesView,
     UploadView,
 )
@@ -21,6 +23,8 @@ from apps.gamemaster.views import (
 urlpatterns = [
     path("api/v1/gm/profile/", ProfileView.as_view(), name="gm_profile"),
     path("api/v1/gm/templates/", TemplatesView.as_view(), name="gm_templates"),
+    path("api/v1/gm/templates/<slug:key>/sample/", TemplateSampleView.as_view(), name="gm_template_sample"),
+    path("api/v1/gm/templates/<slug:key>/build/", TemplateBuildView.as_view(), name="gm_template_build"),
     path("api/v1/gm/dashboard/", DashboardView.as_view(), name="gm_dashboard"),
     path("api/v1/gm/uploads/", UploadView.as_view(), name="gm_upload"),
     path("api/v1/gm/games/", GamesView.as_view(), name="gm_games"),

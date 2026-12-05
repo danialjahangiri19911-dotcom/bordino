@@ -26,6 +26,7 @@ import {
 	startMystery,
 	useMystery,
 } from "../missions/mystery";
+import { EnvelopeMystery } from "../gm/envelopes/adapters";
 import { AppShell, EmptyState, LoadState, R } from "../ui";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -122,6 +123,7 @@ const PROOF_HELP: Record<Current["proof"], string> = {
 	staff: "به محل که رسیدی، از کارکنان آنجا «کد بردینو» را بگیر.",
 	choice: "گزینهٔ درست را انتخاب کن.",
 	info: "بخوان و «ادامه» را بزن.",
+	reveal: "یکی را انتخاب کن؛ درست و غلط ندارد.",
 };
 
 /** «۲:۰۵» */
@@ -338,7 +340,7 @@ function CurrentStep({
 				</p>
 			) : null}
 			<StageTimer key={step.id} step={step} />
-			{step.proof === "choice" && !(oldApp && step.check_location) ? (
+			{(step.proof === "choice" || step.proof === "reveal") && !(oldApp && step.check_location) ? (
 				<div className="my-choices">
 					{step.question ? (
 						<p className="my-question">{step.question}</p>
@@ -381,7 +383,8 @@ function CurrentStep({
 					onClick={() => onProve({})}
 				>
 					{busy ? <Icon name="loader-circle" className="bd-spin" /> : null}{" "}
-					ادامه <Icon name="arrow-right" />
+					{/* (a stage's own button words, e.g. «بازش کن، فضول 😄»; else «ادامه») */}
+					{step.continue_label || "ادامه"} <Icon name="arrow-right" />
 				</button>
 			) : null}
 			{step.proof === "gps" && !oldApp ? (
@@ -568,6 +571,16 @@ export default function Mystery({ id }: { id: string }) {
 		return (
 			<AppShell nav="earn" title="معمای شهری">
 				<LoadState loading={isLoading} error={error} onRetry={refetch} />
+			</AppShell>
+		);
+	}
+
+	// A game shown as envelopes (Game Master «اولین دیدار», 2026-12-05): one envelope at a time, its
+	// picks recorded by the server; the usual clue list is not used.
+	if (m.presentation?.kind === "envelopes") {
+		return (
+			<AppShell nav="earn" title={m.title}>
+				<EnvelopeMystery mystery={m} onChange={setLive} />
 			</AppShell>
 		);
 	}

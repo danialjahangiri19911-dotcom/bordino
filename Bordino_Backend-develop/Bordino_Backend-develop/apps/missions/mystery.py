@@ -368,11 +368,42 @@ def _matches(step: MysteryStep, given: str) -> bool:
 # takes the mystery's hint_penalty percent of the step's points; the answer leaves none.
 
 
+def reveal_option(step: MysteryStep, given: str) -> str | None:
+    """The option of a «reveal» step that `given` names (its exact text, or its number from 1), or None."""
+    options = [str(o) for o in (step.options or [])]
+    given = (given or "").strip()
+    if given in options:
+        return given
+    key = normalize(given)
+    for option in options:
+        if normalize(option) == key:
+            return option
+    if given.isdigit() and 1 <= int(given) <= len(options):
+        return options[int(given) - 1]
+    return None
+
+
+def revealed(step: MysteryStep, choice: str) -> dict:
+    """What a «reveal» step shows once opened with `choice`: the creator's head line and note (the same
+    for every option, or the picked option's own), and whether to echo the player's pick back."""
+    r = step.reveal if isinstance(step.reveal, dict) else {}
+    options = [str(o) for o in (step.options or [])]
+    index = options.index(choice) if choice in options else -1
+    if r.get("mode") == "each":
+        items = r.get("items") if isinstance(r.get("items"), list) else []
+        item = items[index] if 0 <= index < len(items) and isinstance(items[index], dict) else {}
+        head, text = item.get("head", ""), item.get("text", "")
+    else:
+        head, text = r.get("head", ""), r.get("text", "")
+    quiet = r.get("quiet") if isinstance(r.get("quiet"), list) else []
+    return {"choice": choice, "echo": index not in quiet and index >= 0, "head": str(head or ""), "text": str(text or "")}
+
+
 def hint_levels(step: MysteryStep) -> list[str]:
     """The kinds of the step's help levels, in order: "text" (one per hint line), "place" (a step at
     a real place), "answer" (an answer or choice step). A read-only step has none."""
-    if step.proof == Proof.INFO:
-        return []
+    if step.proof in (Proof.INFO, Proof.REVEAL):
+        return []  # (a reveal has nothing to find: any option opens it)
     levels = ["text"] * len(step.hint_lines())
     if step.is_place:
         levels.append("place")
@@ -436,7 +467,7 @@ def reveal_hint(customer: Customer, mystery_id, step_id) -> MysteryRun:
         return run
 
 
-def _pay(run: MysteryRun, step: MysteryStep, method: str, distance=None, accuracy=None) -> Result:
+def _pay(run: MysteryRun, step: MysteryStep, method: str, distance=None, accuracy=None, choice: str = "") -> Result:
     """Records the visit, pays the step (less its help) and the finish bonus after the last step."""
     mystery = run.mystery
     now = timezone.now()
@@ -447,7 +478,7 @@ def _pay(run: MysteryRun, step: MysteryStep, method: str, distance=None, accurac
         points = 0  # a choice is one guess: trying every option must not pay (the stage still opens the next)
     checkin = MysteryCheckin.objects.create(
         run=run, step=step, customer=run.customer, method=method, points=points, hints_used=run.hints_used,
-        distance_m=distance, accuracy_m=accuracy,
+        distance_m=distance, accuracy_m=accuracy, choice=choice[:120],
     )
     if points:
         # The points reach the points wallet through the ActivityTransaction post_save signal.
@@ -544,6 +575,13 @@ def checkin(customer: Customer, mystery_id, step_id, data: dict) -> Result:
             distance, accuracy = check_location(step, data)
         if step.proof in (Proof.GPS, Proof.INFO):
             return _pay(run, step, step.proof, distance, accuracy)
+        if step.proof == Proof.REVEAL:
+            # (2026-12-05) any of its options opens the creator's note: nothing is right or wrong, no
+            # tries are counted; the pick is kept so the same note shows again later.
+            picked = reveal_option(step, str(data.get("answer") or ""))
+            if picked is None:
+                raise MissionError("یکی از گزینه‌ها را انتخاب کن.", "invalid")
+            return _pay(run, step, step.proof, distance, accuracy, choice=picked)
         given = str(data.get("code" if step.proof == Proof.STAFF else "answer") or "")[:100]
         if not normalize(given):
             raise MissionError("کد کارکنان را بنویس." if step.proof == Proof.STAFF else "پاسخ را بنویس.", "invalid")
@@ -559,7 +597,10 @@ def checkin(customer: Customer, mystery_id, step_id, data: dict) -> Result:
             refusal = MissionError(f"{noun} درست نیست. چند بار اشتباه شد؛ {minutes} دقیقهٔ دیگر دوباره امتحان کن.", "locked")
         else:
             left = WRONG_LIMIT - run.wrong_tries
-            if step.proof == Proof.CHOICE:
+            if step.proof == Proof.CHOICE and not step.points:
+                # (a stage that pays nothing — a personal game: nothing was lost; just look again)
+                refusal = MissionError("این گزینه نیست؛ یه بار دیگه نگاه کن.", "wrong")
+            elif step.proof == Proof.CHOICE:
                 refusal = MissionError("این گزینه درست نیست؛ سکهٔ این مرحله از دست رفت، ولی می‌توانی ادامه بدهی.", "wrong")
             else:
                 refusal = MissionError(f"{noun} درست نیست؛ {left} بار دیگر می‌توانی امتحان کنی.", "wrong")

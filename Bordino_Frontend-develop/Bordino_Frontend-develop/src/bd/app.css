@@ -1368,3 +1368,12 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 #bordino-directions :is(.rt-style-option[aria-checked="true"], .rt-theme-option[aria-checked="true"]) .rt-style-mark { color: var(--sel-fg) !important; }
 /* (Dowr's turn-order arrow at the table's centre: the yellow accent on cream was 1.3:1 in Neubrutalism light) */
 #bordino-directions .dr.dr-brutal .dr-table-center svg { color: var(--p-ink); }
+
+/* Game Master: a ready template (2026-12-05, «اولین دیدار»): its sample to try and its own copy, two
+   actions on one card (the card itself is not a button). It takes the row's full width. */
+#bordino-directions .gm-template-ready { cursor: default; grid-column: 1 / -1; gap: 6px; }
+#bordino-directions .gm-template-ready .bd-tag { align-self: flex-start; font-size: 10px; padding: 2px 8px; }
+#bordino-directions .gm-template-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; width: 100%; }
+#bordino-directions .gm-template-actions > * { flex: 1 1 140px; justify-content: center; }
+/* A copy button that says what it copies (2026-12-05: «لینک بازی رو کپی کن»): full width, its words shown. */
+#bordino-directions .bd-copy.bd-copy-wide { flex: 1 1 100%; justify-content: center; min-height: 48px; gap: 8px; }

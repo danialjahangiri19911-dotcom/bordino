@@ -409,6 +409,7 @@ def mystery_detail(view: mystery.View) -> dict:
     m, run = view.mystery, view.run
     body = mystery_card(view)
     body["story"] = m.story
+    body["presentation"] = m.presentation if isinstance(m.presentation, dict) else {}
     body["completion_message"] = m.completion_message if run and run.status == run.Status.COMPLETED else ""
     steps = mystery.steps_of(m)
     visits = {c.step_id: c for c in run.checkins.all()} if run else {}
@@ -428,8 +429,12 @@ def mystery_detail(view: mystery.View) -> dict:
     shown = []
     for number, step in enumerate(steps, 1):
         item = {"id": str(step.pk), "number": number, "points": step.points}
+        cont = (step.reveal or {}).get("continue", "") if isinstance(step.reveal, dict) else ""
         if step.pk in visits:
-            item.update(state="done", clue=step.clue, place=_place(step), visited_at=visits[step.pk].create_time.isoformat())
+            item.update(state="done", clue=step.clue, place=_place(step), visited_at=visits[step.pk].create_time.isoformat(), proof=step.proof, continue_label=cont)
+            if step.proof == MysteryStep.Proof.REVEAL:
+                # the creator's note for what this player picked (the same note again on every visit)
+                item.update(question=step.question, options=list(step.options or []), reveal=mystery.revealed(step, visits[step.pk].choice))
         elif current is not None and step.pk == current.pk:
             help_now = mystery.hint_view(step, m, run.hints_used)
             if step.proof == MysteryStep.Proof.CHOICE and (run.wrong_tries or run.locked_until):
@@ -444,10 +449,11 @@ def mystery_detail(view: mystery.View) -> dict:
                 answer_type=step.answer_type if step.proof == MysteryStep.Proof.ANSWER else "text",
                 **help_now,
                 proof=step.proof,
-                options=list(step.options or []) if step.proof == MysteryStep.Proof.CHOICE else [],
+                options=list(step.options or []) if step.proof in (MysteryStep.Proof.CHOICE, MysteryStep.Proof.REVEAL) else [],
+                continue_label=cont,
                 time_limit_s=step.time_limit_s,
                 time_left_s=limit_left,
-                question=step.question if step.proof in (MysteryStep.Proof.ANSWER, MysteryStep.Proof.CHOICE) else "",
+                question=step.question if step.proof in (MysteryStep.Proof.ANSWER, MysteryStep.Proof.CHOICE, MysteryStep.Proof.REVEAL) else "",
                 check_location=step.proof == MysteryStep.Proof.GPS or step.check_location,
                 radius_m=step.radius_m,
             )

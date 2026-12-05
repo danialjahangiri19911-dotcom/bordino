@@ -49,12 +49,14 @@ import {
 import AvailabilitySetup from "./AvailabilitySetup";
 import BoardSetup from "./BoardSetup";
 import NumberInput from "./NumberInput";
+import FirstMeetingEditor from "./envelopes/FirstMeetingEditor";
 import { LeaderList } from "../board";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { gameErrorMessage } from "@/api/games/request";
 
 type Tab =
+	| "meeting"
 	| "info"
 	| "stages"
 	| "board"
@@ -71,6 +73,13 @@ const TABS: [Tab, string][] = [
 	["rewards", "۵. جایزه و بودجه"],
 	["preview", "۶. امتحان"],
 	["publish", "۷. ارسال و انتشار"],
+	["stats", "آمار"],
+];
+// «اولین دیدار، از اون طرف میز» (2026-12-05): its own two steps — the three choices, then sending.
+const FIRST_MEETING = "first_meeting";
+const FM_TABS: [Tab, string][] = [
+	["meeting", "۱. سه انتخاب"],
+	["publish", "۲. ارسال و لینک بازی"],
 	["stats", "آمار"],
 ];
 const STAGE_TYPES: StageType[] = [
@@ -92,6 +101,7 @@ const STAGE_HELP: Record<StageType, string> = {
 	staff: "کارکنان محل یک کد به بازیکن می‌گویند.",
 	media: "یک متن یا تصویر؛ بازیکن «ادامه» را می‌زند.",
 	reward: "یک کد تخفیف یا پیام هدیه نشان داده می‌شود.",
+	reveal: "بازیکن یک گزینه را انتخاب می‌کند و بعد جواب سازنده باز می‌شود (درست و غلط ندارد).",
 };
 
 // The map (Leaflet) only in the browser, and only once a stage's place is edited.
@@ -924,6 +934,7 @@ const FIELD_NAME: Record<string, string> = {
 /** Where a game-level problem is fixed: its step of the editor and a name for it. */
 const SECTION_OF: [RegExp, Tab, string][] = [
 	[/^title$/, "info", "اطلاعات · عنوان بازی"],
+	[/^first_meeting\./, "meeting", "سه انتخاب"],
 	[/^(stages|images)$/, "stages", "مرحله‌ها"],
 	[/^leaderboard\./, "board", "رقابت و جدول"],
 	[/^audience\./, "audience", "مخاطب"],
@@ -1104,6 +1115,7 @@ export default function Editor({ id }: { id: string }) {
 		if (server && !draft) {
 			setDraft(server.draft);
 			setProblems(server.problems);
+			if (server.template === FIRST_MEETING) setTab("meeting");
 		}
 	}, [server, draft]);
 
@@ -1196,6 +1208,9 @@ export default function Editor({ id }: { id: string }) {
 	}
 	const d = draft;
 	const set = (patch: Partial<Definition>) => update({ ...d, ...patch });
+	// (its stages are built on the server from its choices: their checks are the choices' own)
+	const fm = server.template === FIRST_MEETING && !!d.first_meeting;
+	const shownProblems = fm ? Object.fromEntries(Object.entries(problems).filter(([k]) => !k.startsWith("stages"))) : problems;
 	const setStage = (i: number, patch: Partial<Stage>) =>
 		update({
 			...d,
@@ -1310,7 +1325,7 @@ export default function Editor({ id }: { id: string }) {
 				</Notice>
 			) : null}
 			<nav className="gm-tabs" aria-label="مراحل ساخت بازی">
-				{TABS.filter(
+				{(fm ? FM_TABS : TABS).filter(
 					([k]) => k !== "stats" || live || server.status === "archived" || server.status === "expired",
 				).map(([k, label]) => (
 					<button
@@ -1323,6 +1338,18 @@ export default function Editor({ id }: { id: string }) {
 					</button>
 				))}
 			</nav>
+
+			{tab === "meeting" && fm && d.first_meeting ? (
+				<FirstMeetingEditor
+					choices={d.first_meeting}
+					title={d.title}
+					locked={locked}
+					problems={shownProblems}
+					onChange={(first_meeting) => set({ first_meeting })}
+					onTitle={(title) => set({ title })}
+					onNext={() => setTab("publish")}
+				/>
+			) : null}
 
 			{tab === "info" ? (
 				<Panel title="اطلاعات بازی">
@@ -1688,9 +1715,9 @@ export default function Editor({ id }: { id: string }) {
 							) : null}
 						</div>
 					) : null}
-					{Object.keys(problems).length && !locked ? (
+					{Object.keys(shownProblems).length && !locked ? (
 						<ProblemList
-							problems={problems}
+							problems={shownProblems}
 							d={d}
 							go={(t, stageId) => {
 								setTab(t);
@@ -1709,7 +1736,7 @@ export default function Editor({ id }: { id: string }) {
 						<button
 							type="button"
 							className="bd-action"
-							disabled={!!action.busy || !!Object.keys(problems).length}
+							disabled={!!action.busy || !!Object.keys(shownProblems).length}
 							onClick={() => void act("submit")}
 						>
 							<Icon name="shield-check" />{" "}
@@ -1800,7 +1827,7 @@ export default function Editor({ id }: { id: string }) {
 							)}
 						</div>
 					) : null}
-					<ShareBox info={share.data?.result} title={d.title} />
+					<ShareBox info={share.data?.result} title={d.title} copyLabel={fm ? "لینک بازی رو کپی کن" : undefined} />
 					{live ? (
 						<LiveTools
 							game={server}
@@ -1864,7 +1891,7 @@ export default function Editor({ id }: { id: string }) {
 
 /** The game's link and its QR, to send or print: a private game's invite link is there from the
  * first draft (it opens the game once published); a public game's page once it is published. */
-function ShareBox({ info, title }: { info: ShareInfo | undefined; title: string }) {
+function ShareBox({ info, title, copyLabel }: { info: ShareInfo | undefined; title: string; copyLabel?: string }) {
 	const [shared, setShared] = useState<string | null>(null);
 	if (!info?.url) return null;
 	const invite = info.kind === "invite";
@@ -1893,7 +1920,7 @@ function ShareBox({ info, title }: { info: ShareInfo | undefined; title: string 
 			</small>
 			<div className="gm-invite">
 				<code dir="ltr">{info.url}</code>
-				<CopyButton text={info.url} label={`کپی ${name}`} />
+				<CopyButton text={info.url} label={copyLabel ?? `کپی ${name}`} visible={!!copyLabel} />
 				{canShare ? (
 					<button type="button" className="bd-secondary" onClick={() => void send()}>
 						<Icon name="share-2" /> فرستادن

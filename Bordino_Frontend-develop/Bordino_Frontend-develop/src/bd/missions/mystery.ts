@@ -6,7 +6,16 @@ import useQuery from "@/libs/http/query";
 
 /** «معمای شهری»: a chain of clues, each solved at a real place (a café, a shop, a landmark). */
 export type MysteryState = "available" | "in_progress" | "done" | "upcoming" | "expired" | "full" | "inactive" | "empty";
-export type MysteryProof = "qr" | "gps" | "answer" | "staff" | "choice" | "info";
+export type MysteryProof = "qr" | "gps" | "answer" | "staff" | "choice" | "info" | "reveal";
+
+/** What a «reveal» step showed once opened (2026-12-05): the player's pick (echoed back or not) and
+ * the creator's head line and note for it. */
+export interface MysteryReveal {
+	choice: string;
+	echo: boolean;
+	head: string;
+	text: string;
+}
 
 export interface MysteryCard {
 	id: string;
@@ -54,7 +63,21 @@ export type MysteryHint =
 	| { kind: "answer"; answer: string };
 
 export type MysteryStep =
-	| { id: string; number: number; points: number; state: "done"; clue: string; place: MysteryPlace; visited_at: string }
+	| {
+			id: string;
+			number: number;
+			points: number;
+			state: "done";
+			clue: string;
+			place: MysteryPlace;
+			visited_at: string;
+			proof?: MysteryProof;
+			continue_label?: string;
+			/** A «reveal» step: its question, options and what the player's pick opened. */
+			question?: string;
+			options?: string[];
+			reveal?: MysteryReveal;
+	  }
 	| {
 			id: string;
 			number: number;
@@ -82,11 +105,15 @@ export type MysteryStep =
 			/** The phone's location is checked too (a GPS step, or an answer / staff code with it). */
 			check_location: boolean;
 			radius_m: number;
+			/** The words of the button after this step (envelopes). */
+			continue_label?: string;
 	  }
 	| { id: string; number: number; points: number; state: "locked" };
 
 export interface MysteryDetail extends MysteryCard {
 	story: string;
+	/** {kind: "envelopes"}: shown as envelopes, one at a time (Game Master «اولین دیدار»). */
+	presentation?: { kind?: string; start?: string; remix?: string };
 	/** The creator's message once the game is finished. */
 	completion_message?: string;
 	run: {

@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from drf_spectacular.utils import extend_schema
 
-from apps.gamemaster import budget, schema, services, starters
+from apps.gamemaster import budget, first_meeting, schema, services, starters
 from apps.gamemaster.models import CreatorProfile, Game, GameAsset, GameVersion
 from apps.missions import leaderboard as boards
 from apps.missions import mystery as engine
@@ -236,6 +236,38 @@ class TemplatesView(APIView):
     @extend_schema(tags=TAGS, summary="Starting templates")
     def get(self, request):
         return Response({"templates": starters.listing()})
+
+
+class TemplateSampleView(APIView):
+    """A template's sample, to play as it is (2026-12-05, «نمونه رو بازی کن»): nothing is created."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(tags=TAGS, summary="A template's playable sample (no draft is created)")
+    def get(self, request, key):
+        d = starters.sample(key)
+        if d is None:
+            return _error(services.GameMasterError("این قالب نمونه ندارد.", "not_found"))
+        body = {"template": key, "definition": schema.clean(d)}
+        if key == first_meeting.KEY:
+            body["catalog"] = first_meeting.catalog()
+        return Response(body)
+
+
+class TemplateBuildView(APIView):
+    """The «اولین دیدار» game as the creator's current choices would make it, to see «از نگاه بازیکن»
+    before (or without) saving: nothing is stored."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (GmThrottle,)
+
+    @extend_schema(tags=TAGS, summary="Build the «اولین دیدار» game from choices (preview; nothing saved)")
+    def post(self, request, key):
+        if key != first_meeting.KEY:
+            return _error(services.GameMasterError("این قالب ساختنی نیست.", "not_found"))
+        data = request.data if isinstance(request.data, dict) else {}
+        d = schema.clean(first_meeting.build(data.get("choices") or {}, title=str(data.get("title") or "")[:120]))
+        return Response({"definition": d, "problems": first_meeting.problems(d)})
 
 
 class GamesView(APIView):

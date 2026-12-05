@@ -284,6 +284,9 @@ def problems(game: Game, definition: dict, now=None) -> dict:
     Bordino's limits for this kind of game (how long it may run, its leaderboard)."""
     d = schema.clean(definition)
     errors = schema.check(d)
+    from apps.gamemaster import first_meeting  # pylint: disable=import-outside-toplevel
+
+    errors.update(first_meeting.problems(d))
     now = now or timezone.now()
     most = int(setting(f"GM_MAX_DAYS_{game.category.upper()}") or 0)
     if most > 0:
@@ -300,6 +303,12 @@ def problems(game: Game, definition: dict, now=None) -> dict:
     return errors
 
 
+def first_meeting_key() -> str:
+    from apps.gamemaster import first_meeting  # pylint: disable=import-outside-toplevel
+
+    return first_meeting.KEY
+
+
 def save_draft(user, game_id, definition: dict) -> Game:
     """Autosave: the working copy (it may be incomplete); never a submitted version."""
     with transaction.atomic():
@@ -307,6 +316,11 @@ def save_draft(user, game_id, definition: dict) -> Game:
         if game.status not in EDITABLE + PLAYED + (Status.APPROVED,):
             raise GameMasterError("این بازی الان در بررسی است و ویرایش نمی‌شود.", "locked")
         try:
+            if game.template == first_meeting_key():
+                # (its stages always come from its choices: first_meeting.py)
+                from apps.gamemaster import first_meeting  # pylint: disable=import-outside-toplevel
+
+                definition = first_meeting.rebuild(definition)
             game.draft = schema.clean(definition)
         except schema.DefinitionError as exc:
             raise GameMasterError(exc.args[0], "invalid", exc.errors) from exc
@@ -596,6 +610,7 @@ def _compile(game: Game, version: GameVersion, now=None) -> Mystery:
         age_max=audience.get("age_max"),
         gender=audience.get("gender") or "",
         budget_points=d.get("budget_points") or 0,
+        presentation=(lambda p: p if p.get("kind") else {})(schema.clean(d).get("presentation") or {}),
     )
     if d.get("cover"):
         mystery.cover.name = d["cover"]
@@ -1011,6 +1026,13 @@ def preview(user, game_id, stage_id: str, data: dict) -> PreviewResult:
                 pass  # the creator is not at the place: preview may skip the location
             else:
                 engine.check_location(step, data)
+        if step.proof == MysteryStep.Proof.REVEAL:
+            # (any option opens the creator's note: the preview shows the one this option opens)
+            picked = engine.reveal_option(step, str(data.get("answer") or ""))
+            if picked is None:
+                return PreviewResult(False, "یکی از گزینه‌ها را انتخاب کن.")
+            shown = engine.revealed(step, picked)
+            return PreviewResult(True, "\n".join(x for x in (shown["head"], shown["text"]) if x))
         if step.proof in (MysteryStep.Proof.ANSWER, MysteryStep.Proof.CHOICE, MysteryStep.Proof.STAFF):
             given = str(data.get("code" if step.proof == MysteryStep.Proof.STAFF else "answer") or "")[:100]
             if not engine._matches(step, given):  # pylint: disable=protected-access

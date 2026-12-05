@@ -20,7 +20,7 @@ export type GameStatus =
 	| "paused"
 	| "expired"
 	| "archived";
-export type StageType = "question" | "puzzle" | "choice" | "qr" | "location" | "staff" | "media" | "reward";
+export type StageType = "question" | "puzzle" | "choice" | "qr" | "location" | "staff" | "media" | "reward" | "reveal";
 
 export interface GmProfile {
 	/** Game Master is open to this account (Bordino opens it gradually). */
@@ -65,6 +65,45 @@ export interface Stage {
 	points: number;
 	time_limit_s: number | null;
 	coupon: string;
+	/** «reveal» (2026-12-05): what opens once an option is picked — the same note, or each option's own. */
+	reveal?: Reveal | null;
+	/** The words of the button after this stage. */
+	continue?: string;
+}
+
+export interface Reveal {
+	mode: "same" | "each";
+	head: string;
+	text: string;
+	items: { head: string; text: string }[];
+	/** Options whose pick is not echoed back (e.g. «یادم نیست، تو بگو!»). */
+	quiet: number[];
+}
+
+/** How the player's page shows the game: envelopes, its start button's words, «منم یکی بسازم»'s template. */
+export interface Presentation {
+	kind: "" | "envelopes";
+	start: string;
+	remix: string;
+}
+
+/** «اولین دیدار، از اون طرف میز»: the creator's choices (the server builds the stages from them). */
+export interface FirstMeetingChoices {
+	feeling: string;
+	feeling_note: string;
+	memory: string;
+	memory_note: string;
+	invites: Record<string, { on: boolean; text: string }>;
+	secret: string;
+	birthday_note: string;
+}
+
+export interface FirstMeetingCatalog {
+	feelings: { key: string; label: string; note: string }[];
+	memories: { key: string; label: string; note: string }[];
+	invites: { key: string; label: string; text: string }[];
+	prompts: { feeling: string; memory: string; invites: string; secret: string; one_invite: string; many_invites: string };
+	defaults: FirstMeetingChoices;
 }
 
 export interface Definition {
@@ -88,6 +127,8 @@ export interface Definition {
 	availability: Availability;
 	leaderboard: BoardConfig;
 	stages: Stage[];
+	presentation?: Presentation;
+	first_meeting?: FirstMeetingChoices;
 }
 
 /** When the game stops taking players, and what those already playing may still do. */
@@ -222,6 +263,10 @@ export interface Template {
 	summary: string;
 	icon: string;
 	stages: number;
+	/** «نمونه رو بازی کن»: a sample to play as it is (nothing is created). */
+	sample?: boolean;
+	/** A focused editor of its own (the template's key), else the usual one. */
+	editor?: string;
 }
 
 export interface Analytics {
@@ -269,6 +314,11 @@ export interface ShareInfo {
 }
 export const useShare = (id: string) => useQuery<ResponseApiData<ShareInfo>>({ url: `${GM}games/${id}/share/`, headers: true });
 
+export const useTemplateSample = (key: string) =>
+	useQuery<ResponseApiData<{ template: string; definition: Definition; catalog?: FirstMeetingCatalog }>>({ url: `${GM}templates/${key}/sample/`, headers: true });
+/** «از نگاه بازیکن ببین»: the «اولین دیدار» game from these choices (nothing is saved). */
+export const buildFirstMeeting = (choices: FirstMeetingChoices, title: string) =>
+	call<{ definition: Definition; problems: Record<string, string> }>("post", `${GM}templates/first_meeting/build/`, { choices, title });
 export const createGame = (category: Category, template: string | null) => call<{ game: GameFull }>("post", `${GM}games/`, { category, template });
 export const saveDraft = (id: string, draft: Definition) => call<{ game: GameFull }>("patch", `${GM}games/${id}/`, { draft });
 export type GameAction = "submit" | "publish" | "pause" | "resume" | "archive" | "duplicate";
@@ -313,6 +363,7 @@ export const STAGE_LABEL: Record<StageType, string> = {
 	staff: "کد کارکنان",
 	media: "متن یا تصویر",
 	reward: "جایزه / کد تخفیف",
+	reveal: "انتخاب و دیدن جواب من",
 };
 
 export const STAGE_ICON: Record<StageType, string> = {
@@ -324,6 +375,7 @@ export const STAGE_ICON: Record<StageType, string> = {
 	staff: "users",
 	media: "image",
 	reward: "gift",
+	reveal: "heart",
 };
 
 export function newStage(type: StageType, n: number): Stage {

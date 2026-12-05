@@ -227,7 +227,7 @@ export function NewGame() {
 	// A link to one template (the public «ساخت بازی تولد»: ?template=birthday): its kind is chosen and the
 	// template shown first, ready to tap (2026-11-27, product review). Nothing is created by opening it.
 	const [suggested, setSuggested] = useState<string | null>(null);
-	const suggestedRef = useRef<HTMLButtonElement | null>(null);
+	const suggestedRef = useRef<HTMLElement | null>(null);
 	useEffect(() => {
 		const id = new URLSearchParams(window.location.search).get("template");
 		const t = id ? templates.data?.result?.templates?.find((x) => x.id === id) : undefined;
@@ -270,10 +270,35 @@ export function NewGame() {
 				<Panel title="۲. از یک قالب شروع کن">
 					<LoadState loading={templates.isLoading} error={templates.error} onRetry={templates.refetch} />
 					<div className="gm-choice-grid">
-						{shown.map((t) => (
+						{shown.map((t) =>
+							t.sample ? (
+								// A ready game (2026-12-05, «اولین دیدار»): try the sample as it is, or make your own copy.
+								<div
+									key={t.id}
+									ref={(el) => {
+										if (t.id === suggested) suggestedRef.current = el;
+									}}
+									className={`gm-choice gm-template gm-template-ready${t.id === suggested ? " gm-template-suggested" : ""}`}
+								>
+									<Icon name={(t.icon as IconName) ?? "sparkles"} />
+									<span className="bd-tag">آماده‌ی بازی</span>
+									<b>{t.name}</b>
+									<small>{t.summary}</small>
+									<span className="gm-template-actions">
+										<Link className="bd-secondary" href={`/pwa/gm/sample/${encodeURIComponent(t.id)}`}>
+											<Icon name="play" /> نمونه رو بازی کن
+										</Link>
+										<button type="button" className="bd-action" disabled={!!busy} onClick={() => void create(t.id)}>
+											{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="pencil" />} برای خودمون بساز
+										</button>
+									</span>
+								</div>
+							) : (
 							<button
 								key={t.id}
-								ref={t.id === suggested ? suggestedRef : undefined}
+								ref={(el) => {
+									if (t.id === suggested) suggestedRef.current = el;
+								}}
 								type="button"
 								className={`gm-choice gm-template${t.id === suggested ? " gm-template-suggested" : ""}`}
 								disabled={!!busy}
@@ -287,7 +312,8 @@ export function NewGame() {
 								</small>
 								{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : null}
 							</button>
-						))}
+							),
+						)}
 						<button type="button" className="gm-choice gm-template" disabled={!!busy} onClick={() => void create(null)}>
 							<Icon name="plus" />
 							<b>بازی خالی</b>
