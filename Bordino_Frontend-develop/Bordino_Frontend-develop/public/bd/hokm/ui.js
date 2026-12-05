@@ -26,16 +26,32 @@ const key='bordino-hokm.round.v1'+(keyFor&&/^[a-z0-9]{1,32}$/.test(keyFor)?':'+k
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 const supplied=new URLSearchParams(location.search);
+// Bordino (2026-12-05): inside the app, its own header (look, sound, settings, help, exit) replaces this page's top bar.
+if(supplied.get('shell')==='app')document.documentElement.classList.add('in-app');
 const tablePreview=supplied.get('preview')==='table';
 let state=tablePreview?exampleTable():read(key);
 if(!state||state.version!==1||!Array.isArray(state.hands)||state.hands.length!==4||!['hakim','trump','play','collect','handOver','finished'].includes(state.phase))state=null;
 let players=[];
+let me={name:'',photo:''};
+const escapeHTML=text=>String(text).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// A portrait's CSS, safe inside a style="" attribute: the profile photo when there is one, over the app
+// avatar (shown instead if the photo cannot load); old saves without either keep the game's own sheet.
+function avatarStyle(player){
+  const url=u=>"url('"+String(u).replace(/['"\\\n\r<>()\s]/g,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0'))+"')";
+  const layers=[player.photo,player.appAvatar&&'/bd/avatars/'+player.appAvatar+'.webp'].filter(Boolean);
+  if(!layers.length)return 'background-position:'+(player.avatar%4*100/3)+'% '+(Math.floor(player.avatar/4)*100/3)+'%';
+  return ('background-image:'+layers.map(url).join(',')+';background-size:cover;background-position:center').replace(/&/g,'&amp;');
+}
 function seatPlayers(){
   if(!Number.isInteger(state.table?.seed)||!Number.isSafeInteger(state.table.plays)||state.table.plays<0){
     state.table={seed:HokmPlayers.seedFor(state.opening?.cards||[],Date.now()),plays:0};
     saveRound();
   }
   players=HokmPlayers.lineup(state.table.seed);
+  // Bordino (2026-12-05): your own seat shows you as the app knows you (your profile picture and name,
+  // handed over by the app; HokmApp.me below); the computer players keep their names and app avatars.
+  if(me.photo)players[0].photo=me.photo;
+  if(me.name)players[0].name=me.name;
 }
 if(state){Hokm.restorePiles(state);Hokm.restoreHandWins(state);Hokm.restoreFirstPackets(state);seatPlayers();}
 let pref=read(prefKey)||{theme:'classic',mode:'system'};
@@ -68,8 +84,7 @@ const drawFlightMs=130,drawFlipMs=28;
 el('game').style.setProperty('--draw-flight',drawFlightMs+'ms');
 el('game').style.setProperty('--draw-flip',drawFlipMs+'ms');
 function reelPlayer(player,finalSeat){
-  const pos=(player.avatar%4*100/3)+'% '+(Math.floor(player.avatar/4)*100/3)+'%';
-  return '<div class="reel-player" '+(finalSeat===undefined?'aria-hidden="true"':'data-result="'+finalSeat+'"')+'><i class="avatar" style="background-position:'+pos+'"></i><bdi>'+player.name+'</bdi></div>';
+  return '<div class="reel-player" '+(finalSeat===undefined?'aria-hidden="true"':'data-result="'+finalSeat+'"')+'><i class="avatar app-avatar" style="'+avatarStyle(player)+'"></i><bdi>'+player.name+'</bdi></div>';
 }
 function startTeamDraw(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -98,7 +113,7 @@ function seatDrawnPlayers(){
     const to=el(targets[seat]).querySelector('.nameplate .avatar').getBoundingClientRect();
     const dx=to.left+to.width/2-from.left-from.width/2;
     const dy=to.top+to.height/2-from.top-from.height/2;
-    return '<i class="avatar seat-flight" style="left:'+from.left+'px;top:'+from.top+'px;width:'+from.width+'px;height:'+from.height+'px;--dx:'+dx+'px;--dy:'+dy+'px;--scale:'+(to.width/Math.max(1,from.width))+';background-position:'+(player.avatar%4*100/3)+'% '+(Math.floor(player.avatar/4)*100/3)+'%"></i>';
+    return '<i class="avatar seat-flight" style="left:'+from.left+'px;top:'+from.top+'px;width:'+from.width+'px;height:'+from.height+'px;--dx:'+dx+'px;--dy:'+dy+'px;--scale:'+(to.width/Math.max(1,from.width))+';'+avatarStyle(player)+'"></i>';
   });
   panel.querySelector('#seat-flights').innerHTML=flights.join('');
   panel.dataset.stage='seat';
@@ -394,12 +409,12 @@ function selectTrump(suit){
 function seatHTML(seat){
   const position=seatPositions[seat];
   const active=(state.phase==='play'&&seat===state.turn)||(state.phase==='trump'&&seat===state.hakim)||(state.phase==='hakim'&&seat===Hokm.drawSeat(state));
-  const {name,avatar}=players[seat];
+  const {name}=players[seat];
   const draw=state.opening;
   const isHakim=state.hakim===seat||(draw&&draw.landed&&Hokm.rank(draw.cards[draw.shown-1])===14&&Hokm.drawSeat(state)===seat);
   const timed=active&&state.phase==='play'&&!dealAnimation;
   const crown=isHakim?'<span class="crown" role="img" aria-label="حاکم">♛</span>':'';
-  const portrait='<span class="avatar" style="background-position:'+(avatar%4*100/3)+'% '+(Math.floor(avatar/4)*100/3)+'%">'+crown+'</span>';
+  const portrait='<span class="avatar app-avatar" style="'+avatarStyle(players[seat])+'">'+crown+'</span>';
   const badge='<div class="nameplate'+(timed?' timed':'')+'">'+portrait+'<b><bdi class="seat-name" title="'+name+'">'+name+'</bdi></b></div>';
   return '<div class="seat '+position+(active?' active':'')+'">'+badge+'</div>';
 }
@@ -526,9 +541,14 @@ function showView(){
   document.body.classList.toggle('match-active',atTable);
   if(!atTable){
     const resumable=s&&(s.phase!=='finished'||resultWaiting);
-    el('new-game').hidden=!resumable;
+    const target=chosenTarget();
+    el('new-game').hidden=!replacing;
     el('new-game').textContent=replacing?'برگشت به بازی قبلی':'بازی جدید';
-    el('start').querySelector('span').textContent=replacing?'شروع و جایگزینی بازی':resultWaiting?'دیدن نتیجهٔ بازی':resumable?'ادامهٔ بازی':'شروع بازی';
+    el('start').querySelector('span').textContent=replacing?'شروع بازی جدید · '+fa(target)+' امتیازی':resultWaiting?'دیدن نتیجهٔ بازی':resumable?'ادامهٔ بازی · '+fa(Hokm.targetOf(s))+' امتیازی':'شروع بازی';
+    // (no saved match: the three cards are the start buttons)
+    el('lobby').classList?.toggle('has-match',!!resumable||replacing);
+    el('lengths-title').textContent=replacing?'بازی قبلی کنار گذاشته می‌شود · طول بازی جدید':resumable?'یا بازی جدید':'بازی تا چند امتیاز؟';
+    for(const b of el('lengths').querySelectorAll?.('button[data-target]')??[])b.setAttribute('aria-pressed',String(Number(b.dataset.target)===target));
   }
 }
 function render(newPlay=false){
@@ -547,7 +567,7 @@ function render(newPlay=false){
   el('game').dataset.phase=s.phase;
   showHandWins(0,ended);showHandWins(1,ended);
   el('our').textContent=fa(s.score[0]);el('their').textContent=fa(s.score[1]);
-  el('handcount').textContent=(tablePreview?'پیش‌نمایش · ':'')+'دست '+fa(s.round);
+  el('handcount').textContent=(tablePreview?'پیش‌نمایش · ':'')+'دست '+fa(s.round)+' · تا '+fa(Hokm.targetOf(s));
   el('trump').innerHTML=trumpBadge(s.trump);
   el('trump-options').hidden=!(s.hakim===0&&(s.phase==='trump'||dealAnimation?.revealUntil));
   let msg='';
@@ -575,8 +595,13 @@ function render(newPlay=false){
   el('actionbox').hidden=s.phase!=='finished';
   schedule();
 }
+// Bordino (2026-12-05): a match is played to 3, 5 or 7 points, chosen on the lobby's three cards (the
+// last choice is remembered and highlighted). The match keeps its own target (state.target), so a saved
+// match resumes with it and «بازی دوباره» plays the same length again.
+function chosenTarget(){return Hokm.TARGETS.includes(pref.target)?pref.target:7;}
+function newMatch(){endDealAnimation();state=Hokm.newMatch(Math.random,Math.random,chosenTarget());seatPlayers();startTeamDraw();}
 el('start').onclick=()=>{
-  if(!state||(state.phase==='finished'&&!resultWaiting)||replacing){endDealAnimation();state=Hokm.newMatch();seatPlayers();startTeamDraw();}
+  if(!state||(state.phase==='finished'&&!resultWaiting)||replacing)newMatch();
   resultWaiting=false;
   replacing=false;
   atTable=true;
@@ -588,8 +613,19 @@ el('new-game').onclick=()=>{
   replacing=true;showView();el('start').focus();
 };
 el('action').onclick=()=>{
-  if(atTable&&state.phase==='finished')el('home').onclick();
+  if(!atTable||state.phase!=='finished')return;
+  pref.target=Hokm.targetOf(state);store(prefKey,pref);
+  resultWaiting=false;replacing=false;newMatch();sync();
 };
+el('lengths').addEventListener('click',event=>{
+  const button=event.target.closest?.('button[data-target]');
+  if(!button)return;
+  pref.target=Number(button.dataset.target);store(prefKey,pref);
+  // A match still being played is replaced only after the start button confirms it.
+  if(state&&state.phase!=='finished'){replacing=true;showView();el('start').focus();return;}
+  resultWaiting=false;
+  el('start').onclick();
+});
 el('trump-options').addEventListener('click',event=>{
  const button=event.target.closest('button[data-trump]');
  if(button&&atTable&&!sheet.open&&!document.hidden&&state.phase==='trump'&&state.hakim===0)selectTrump(Number(button.dataset.trump));
@@ -630,7 +666,7 @@ function markLifted(){
 el('game').addEventListener?.('click',event=>{
  if(liftedCard===null||Date.now()<suppressClickUntil)return;
  const t=event.target;
- if(!t.closest?.('.table-region')||t.closest('button,a,input,select,dialog,[role="button"],#trump-options'))return;
+ if(!t.closest?.('.table-frame')||t.closest('button,a,input,select,dialog,[role="button"],#trump-options,.nameplate,.avatar,.seat'))return;
  event.bordinoTableTap=true;
  tryPlay(liftedCard);
 });
@@ -641,9 +677,15 @@ document.addEventListener('click',event=>{
 });
 // Drag a card onto the table to play it (mouse and touch: pointer events). A short move is still a tap.
 let drag=null;
+const DROP_MARGIN=28; // (px around the table that still count as «on the table»)
 function overTable(x,y){
- const r=document.querySelector('.table-frame')?.getBoundingClientRect();
- return !!r&&x>=r.left&&x<=r.left+r.width&&y>=r.top&&y<=r.top+r.height;
+ const inside=(r,m=0)=>!!r&&x>=r.left-m&&x<=r.left+r.width+m&&y>=r.top-m&&y<=r.top+r.height+m;
+ // Over your own hand is never a play, even where the table's margin reaches it.
+ // (the hand's box reaches up over the table's edge for the lifted card's room: that part is table)
+ const hand=document.querySelector('.hand-area'),hr=hand?.getBoundingClientRect();
+ const room=hand?parseFloat(getComputedStyle(hand).paddingTop)||0:0;
+ if(hr&&inside({left:hr.left,top:hr.top+room,width:hr.width,height:hr.height-room}))return false;
+ return inside(document.querySelector('.table-frame')?.getBoundingClientRect(),DROP_MARGIN);
 }
 el('rack').addEventListener('pointerdown',event=>{
  if(drag||(event.button!==undefined&&event.button>0)||!canPlayNow())return;
@@ -714,4 +756,24 @@ sheet.addEventListener('click',e=>{
 document.addEventListener('visibilitychange',schedule);
 window.addEventListener('pagehide',()=>schedule(true));
 window.addEventListener('pageshow',()=>schedule());
+// Bordino (2026-12-05): the app's header and settings drive these; the game's own top bar is hidden then.
+window.HokmApp={
+ look(theme,mode){
+  if(['classic','soft','adventure','neon'].includes(theme))pref.theme=theme;
+  if(['system','light','dark'].includes(mode))pref.mode=mode;
+  store(prefKey,pref);setLook();
+  const css=getComputedStyle(document.documentElement);
+  return {bg:css.getPropertyValue('--bg').trim(),ink:css.getPropertyValue('--text').trim(),line:css.getPropertyValue('--line').trim()};
+ },
+ sound(on){if(typeof on==='boolean'){pref.sound=on?'on':'off';store(prefKey,pref);if(on)unlockAudio();}return pref.sound==='on';},
+ me(info){
+  const photo=String(info?.photo||'');
+  me={name:escapeHTML(String(info?.name||'').trim().slice(0,24)),photo:/^(https?:\/\/|\/(?!\/))/.test(photo)?photo:''};
+  if(state){seatPlayers();if(atTable)render();}
+ },
+ target(n){if(Hokm.TARGETS.includes(n)){pref.target=n;store(prefKey,pref);if(!atTable)showView();}return chosenTarget();},
+ help(){openSheet('help');},
+ home(){if(atTable)el('home').onclick();},
+ info(){return {atTable,sound:pref.sound==='on',target:state?Hokm.targetOf(state):chosenTarget(),phase:state?.phase??null};},
+};
 render();

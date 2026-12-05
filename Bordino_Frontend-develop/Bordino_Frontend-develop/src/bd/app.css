@@ -761,36 +761,36 @@ body { margin: 0; }
    Same size (44 px), icon (20 px), spacing (6 px) and, per style, the same corners, border, fill, ink and
    shadow as Dowr's buttons (measured from it in every style and mode). The games keep their own markup;
    these rules only restyle the three header buttons (and Spy's own back button). */
-#bordino-directions :is(.sd-header-tools, .g48-tools, .cr-tools, .ck-tools, .wh-tools, .sp-tools) { gap: 6px; }
-#bordino-directions :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
+#bordino-directions :is(.sd-header-tools, .g48-tools, .cr-tools, .ck-tools, .wh-tools, .sp-tools, .hk-tools) { gap: 6px; }
+#bordino-directions :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
 	width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; margin: 0;
 	display: inline-grid; place-items: center; box-sizing: border-box;
 	--gh-r: 50%; --gh-border: 0 none transparent; --gh-bg: #e9edf3; --gh-ink: #25334b;
 	--gh-shadow: 7px 7px 17px #cbd2de, -7px -7px 17px #fff;
 	border-radius: var(--gh-r); border: var(--gh-border); background: var(--gh-bg); color: var(--gh-ink); box-shadow: var(--gh-shadow);
 }
-#bordino-directions :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) svg { width: 20px; height: 20px; }
+#bordino-directions :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) svg { width: 20px; height: 20px; }
 /* (Spy's back button is a pill with a word in the design: an icon square here, like the others) */
 #bordino-directions .sp-header > .sp-header-back { font-size: 0; gap: 0; }
 
 /* Neobrutalism, light */
-#bordino-directions :is(.sd-brutal, .g48-brutal, .cr-brutal, .ck-brutal, .wh-brutal, .sp-brutal) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
+#bordino-directions :is(.sd-brutal, .g48-brutal, .cr-brutal, .ck-brutal, .wh-brutal, .sp-brutal, .hk-brutal) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
 	--gh-r: 4px; --gh-border: 2px solid #211a2e; --gh-bg: #fff7e5; --gh-ink: #211a2e; --gh-shadow: 4px 4px 0 #211a2e;
 }
 /* Neobrutalism, dark */
-#bordino-directions :is(.sd-brutal.sd-dark, .g48-brutal.g48-dark, .cr-brutal.cr-dark, .ck-brutal.ck-dark, .wh-brutal.wh-dark) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon),
+#bordino-directions :is(.sd-brutal.sd-dark, .g48-brutal.g48-dark, .cr-brutal.cr-dark, .ck-brutal.ck-dark, .wh-brutal.wh-dark, .hk-brutal.hk-dark) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon),
 :root[data-bd-scheme="dark"] #bordino-directions .sp-brutal :is(.sp-tools > .sp-icon, .sp-header > .sp-header-back) {
 	--gh-border: 2px solid #f5f2f0; --gh-bg: #18191d; --gh-ink: #f5f2f0; --gh-shadow: 4px 4px 0 #000;
 }
-#bordino-directions :is(.sd-brutal, .g48-brutal, .cr-brutal, .ck-brutal, .wh-brutal, .sp-brutal) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back):active {
+#bordino-directions :is(.sd-brutal, .g48-brutal, .cr-brutal, .ck-brutal, .wh-brutal, .sp-brutal, .hk-brutal) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back):active {
 	transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--gh-ink);
 }
 /* Neon (always dark) */
-#bordino-directions :is(.sd-neon, .g48-neon, .cr-neon, .ck-neon, .wh-neon, .sp-neon) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
+#bordino-directions :is(.sd-neon, .g48-neon, .cr-neon, .ck-neon, .wh-neon, .sp-neon, .hk-neon) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon, .sp-tools > .sp-icon, .sp-header > .sp-header-back) {
 	--gh-r: 50%; --gh-border: 0 none transparent; --gh-bg: #0d1021; --gh-ink: #f4f6ff; --gh-shadow: 0 0 0 1px #334567, 0 8px 25px #0004;
 }
 /* Neumorphism, dark (light is the default above) */
-#bordino-directions :is(.sd-neu.sd-dark, .g48-neu.g48-dark, .cr-neu.cr-dark, .ck-neu.ck-dark, .wh-neu.wh-dark) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon),
+#bordino-directions :is(.sd-neu.sd-dark, .g48-neu.g48-dark, .cr-neu.cr-dark, .ck-neu.ck-dark, .wh-neu.wh-dark, .hk-neu.hk-dark) :is(.sd-header-tools > .sd-icon, .g48-tools > .g48-icon, .cr-tools > .cr-icon, .ck-tools > .ck-icon-button, .wh-tools > .wh-icon, .hk-tools > .hk-icon),
 :root[data-bd-scheme="dark"] #bordino-directions .sp-neu :is(.sp-tools > .sp-icon, .sp-header > .sp-header-back) {
 	--gh-bg: #292e37; --gh-ink: #f5f7fb; --gh-shadow: 7px 7px 17px #1b1e25, -7px -7px 17px #3c4350;
 }

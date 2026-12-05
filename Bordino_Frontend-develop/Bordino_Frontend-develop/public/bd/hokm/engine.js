@@ -21,8 +21,13 @@ const Hokm = (() => {
     }
     return deck;
   }
-  function emptyRound(scores=[0,0], round=1, handWins) {
+  // Bordino (2026-12-05): the match is played to 3, 5 or 7 points (chosen before it starts, kept in the
+  // saved match, carried into every later hand). A hand is still won at 7 tricks; saves without one are 7.
+  const TARGETS=[3,5,7];
+  const targetOf = s => TARGETS.includes(s?.target) ? s.target : 7;
+  function emptyRound(scores=[0,0], round=1, handWins, target) {
     const state = {version:1,hands:[[],[],[],[]],score:[...scores],hakim:null,round,phase:'hakim',trump:null,turn:null,trick:[],trickOrder:[],won:[0,0],piles:[[],[],[],[]],last:null,win:null,award:0};
+    if (TARGETS.includes(target)) state.target = target;
     if (handWins) state.handWins = [...handWins];
     else restoreHandWins(state);
     return state;
@@ -59,9 +64,9 @@ const Hokm = (() => {
   }
   // Older clients passed a seat or skip flag before the optional random source.
   // Card recipients and progression now always follow the actual deal.
-  function newMatch(random=Math.random,legacyRandom=Math.random) {
+  function newMatch(random=Math.random,legacyRandom=Math.random,target=7) {
     if(typeof random!=='function')random=legacyRandom;
-    const s=emptyRound();
+    const s=emptyRound([0,0],1,undefined,target);
     const firstSeat=Math.floor(random()*4);
     const deck=shuffledDeck(random);
     s.opening={firstSeat,cards:deck.slice(0,deck.findIndex(card=>rank(card)===14)+1),shown:1,landed:false};
@@ -132,7 +137,7 @@ const Hokm = (() => {
     if(s.won[t]===7) {
       s.handWins[t]++;
       s.award=s.won[1-t]===0?(team(s.hakim)===t?2:3):1;
-      s.score[t]+=s.award;s.phase=s.score[t]>=7?'finished':'handOver';
+      s.score[t]+=s.award;s.phase=s.score[t]>=targetOf(s)?'finished':'handOver';
     }else s.phase='play';
     return true;
   }
@@ -140,7 +145,7 @@ const Hokm = (() => {
     if(s.phase!=='handOver')return s;
     restoreHandWins(s);
     const hakim=team(s.win)===team(s.hakim)?s.hakim:next(s.hakim);
-    return startDeal(emptyRound(s.score,s.round+1,s.handWins),hakim,Math.random);
+    return startDeal(emptyRound(s.score,s.round+1,s.handWins,s.target),hakim,Math.random);
   }
   // A packet stores cards in play order. Its winner identifies the original leader.
   function unpack(packet,winner,trump) {
@@ -171,7 +176,7 @@ const Hokm = (() => {
   function bot(s,random=Math.random) {
     return player.play(observe(s,s.turn),random);
   }
-  return {suit,rank,team,next,deal,newMatch,drawSeat,revealHakim,choose,autoTrump,legal,legalCards,winning,play,collect,advance,
+  return {TARGETS,targetOf,suit,rank,team,next,deal,newMatch,drawSeat,revealHakim,choose,autoTrump,legal,legalCards,winning,play,collect,advance,
     observe,bot,dealPackets,restoreFirstPackets,restorePiles,restoreHandWins};
 })();
 if(typeof module!=='undefined')module.exports=Hokm;

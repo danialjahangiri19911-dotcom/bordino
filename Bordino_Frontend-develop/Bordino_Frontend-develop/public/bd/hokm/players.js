@@ -65,6 +65,8 @@ const HokmPlayers=(()=>{
   function seedFor(opening,now){
     return opening.reduce((key,card)=>mix(key^(card+1)),mix(now));
   }
+  // Bordino (2026-12-05): the list holds the men's names first, then the women's (from فرزانه on).
+  const firstWoman=names.findIndex(pair=>pair[1]==='Farzaneh');
   function lineup(seed){
     const available=names.slice();
     const portraits=Array.from({length:16},(_,i)=>i);
@@ -78,6 +80,16 @@ const HokmPlayers=(()=>{
       const pair=available.splice(mix(key)%available.length,1)[0];
       // Bordino (2026-12-04): always the Persian spelling (the app's text is Persian).
       players[seat].name=pair[0];
+      // Bordino (2026-12-05): a portrait from the app's own avatars (public/bd/avatars, 50 women and
+      // 50 men), matching the name, fixed by the table's seed so a saved match keeps the same faces.
+      players[seat].gender=names.indexOf(pair)>=firstWoman?'female':'male';
+    }
+    const used=new Set();
+    for(const seat of [1,2,3,0]){
+      let n=mix(seed+seat+977)%50;
+      while(used.has(players[seat].gender+n))n=(n+1)%50;
+      used.add(players[seat].gender+n);
+      players[seat].appAvatar=players[seat].gender+'_'+String(n+1).padStart(3,'0');
     }
     return players;
   }

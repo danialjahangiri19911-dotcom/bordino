@@ -256,7 +256,8 @@ assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
 // ── Bordino (2026-12-05): the table tap, drag & drop and the card sound ──
 {
   const cardEl=card=>({dataset:{card:String(card)},getAttribute:()=>null,hasAttribute:k=>k==='data-card',classList:{toggle(){}},style:{setProperty(){}}});
-  const onTable=sel=>sel==='.table-region'?{}:null; // a tap on the felt
+  const onTable=sel=>sel==='.table-frame'?{}:null; // a tap on the felt
+  const onSeat=sel=>sel==='.table-region'||sel==='.nameplate'?{}:null; // a player's portrait beside the felt
   const onTableButton=()=>({}); // a button lying on the table (every closest() matches)
   const legal=H.legal(animationState).map(String);
   const illegal=animationState.hands[0].map(String).find(c=>!legal.includes(c));
@@ -274,6 +275,8 @@ assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
   const fresh=(withSound=true)=>{
     const p=mount({[key]:JSON.stringify(animationState)}); // (savedMatch was played on above)
     if(withSound){p.win.AudioContext=fakeAudio();p.doc.handlers.pointerdown?.();}
+    // the hand lies under the table (the test table is at x 30–94, y 40–104)
+    p.doc.querySelector('.hand-area').getBoundingClientRect=()=>({left:0,top:130,width:400,height:120});
     return p;
   };
   // 1) lift, then a tap on the felt plays it (once, with one sound)
@@ -292,6 +295,26 @@ assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
   p.nodes.game.handlers.click({target:{closest:onTableButton}});
   assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
   assert.equal(sounds.n,0);
+  // 2b) a tap on a player's portrait (beside the felt) never plays
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  p.nodes.game.handlers.click({target:{closest:onSeat}});
+  assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  assert.equal(sounds.n,0);
+  // 3b) dropped over your own hand: back to its place, not played
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.pointerdown({pointerId:11,button:0,clientX:200,clientY:220,target:{closest:()=>cardEl(legal[0])}});
+  p.win.handlers.pointermove({pointerId:11,clientX:180,clientY:160,preventDefault(){}});
+  p.win.handlers.pointerup({pointerId:11,clientX:180,clientY:160});
+  assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  assert.equal(sounds.n,0);
+  // 3c) dropped just beside the table (within its 28 px margin, not over the hand): played
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.pointerdown({pointerId:12,button:0,clientX:200,clientY:220,target:{closest:()=>cardEl(legal[0])}});
+  p.win.handlers.pointermove({pointerId:12,clientX:115,clientY:60,preventDefault(){}});
+  p.win.handlers.pointerup({pointerId:12,clientX:115,clientY:60});
+  assert.match(p.nodes.center.innerHTML,/played p0 arriving/);
+  assert.equal(sounds.n,1);
   // 3) drag onto the table (the test table is at x 30–94, y 40–104) plays it
   p=fresh();sounds.n=0;
   p.nodes.rack.handlers.pointerdown({pointerId:7,button:0,clientX:200,clientY:400,target:{closest:()=>cardEl(legal[0])}});
@@ -330,7 +353,43 @@ assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
   p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
   assert.match(p.nodes.center.innerHTML,/played p0 arriving/);
   assert.equal(sounds.n,0);
-  console.log('Verified table-tap play, buttons on the table never playing, drag onto / beside the table, tap vs drag, illegal cards refused and one card sound per accepted play (none when off).');
+  console.log('Verified table-tap play, buttons and portraits never playing, drag onto / near / beside the table and back over the hand, tap vs drag, illegal cards refused and one card sound per accepted play (none when off).');
+}
+// Bordino (2026-12-05): the match length (3, 5 or 7 points) from the lobby's cards, and you at the table.
+{
+  const lengthButton=n=>({dataset:{target:String(n)}});
+  const tap=(p,n)=>p.nodes.lengths.handlers.click({target:{closest:()=>lengthButton(n)}});
+  // no saved match: one tap starts a match of that length, and the choice is remembered
+  const db={};let p=mount(db);
+  tap(p,3);
+  assert.equal(p.state().target,3);
+  assert.equal(JSON.parse(db['bordino-hokm.design.v1']).target,3);
+  assert.match(p.nodes.handcount.textContent,/تا ۳/);
+  // a match being played is not replaced by one tap: the start button confirms it
+  p.click('home');
+  const before=JSON.stringify(p.state().opening);
+  tap(p,5);
+  assert.equal(JSON.stringify(p.state().opening),before);
+  assert.equal(p.nodes['new-game'].hidden,false); // «برگشت به بازی قبلی»
+  p.click('start');
+  assert.equal(p.state().target,5);
+  // a reload keeps the match's own length; old saves without one play to 7
+  const again=mount(db);assert.equal(again.state().target,5);
+  const old=JSON.parse(db[key]);delete old.target;
+  const legacy=mount({[key]:JSON.stringify(old)});assert.equal(legacy.win.HokmApp.info().target,7);
+  // the app's settings set the next match's length, never the running one's
+  assert.equal(again.win.HokmApp.target(7),7);assert.equal(again.state().target,5);
+  assert.equal(again.win.HokmApp.target(9),7); // only 3, 5 or 7
+  // you: the app's name (escaped) and profile picture on your seat; the others keep the app avatars
+  again.win.HokmApp.me({name:'<b>سارا</b>',photo:"/media/me's photo.png"});
+  const self=again.nodes['self-seat'].innerHTML;
+  assert.match(self,/&#60;b&#62;سارا&#60;\/b&#62;/);
+  assert.doesNotMatch(self,/<b>سارا/);
+  assert.match(self,/url\('\/media\/me%27s%20photo\.png'\),url\('\/bd\/avatars\/(male|female)_\d{3}\.webp'\)/);
+  assert.match(again.nodes['east-seat'].innerHTML,/url\('\/bd\/avatars\/(male|female)_\d{3}\.webp'\)/);
+  again.win.HokmApp.me({name:'x',photo:'javascript:alert(1)'});
+  assert.doesNotMatch(again.nodes['self-seat'].innerHTML,/javascript/);
+  console.log('Verified match length 3/5/7 from the lobby (one tap, confirm over a running match, remembered, saved with the match, old saves 7) and your name and photo at the table.');
 }
 // Detect replacement of the actual nodes even if their new markup would be identical.
 let markup=center.innerHTML,writes=0,appends=0;
@@ -471,7 +530,7 @@ assert.match(match.nodes['west-seat'].innerHTML,/class="seat west/);
 assert.doesNotMatch(match.nodes.seats.innerHTML,/class="seat (east|west)/);
 assert.equal(originalNames[0],roster[0].name);
 assert.deepEqual(new Set(originalNames),new Set(roster.map(p=>p.name)));
-assert.equal(regexCount(seatMarkup(),/class="avatar"/g),4);
+assert.equal(regexCount(seatMarkup(),/class="avatar[ "]/g),4); // (Bordino: "avatar app-avatar", the app's portraits)
 assert.doesNotMatch(seatMarkup(),/ربات|یار شما|حریف|شما/);
 for(const id of ['our-wins','their-wins']){
   assert.equal(match.nodes[id].innerHTML.replace(/<[^>]+>/g,''),'۰');

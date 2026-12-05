@@ -5,7 +5,7 @@ The supplied game package's own tests (Bordino-Hokm-Claude.zip), run against the
 
 ```sh
 cd tools/hokm
-for t in opening opening-ui bot endgame table-strategies mixed-strategies; do
+for t in opening opening-ui match-target bot endgame table-strategies mixed-strategies; do
   node --preserve-symlinks --preserve-symlinks-main test/$t.cjs || echo "FAILED: $t"
 done
 ```
@@ -23,5 +23,15 @@ Bordino changes to the game, and the matching test edits:
   «صدای کارت‌ها» switch in the settings sheet; phones held sideways fit the screen. One play path
   (`tryPlay` → `playCard`) for every gesture. `opening-ui.cjs` checks table tap, buttons never playing,
   drag onto / beside the table, tap vs drag, illegal cards refused, and one sound per accepted play.
+
+- (2026-12-05, round 2) inside the app (`?shell=app`) the app draws the game's header (the shared one: title;
+  sound · settings · help · exit) and this page shows only the score line; `window.HokmApp` is the bridge
+  (look, sound, next match length, you, help, lobby, info). The match is played to 3, 5 or 7 points
+  (`state.target`, chosen on the lobby's three cards, kept in the save; saves without one are 7):
+  `match-target.cjs` plays whole bot matches to each. Computer players use the app's avatars
+  (public/bd/avatars, by the name's gender), your seat your profile picture and name. The hand's box reaches
+  72 px up (padding, pointer-events off) so a lifted card is never cut; table taps only on the felt,
+  never a portrait; a drop near the table (28 px) plays, over your hand it goes back. `opening-ui.cjs`
+  checks these.
 
 **Every game update:** change `VERSION` in `src/bd/hokm/HokmGame.tsx` **and** the `?v=` on style.css and the scripts in `public/bd/hokm/index.html`. Phones cache `/bd/*` for a day.

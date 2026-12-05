@@ -1,3 +1,34 @@
-/* «حکم»: the game's own page fills the screen (no app frame on game pages). */
-.hokm-page { position: fixed; inset: 0; background: #f2eee4; }
-.hokm-frame { display: block; width: 100%; height: 100%; border: 0; }
+/* «حکم»: the game's own page under the app's game header (2026-12-05, round 2). The header is the one
+   every game has (app.css «Game headers» styles .hk-tools > .hk-icon per look); its background and ink
+   are the game's own (--hk-bg / --hk-ink, read from the game page), so header and table are one page. */
+.hokm-page {
+	position: fixed; inset: 0; display: flex; flex-direction: column;
+	background: var(--hk-bg, #eceef2); color: var(--hk-ink, #25252b);
+	font: 14px/1.65 Vazirmatn, Tahoma, Arial, sans-serif; /* (the games' font, as .g48 / .sd / .pm) */
+}
+.hokm-page.hk-dark { background: var(--hk-bg, #292e37); color: var(--hk-ink, #f5f7fb); }
+.hokm-page > .bd-bar { flex: none; }
+.hokm-page .hk-header {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	padding: 20px 16px 10px; max-width: 1280px; margin: 0 auto; width: 100%; box-sizing: border-box;
+}
+.hokm-page .hk-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hokm-page .hk-brand h2 { margin: 0; font-size: 25px; line-height: 1.4; font-weight: 800; letter-spacing: -0.5px; color: inherit; }
+.hokm-page .hk-tools { display: flex; gap: 6px; flex: none; }
+.hokm-page .hk-icon { cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.hokm-page .hk-icon:hover { filter: brightness(1.04); }
+.hokm-page .hk-icon:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.hokm-frame { display: block; flex: 1 1 auto; min-height: 0; width: 100%; border: 0; background: transparent; }
+/* Wider screens: the header sits where every other game's does, in their centred 704 px column, 40 px down
+   (measured from 2048, Sudoku and Pantomime at 820 and 1366 px). */
+@media (min-width: 601px) and (min-height: 561px) {
+	.hokm-page .hk-header { max-width: 708px; padding: 40px 2px 12px; }
+}
+/* A phone held sideways: every pixel of height goes to the table (the only place the header sits higher). */
+@media (max-height: 560px) {
+	.hokm-page .hk-header { padding: 6px 16px 4px; }
+	.hokm-page .hk-brand h2 { font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.hokm-page .hk-icon { transition: none; }
+}
