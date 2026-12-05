@@ -68,6 +68,8 @@ def version_payload(v: GameVersion | None) -> dict | None:
         "fee_toman": v.fee_toman,
         "fee_paid": v.fee_paid,
         "published_at": v.published_at.isoformat() if v.published_at else None,
+        # (waiting for review) when it is confirmed by itself, if it is (GM_REVIEW_MODE, 2026-12-05)
+        "auto_approve_at": (lambda at: at.isoformat() if at else None)(services.auto_approve_at(v)),
         # What publishing THIS version reserves (the draft may have changed since it was sent).
         "budget_points": int((v.definition or {}).get("budget_points") or 0),
     }
@@ -246,6 +248,7 @@ class GamesView(APIView):
             p = services.creator(request.user)
         except services.GameMasterError as exc:
             return _error(exc)
+        services.auto_approve_due()  # (versions whose automatic confirmation is due: confirmed now)
         for game in Game.objects.filter(owner=p, status__in=services.PLAYED):
             services.settle(game)
         games = Game.objects.filter(owner=p).select_related("live_version").order_by("-update_time")
@@ -268,6 +271,7 @@ class GameView(APIView):
 
     @extend_schema(tags=TAGS, summary="One of my games, with its draft")
     def get(self, request, game_id):
+        services.auto_approve_due()
         try:
             game = services.settle(services.owned(request.user, game_id))
         except services.GameMasterError as exc:

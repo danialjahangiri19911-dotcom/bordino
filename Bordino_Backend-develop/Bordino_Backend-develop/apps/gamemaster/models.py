@@ -155,7 +155,8 @@ class GameReview(AbstractBaseModel):
         CHANGES = "changes", _("درخواست اصلاح")
 
     version = models.ForeignKey(GameVersion, on_delete=models.PROTECT, related_name="reviews")
-    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    # (none: confirmed automatically, GM_REVIEW_MODE / GM_AUTO_APPROVE_MINUTES)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True, blank=True)
     decision = models.CharField(max_length=10, choices=Decision.choices)
     note = models.TextField(blank=True)
 

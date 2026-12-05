@@ -1285,6 +1285,9 @@ export default function Editor({ id }: { id: string }) {
 			{locked && server.status !== "archived" ? (
 				<Notice tone="info">
 					این بازی در بررسی بردینو است و تا پایان بررسی ویرایش نمی‌شود.
+					{server.latest_version?.auto_approve_at && new Date(server.latest_version.auto_approve_at).getTime() > Date.now()
+						? " اگر نکته‌ای نباشد، چند لحظهٔ دیگر خودکار تأیید می‌شود."
+						: ""}
 				</Notice>
 			) : null}
 			{live && !locked ? (

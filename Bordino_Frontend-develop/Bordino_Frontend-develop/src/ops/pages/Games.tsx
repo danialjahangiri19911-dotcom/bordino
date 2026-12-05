@@ -23,6 +23,15 @@ interface VersionRow {
 	stages: number;
 	creator: { name: string; phone: string };
 	extension: boolean;
+	/** (2026-12-05) when it is confirmed by itself (null: it is not) */
+	auto_approve_at?: string | null;
+	/** decided by the automatic confirmation, not a person */
+	automatic?: boolean;
+}
+type ReviewMode = "auto" | "skip" | "manual";
+interface ReviewSettings {
+	mode: ReviewMode;
+	minutes: number;
 }
 interface LiveRow {
 	id: string;
@@ -65,10 +74,11 @@ export function GamesPage() {
 }
 
 function Queue({ status }: { status: string }) {
-	const q = useOps<{ versions: VersionRow[]; counts: Record<string, number> }>(`games/queue/?status=${status}`, 30_000);
+	const q = useOps<{ versions: VersionRow[]; counts: Record<string, number>; review?: ReviewSettings }>(`games/queue/?status=${status}`, 30_000);
 	const list = q.data?.versions ?? [];
 	return (
 		<>
+			{status === "submitted" && q.data?.review ? <ReviewModePanel now={q.data.review} /> : null}
 			<LoadState loading={q.isLoading} error={q.error} onRetry={q.refetch} />
 			{q.data && !list.length ? <EmptyState icon="badge-check" title="چیزی در انتظار بررسی نیست" text="بازی تازه‌ای که سازنده‌ها بفرستند اینجا می‌آید." /> : null}
 			<div className="ops-list">
@@ -82,13 +92,86 @@ function Queue({ status }: { status: string }) {
 							</small>
 						</span>
 						<span className="ops-row-side">
-							{status === "submitted" ? <span className={`bd-tag ${v.waiting_hours > 24 ? "ops-late" : ""}`}>{ago(v.submitted_at)}</span> : <span className="bd-tag">{STATUS[v.status] ?? v.status}</span>}
+							{status === "submitted" ? <span className={`bd-tag ${v.waiting_hours > 24 ? "ops-late" : ""}`}>{ago(v.submitted_at)}</span> : <span className="bd-tag">{STATUS[v.status] ?? v.status}{v.automatic ? " (خودکار)" : ""}</span>}
+							{status === "submitted" && v.auto_approve_at ? <span className="bd-tag">تأیید خودکار {until(v.auto_approve_at)}</span> : null}
 							<Icon name="chevron-left" />
 						</span>
 					</Link>
 				))}
 			</div>
 		</>
+	);
+}
+
+/** «۲ دقیقهٔ دیگر» (a moment still to come); «همین حالا» once it is due. */
+function until(iso: string): string {
+	const s = (new Date(iso).getTime() - Date.now()) / 1000;
+	if (s <= 30) return "همین حالا";
+	const rtf = new Intl.RelativeTimeFormat("fa", { numeric: "auto" });
+	if (s < 3600) return rtf.format(Math.round(s / 60), "minute");
+	if (s < 86400) return rtf.format(Math.round(s / 3600), "hour");
+	return rtf.format(Math.round(s / 86400), "day");
+}
+
+const MODES: [ReviewMode, string, string][] = [
+	["auto", "خودکار", "بررسی‌کننده می‌تواند تصمیم بگیرد؛ هر بازیِ بررسی‌نشده بعد از چند دقیقه خودبه‌خود تأیید می‌شود."],
+	["skip", "بدون بررسی", "هر بازی همان لحظهٔ ارسال تأیید می‌شود."],
+	["manual", "فقط دستی", "فقط بررسی‌کننده تأیید می‌کند."],
+];
+
+/** How creator games are confirmed (the owner, 2026-12-05): automatic after N minutes (1 by default),
+ * no review at all, or by hand only — the same two settings as in «تنظیمات › گیم مستر». */
+function ReviewModePanel({ now }: { now: ReviewSettings }) {
+	const refresh = useRefresh();
+	const [mode, setMode] = useState<ReviewMode>(now.mode);
+	const [minutes, setMinutes] = useState(String(now.minutes));
+	const [busy, setBusy] = useState(false);
+	const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+	const changed = mode !== now.mode || (mode === "auto" && Number(minutes) !== now.minutes);
+	const save = async () => {
+		const m = Number(String(minutes).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))));
+		if (mode === "auto" && (!Number.isInteger(m) || m < 0 || m > 10080)) {
+			setMsg({ ok: false, text: "دقیقه را بین ۰ و ۱۰٬۰۸۰ بنویس." });
+			return;
+		}
+		setBusy(true);
+		setMsg(null);
+		try {
+			await ops("settings/GM_REVIEW_MODE/", "PUT", { value: mode });
+			if (mode === "auto") await ops("settings/GM_AUTO_APPROVE_MINUTES/", "PUT", { value: m });
+			setMsg({ ok: true, text: "ذخیره شد." });
+			refresh();
+		} catch (e) {
+			setMsg({ ok: false, text: errorText(e) });
+		} finally {
+			setBusy(false);
+		}
+	};
+	const summary = now.mode === "skip" ? "بازی‌ها بدون بررسی، همان لحظهٔ ارسال تأیید می‌شوند." : now.mode === "manual" ? "فقط با تأیید بررسی‌کننده." : `اگر کسی بررسی نکند، ${fa(now.minutes)} دقیقه بعد از ارسال خودکار تأیید می‌شود.`;
+	return (
+		<Panel title="تأیید بازی‌ها">
+			<p className="bd-muted">{summary}</p>
+			<div className="ng-chips" role="radiogroup" aria-label="روش تأیید">
+				{MODES.map(([k, label]) => (
+					<button key={k} type="button" role="radio" className="ng-chip" aria-checked={mode === k} aria-pressed={mode === k} onClick={() => setMode(k)}>
+						{label}
+					</button>
+				))}
+			</div>
+			<small className="bd-muted">{MODES.find(([k]) => k === mode)?.[2]}</small>
+			{mode === "auto" ? (
+				<label className="rt-field gm-field">
+					<span>دقیقه تا تأیید خودکار</span>
+					<input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} aria-label="دقیقه تا تأیید خودکار" />
+				</label>
+			) : null}
+			<div>
+				<button type="button" className="bd-action" disabled={!changed || busy} onClick={() => void save()}>
+					{busy ? "در حال ذخیره…" : "ذخیره"}
+				</button>
+			</div>
+			{msg ? <Notice tone={msg.ok ? "ok" : "warn"}>{msg.text}</Notice> : null}
+		</Panel>
 	);
 }
 
@@ -321,7 +404,7 @@ export function VersionPage({ id }: { id: string }) {
 						</Panel>
 					))}
 					<Panel title="تصمیم">
-						{v.own_game ? <Notice>این بازی مال خود توست؛ نفر دیگری باید بررسی‌اش کند.</Notice> : null}
+						{v.own_game && !v.can_decide && v.status === "submitted" ? <Notice>این بازی مال خود توست؛ نفر دیگری باید بررسی‌اش کند.</Notice> : null}
 						{v.can_decide ? (
 							<>
 								<div className="ng-chips" role="group" aria-label="تصمیم">

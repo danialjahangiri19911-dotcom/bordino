@@ -39,19 +39,29 @@ def _version_row(v: GameVersion) -> dict:
         "stages": len(v.definition.get("stages") or []),
         "creator": _creator(g),
         "extension": g.versions.filter(mystery__isnull=False).exclude(pk=v.pk).exists(),
+        # (2026-12-05) confirmed by itself at this moment, if it will be; and who decided (none: automatic)
+        "auto_approve_at": (lambda at: at.isoformat() if at else None)(services.auto_approve_at(v)),
+        "automatic": v.status != GameVersion.Status.SUBMITTED and v.reviewed_at is not None and v.reviewer_id is None,
     }
+
+
+def review_settings() -> dict:
+    """How games are confirmed now (shown and changed on the review page; the same two settings as in
+    «تنظیمات»): mode auto / skip / manual and the minutes before an automatic confirmation."""
+    return {"mode": services.review_mode(), "minutes": services.auto_minutes()}
 
 
 class QueueView(APIView):
     permission_classes = (Reviewer,)
 
     def get(self, request):
+        services.auto_approve_due()  # (what is due is confirmed before the queue is shown)
         status = request.query_params.get("status") or "submitted"
         qs = GameVersion.objects.select_related("game__owner__user")
         qs = qs.filter(status=status) if status != "all" else qs
         qs = qs.order_by("submitted_at" if status == "submitted" else "-submitted_at")[:100]
         counts = dict(GameVersion.objects.values_list("status").annotate(n=Count("id")).values_list("status", "n"))
-        return Response({"versions": [_version_row(v) for v in qs], "counts": counts})
+        return Response({"versions": [_version_row(v) for v in qs], "counts": counts, "review": review_settings()})
 
 
 class VersionView(APIView):
@@ -74,6 +84,8 @@ class VersionView(APIView):
             )
         reviews = GameReview.objects.filter(version__game=v.game).select_related("reviewer", "version").order_by("-create_time")
         own = v.game.owner.user_id == request.user.pk
+        # (the panel's owner decides on their own games too, 2026-12-05)
+        may_decide = not own or services.reviews_own(request.user)
         return Response(
             {
                 "version": {
@@ -87,10 +99,10 @@ class VersionView(APIView):
                     "fee_toman": v.fee_toman,
                     "review_note": v.review_note,
                     "own_game": own,
-                    "can_decide": v.status == GameVersion.Status.SUBMITTED and not own,
+                    "can_decide": v.status == GameVersion.Status.SUBMITTED and may_decide,
                 },
                 "history": [
-                    {"at": r.create_time.isoformat(), "version": r.version.number, "decision": r.decision, "note": r.note, "by": r.reviewer.username or ("0" + r.reviewer.phone_number)}
+                    {"at": r.create_time.isoformat(), "version": r.version.number, "decision": r.decision, "note": r.note, "by": (r.reviewer.username or ("0" + r.reviewer.phone_number)) if r.reviewer else services.AUTO_NOTE}
                     for r in reviews
                 ],
             }

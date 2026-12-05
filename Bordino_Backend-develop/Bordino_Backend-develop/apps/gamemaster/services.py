@@ -70,6 +70,11 @@ DEFAULTS = {
     "GM_MARKETPLACE_ENABLED": False,
     "GM_USAGE_BILLING_ENABLED": False,
     "GM_SMS_ENABLED": False,
+    # Confirmation of a submitted game (the owner, 2026-12-05): "auto" — a reviewer may decide, and
+    # whatever is still waiting is confirmed by itself after GM_AUTO_APPROVE_MINUTES; "skip" — confirmed
+    # the moment it is sent; "manual" — only a reviewer confirms.
+    "GM_REVIEW_MODE": "auto",
+    "GM_AUTO_APPROVE_MINUTES": 1,
 }
 
 EDITABLE = (Status.DRAFT, Status.CHANGES_REQUESTED, Status.REJECTED)
@@ -106,7 +111,40 @@ def can_use(user) -> bool:
 
 
 def is_reviewer(user) -> bool:
-    return bool(user and user.is_active and (user.is_superuser or user.has_perm("gamemaster.review_game")))
+    # (the admin panel's owner always, 2026-12-05: «can confirm everyone's game»)
+    return bool(user and user.is_active and (user.is_superuser or user.has_perm("gamemaster.review_game") or reviews_own(user)))
+
+
+def reviews_own(user) -> bool:
+    """The admin panel's owner (OPS_OWNERS, 09128007728) confirms every game, their own too (2026-12-05);
+    any other reviewer never decides on a game they made."""
+    from apps.ops.roles import is_owner  # pylint: disable=import-outside-toplevel
+
+    return is_owner(user)
+
+
+def review_mode() -> str:
+    mode = str(setting("GM_REVIEW_MODE") or "auto").lower()
+    return mode if mode in ("auto", "skip", "manual") else "auto"
+
+
+def auto_minutes() -> int:
+    try:
+        return max(0, int(setting("GM_AUTO_APPROVE_MINUTES")))
+    except (TypeError, ValueError):
+        return int(DEFAULTS["GM_AUTO_APPROVE_MINUTES"])
+
+
+def auto_approve_at(version: GameVersion):
+    """When this waiting version will be confirmed by itself (None: not by itself)."""
+    if version.status != VStatus.SUBMITTED:
+        return None
+    mode = review_mode()
+    if mode == "skip":
+        return version.submitted_at
+    if mode == "auto":
+        return version.submitted_at + timedelta(minutes=auto_minutes())
+    return None
 
 
 def audit(game, actor, action: str, **data):
@@ -330,6 +368,9 @@ def submit(user, game_id) -> GameVersion:
         game.title = definition["title"]
         game.save(update_fields=["status", "title", "update_time"])
         audit(game, user, "submit", version=number)
+    if review_mode() == "skip" or (review_mode() == "auto" and auto_minutes() == 0):
+        auto_approve_due()
+        version.refresh_from_db()
     return version
 
 
@@ -352,38 +393,75 @@ def review(reviewer, version_id, decision: str, note: str = "") -> GameVersion:
         # The game first, then the version: the same order as publish() (no deadlock).
         game = Game.objects.select_for_update().select_related("owner").get(pk=game_id)
         version = GameVersion.objects.select_for_update().get(pk=version_id)
-        if game.owner.user_id == reviewer.pk:
+        if game.owner.user_id == reviewer.pk and not reviews_own(reviewer):
             raise GameMasterError("سازندهٔ یک بازی نمی‌تواند بازی خودش را بررسی کند.", "forbidden")
         if version.status != VStatus.SUBMITTED:
             raise GameMasterError("این نسخه در انتظار بررسی نیست.", "conflict")
-        live = game.status in PLAYED
-        if decision == GameReview.Decision.APPROVE:
-            version.status = VStatus.APPROVED
-            version.fee_toman = fee_for(game.category, version.definition)
-            if not live:
-                game.status = Status.APPROVED
-        elif decision == GameReview.Decision.REJECT:
-            version.status = VStatus.REJECTED
-            if not live:
-                game.status = Status.REJECTED
-        else:
-            version.status = VStatus.CHANGES_REQUESTED
-            if not live:
-                game.status = Status.CHANGES_REQUESTED
-        version.reviewer = reviewer
-        version.reviewed_at = timezone.now()
-        version.review_note = note[:2000]
-        version.save(update_fields=["status", "reviewer", "reviewed_at", "review_note", "fee_toman", "update_time"])
-        game.save(update_fields=["status", "update_time"])
-        GameReview.objects.create(version=version, reviewer=reviewer, decision=decision, note=note[:2000])
-        audit(game, reviewer, f"review_{decision}", version=version.number, note=note[:300])
+        _decide(game, version, reviewer, decision, note)
+    _tell_decision(game, decision, note)
+    return version
+
+
+def _decide(game: Game, version: GameVersion, reviewer, decision: str, note: str):
+    """The decision itself (inside the caller's transaction, both rows locked). reviewer None: automatic."""
+    live = game.status in PLAYED
+    if decision == GameReview.Decision.APPROVE:
+        version.status = VStatus.APPROVED
+        version.fee_toman = fee_for(game.category, version.definition)
+        if not live:
+            game.status = Status.APPROVED
+    elif decision == GameReview.Decision.REJECT:
+        version.status = VStatus.REJECTED
+        if not live:
+            game.status = Status.REJECTED
+    else:
+        version.status = VStatus.CHANGES_REQUESTED
+        if not live:
+            game.status = Status.CHANGES_REQUESTED
+    version.reviewer = reviewer
+    version.reviewed_at = timezone.now()
+    version.review_note = note[:2000]
+    version.save(update_fields=["status", "reviewer", "reviewed_at", "review_note", "fee_toman", "update_time"])
+    game.save(update_fields=["status", "update_time"])
+    GameReview.objects.create(version=version, reviewer=reviewer, decision=decision, note=note[:2000])
+    audit(game, reviewer, f"review_{decision}", version=version.number, note=note[:300])
+
+
+def _tell_decision(game: Game, decision: str, note: str):
     texts = {
         "approve": ("بازی تو تأیید شد", f"«{game.title}» تأیید شد؛ حالا می‌توانی منتشرش کنی.", "GM_SMS_TEMPLATE_APPROVED"),
         "reject": ("بازی تو رد شد", f"«{game.title}»: {note}", "GM_SMS_TEMPLATE_CHANGES"),
         "changes": ("بازی تو اصلاح لازم دارد", f"«{game.title}»: {note}", "GM_SMS_TEMPLATE_CHANGES"),
     }
     _notify(game, *texts[decision])
-    return version
+
+
+AUTO_NOTE = "تأیید خودکار"
+
+
+def auto_approve_due(now=None) -> int:
+    """Confirms every waiting version whose time has come (GM_REVIEW_MODE «auto» after
+    GM_AUTO_APPROVE_MINUTES, «skip» at once); «manual»: none. Run every minute (tasks.py), and when a
+    game is sent or the review queue is read, so no one waits for the timer. Returns how many."""
+    mode = review_mode()
+    if mode == "manual":
+        return 0
+    now = now or timezone.now()
+    due = GameVersion.objects.filter(status=VStatus.SUBMITTED)
+    if mode == "auto":
+        due = due.filter(submitted_at__lte=now - timedelta(minutes=auto_minutes()))
+    n = 0
+    for version_id in list(due.order_by("submitted_at").values_list("pk", flat=True)[:200]):
+        with transaction.atomic():
+            game_id = GameVersion.objects.filter(pk=version_id).values_list("game_id", flat=True).first()
+            game = Game.objects.select_for_update().select_related("owner").get(pk=game_id)
+            version = GameVersion.objects.select_for_update().get(pk=version_id)
+            if version.status != VStatus.SUBMITTED:
+                continue  # (a reviewer decided meanwhile)
+            _decide(game, version, None, GameReview.Decision.APPROVE, AUTO_NOTE)
+        _tell_decision(game, GameReview.Decision.APPROVE, "")
+        n += 1
+    return n
 
 
 # ── fees (Zibal) ──

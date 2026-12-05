@@ -174,6 +174,8 @@ export interface VersionInfo {
 	/** What publishing this version reserves (its own budget; the draft may differ). */
 	budget_points?: number;
 	published_at: string | null;
+	/** (waiting for review) when it is confirmed by itself, if it is (2026-12-05) */
+	auto_approve_at?: string | null;
 }
 
 export interface GameSummary {

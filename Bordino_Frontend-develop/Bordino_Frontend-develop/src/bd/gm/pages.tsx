@@ -34,7 +34,8 @@ function dateText(iso: string | null) {
 function nextStep(g: GameSummary): string {
 	const v = g.latest_version;
 	if (g.status === "draft") return "پیش‌نویس؛ بعد از کامل شدن برای بررسی بفرست.";
-	if (g.status === "submitted" || v?.status === "submitted") return "بردینو در حال بررسی است.";
+	if (g.status === "submitted" || v?.status === "submitted")
+		return v?.auto_approve_at && new Date(v.auto_approve_at).getTime() > Date.now() ? `بردینو در حال بررسی است؛ اگر نکته‌ای نباشد تا ${dateText(v.auto_approve_at)} خودکار تأیید می‌شود.` : "بردینو در حال بررسی است.";
 	if (g.status === "changes_requested") return "بردینو اصلاح خواسته؛ پیامش را ببین.";
 	if (g.status === "rejected") return "رد شد؛ پیام بررسی را ببین.";
 	if (g.status === "approved" || v?.status === "approved") return "تأیید شد؛ حالا منتشرش کن.";
