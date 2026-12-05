@@ -337,6 +337,21 @@ assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
   p.win.handlers.pointerup({pointerId:9,clientX:204,clientY:403});
   p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
   assert.match(p.nodes.rack.innerHTML,new RegExp('class="card[^"]*lifted[^"]*"[^>]*data-card="'+legal[0]+'"'));
+  // 5b) a lifted card goes back down as soon as another card is dragged (2026-12-05, the owner)
+  if(legal.length>1){
+    p=fresh();
+    p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+    assert.match(p.nodes.rack.innerHTML,/lifted/);
+    p.nodes.rack.handlers.pointerdown({pointerId:13,button:0,clientX:200,clientY:220,target:{closest:()=>cardEl(legal[1])}});
+    p.win.handlers.pointermove({pointerId:13,clientX:200,clientY:180,preventDefault(){}});
+    p.win.handlers.pointerup({pointerId:13,clientX:200,clientY:180}); // over the hand: back, not played
+    assert.equal(p.state().hands[0].length,13);
+    // nothing is lifted any more: a tap on the table afterwards plays nothing
+    p.advance(500);
+    p.nodes.game.handlers.click({target:{closest:onTable}});
+    assert.equal(p.state().hands[0].length,13);
+    assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  }
   // 6) an illegal card is never played, whichever way (it is not even lifted; a drag of it is refused)
   if(illegal!==undefined){
     p=fresh();sounds.n=0;

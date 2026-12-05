@@ -517,7 +517,7 @@ function fan(cards,legal,turn) {
     const drop=(fraction*fraction-meanSquare)*arc*.78;
     const enabled=turn&&legal.includes(card);
     const up=enabled&&card===liftedCard;
-    return '<button class="card '+ink(Hokm.suit(card))+(up?' lifted':'')+'" type="button" data-card="'+card+'" aria-label="'+nameCard(card)+(up?'، برای بازی دوباره بزن':'')+'" '+
+    return '<button class="card '+ink(Hokm.suit(card))+(up?' lifted':'')+(drag?.moving&&drag.card===card?' drag-source':'')+'" type="button" data-card="'+card+'" aria-label="'+nameCard(card)+(up?'، برای بازی دوباره بزن':'')+'" '+
       (enabled?'aria-pressed="'+up+'"':'aria-disabled="true" tabindex="-1"')+' style="--step:'+step+';--group-offset:'+(group-breaks/2)+';--tilt:'+(fraction*arc).toFixed(2)+
       'deg;--drop:'+drop.toFixed(2)+'%">'+cardFace(card)+'</button>';
   }).join('')+'</div>';
@@ -578,6 +578,9 @@ function render(newPlay=false){
     content=openingTable(s);
   } else if(s.phase==='trump'){
     content='<div class="center-label">'+icon('crown','emblem')+(s.hakim===0?'حکم چی باشه':players[s.hakim].name+' در حال انتخاب حکم است.')+'</div>';
+  } else if(s.phase==='handOver'){
+    // Bordino (2026-12-05): the match score, between hands (there is no score line at the top any more)
+    msg='تیم شما '+fa(s.score[0])+' · تیم حریف '+fa(s.score[1])+' · بازی تا '+fa(Hokm.targetOf(s))+' امتیاز';
   } else if(s.phase==='finished'){
     const team=Hokm.team(s.win)===0?'تیم شما':'تیم حریف';
     const award=s.award===3?'حاکم‌کُتی':s.award===2?'کُت':'برد دست';
@@ -691,8 +694,35 @@ el('rack').addEventListener('pointerdown',event=>{
  if(drag||(event.button!==undefined&&event.button>0)||!canPlayNow())return;
  const button=event.target.closest?.('button[data-card]');
  if(!button||button.getAttribute('aria-disabled')==='true')return;
- drag={id:event.pointerId,card:Number(button.dataset.card),x:event.clientX,y:event.clientY,el:button,moving:false};
+ drag={id:event.pointerId,card:Number(button.dataset.card),x:event.clientX,y:event.clientY,el:button,moving:false,ghost:null};
 });
+// (2026-12-05, the owner) The dragged card is a copy floating over the whole page (the hand's box clips
+// its cards, so the card itself vanished behind the table while it moved); it grows to the size of the
+// cards on the table, and a lifted card goes back down as soon as another one is dragged.
+function tableCardWidth(fallback){
+ const center=el('center'),probe=document.createElement?.('div');
+ if(!probe||!center?.appendChild)return fallback;
+ probe.className='card played';probe.style.visibility='hidden';probe.style.animation='none';
+ center.appendChild(probe);const w=probe.offsetWidth;probe.remove();
+ return w||fallback;
+}
+function startGhost(d,x,y){
+ const src=d.el,r=src.getBoundingClientRect?.();
+ if(!r||!document.createElement||!document.body?.appendChild)return;
+ const from=src.offsetWidth||r.width,to=tableCardWidth(from);
+ const g=document.createElement('div');
+ g.className='card drag-ghost '+ink(Hokm.suit(d.card));
+ g.setAttribute('aria-hidden','true');
+ g.innerHTML=cardFace(d.card);
+ // it starts exactly over the card in the hand (no jump), then eases to the finger and to its table size
+ g.style.width=from+'px';
+ g.style.left=x+'px';g.style.top=y+'px';
+ g.style.setProperty('--ox',(r.left+r.width/2-x)+'px');g.style.setProperty('--oy',(r.top+r.height/2-y)+'px');
+ document.body.appendChild(g);
+ g.getBoundingClientRect(); // (commit the start, so the growth below animates)
+ g.style.width=to+'px';g.style.setProperty('--ox','0px');g.style.setProperty('--oy',(-to*0.35)+'px');
+ d.ghost=g;d.home={x:r.left+r.width/2,y:r.top+r.height/2,width:from};
+}
 window.addEventListener?.('pointermove',event=>{
  if(!drag||event.pointerId!==drag.id)return;
  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
@@ -700,14 +730,23 @@ window.addEventListener?.('pointermove',event=>{
    if(Math.hypot(dx,dy)<10)return;
    if(!canPlayNow()){drag=null;return;}
    drag.moving=true;
-   // (the hand may have been redrawn since the press, e.g. by a lift: take the card's current button)
+   // The rest of this drag belongs to the hand's box: a redraw of the hand (a clock tick) replaces the
+   // pressed card, and a finger whose card left the page would never report where it let go.
+   try{el('rack').setPointerCapture?.(drag.id);}catch{}
+   // (the hand may have been redrawn since the press: take the card's current button)
    drag.el=el('rack').querySelector('button[data-card="'+drag.card+'"]')||drag.el;
-   drag.el.classList.toggle('dragging',true);
+   // a card lifted earlier goes back down (in place, not by redrawing the hand under the finger)
+   if(liftedCard!==null){
+     liftedCard=null;
+     el('rack').querySelector?.('.card.lifted')?.classList.toggle('lifted',false);
+     document.body?.classList?.toggle?.('card-lifted',false);
+   }
+   startGhost(drag,event.clientX,event.clientY);
+   drag.el.classList.toggle('drag-source',true);
    document.body.classList.toggle('card-dragging',true);
  }
  event.preventDefault?.();
- drag.el.style.setProperty('--dx',dx+'px');
- drag.el.style.setProperty('--dy',dy+'px');
+ if(drag.ghost){drag.ghost.style.left=event.clientX+'px';drag.ghost.style.top=event.clientY+'px';}
  document.body.classList.toggle('drop-ready',overTable(event.clientX,event.clientY));
 },{passive:false});
 function endDrag(event,cancelled){
@@ -716,13 +755,15 @@ function endDrag(event,cancelled){
  document.body.classList.toggle('card-dragging',false);document.body.classList.toggle('drop-ready',false);
  if(!d.moving)return; // a tap: the click handler decides
  suppressClickUntil=Date.now()+400;
- if(!cancelled&&overTable(event.clientX,event.clientY)&&tryPlay(d.card))return; // played: the hand is redrawn
- // Not on the table (or not playable now): the card slides back to its place.
- d.el.classList.toggle('dragging',false);
- d.el.classList.toggle('returning',true);
- d.el.style.setProperty('--dx','0px');
- d.el.style.setProperty('--dy','0px');
- setTimeout(()=>d.el.classList.toggle('returning',false),reduceMotion.matches?0:240);
+ const source=()=>el('rack').querySelector('button[data-card="'+d.card+'"]')||d.el;
+ if(!cancelled&&overTable(event.clientX,event.clientY)&&tryPlay(d.card)){d.ghost?.remove();return;} // played: it lands on the table
+ // Not on the table (or not playable now): the card glides back to its place in the hand.
+ const g=d.ghost,done=()=>{g?.remove();source().classList.toggle('drag-source',false);};
+ if(!g||reduceMotion.matches){done();return;}
+ g.classList.add('returning');
+ g.style.left=d.home.x+'px';g.style.top=d.home.y+'px';g.style.width=d.home.width+'px';
+ g.style.setProperty('--ox','0px');g.style.setProperty('--oy','0px');
+ setTimeout(done,240);
 }
 window.addEventListener?.('pointerup',event=>endDrag(event,false));
 window.addEventListener?.('pointercancel',event=>endDrag(event,true));
