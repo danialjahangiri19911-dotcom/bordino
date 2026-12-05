@@ -252,6 +252,86 @@ assert.deepEqual(visibleCounts(live),[12,13,13,13]);
 const restored=mount({...savedMatch});
 assert.match(restored.nodes.center.innerHTML,/played p0 /);
 assert.doesNotMatch(restored.nodes.center.innerHTML,/arriving/);
+
+// ── Bordino (2026-12-05): the table tap, drag & drop and the card sound ──
+{
+  const cardEl=card=>({dataset:{card:String(card)},getAttribute:()=>null,hasAttribute:k=>k==='data-card',classList:{toggle(){}},style:{setProperty(){}}});
+  const onTable=sel=>sel==='.table-region'?{}:null; // a tap on the felt
+  const onTableButton=()=>({}); // a button lying on the table (every closest() matches)
+  const legal=H.legal(animationState).map(String);
+  const illegal=animationState.hands[0].map(String).find(c=>!legal.includes(c));
+  const sounds={n:0};
+  const fakeAudio=()=>{
+    const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});
+    const node=extra=>Object.assign({connect:next=>next,start(){},stop(){}},extra);
+    return class{constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={}}
+      createBuffer(){return {getChannelData:()=>new Float32Array(720)}}
+      createBufferSource(){sounds.n++;return node({buffer:null})}
+      createBiquadFilter(){return node({type:'',frequency:param(),Q:param()})}
+      createGain(){return node({gain:param()})}
+      createOscillator(){return node({type:'',frequency:param()})}};
+  };
+  const fresh=(withSound=true)=>{
+    const p=mount({[key]:JSON.stringify(animationState)}); // (savedMatch was played on above)
+    if(withSound){p.win.AudioContext=fakeAudio();p.doc.handlers.pointerdown?.();}
+    return p;
+  };
+  // 1) lift, then a tap on the felt plays it (once, with one sound)
+  let p=fresh();
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  p.nodes.game.handlers.click({target:{closest:onTable}});
+  assert.match(p.nodes.center.innerHTML,/played p0 arriving/);
+  assert.equal(sounds.n,1);
+  p.nodes.game.handlers.click({target:{closest:onTable}}); // a second tap: nothing lifted, not our turn
+  assert.equal(p.state().hands[0].length,12);
+  assert.equal(sounds.n,1);
+  // 2) a tap on a button on the table never plays
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  p.nodes.game.handlers.click({target:{closest:onTableButton}});
+  assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  assert.equal(sounds.n,0);
+  // 3) drag onto the table (the test table is at x 30–94, y 40–104) plays it
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.pointerdown({pointerId:7,button:0,clientX:200,clientY:400,target:{closest:()=>cardEl(legal[0])}});
+  p.win.handlers.pointermove({pointerId:7,clientX:60,clientY:70,preventDefault(){}});
+  p.win.handlers.pointerup({pointerId:7,clientX:60,clientY:70});
+  assert.match(p.nodes.center.innerHTML,/played p0 arriving/);
+  assert.equal(sounds.n,1);
+  // 4) dropped beside the table: not played, no sound; and the click after the drag is ignored
+  p=fresh();sounds.n=0;
+  p.nodes.rack.handlers.pointerdown({pointerId:8,button:0,clientX:200,clientY:400,target:{closest:()=>cardEl(legal[0])}});
+  p.win.handlers.pointermove({pointerId:8,clientX:500,clientY:500,preventDefault(){}});
+  p.win.handlers.pointerup({pointerId:8,clientX:500,clientY:500});
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  assert.doesNotMatch(p.nodes.center.innerHTML,/played p0/);
+  assert.equal(sounds.n,0);
+  // 5) a short press is a tap (no drag): it lifts, as before
+  p=fresh();
+  p.nodes.rack.handlers.pointerdown({pointerId:9,button:0,clientX:200,clientY:400,target:{closest:()=>cardEl(legal[0])}});
+  p.win.handlers.pointermove({pointerId:9,clientX:204,clientY:403,preventDefault(){}});
+  p.win.handlers.pointerup({pointerId:9,clientX:204,clientY:403});
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  assert.match(p.nodes.rack.innerHTML,new RegExp('class="card[^"]*lifted[^"]*"[^>]*data-card="'+legal[0]+'"'));
+  // 6) an illegal card is never played, whichever way (it is not even lifted; a drag of it is refused)
+  if(illegal!==undefined){
+    p=fresh();sounds.n=0;
+    p.nodes.rack.handlers.pointerdown({pointerId:10,button:0,clientX:200,clientY:400,target:{closest:()=>cardEl(illegal)}});
+    p.win.handlers.pointermove({pointerId:10,clientX:60,clientY:70,preventDefault(){}});
+    p.win.handlers.pointerup({pointerId:10,clientX:60,clientY:70});
+    assert.equal(p.state().hands[0].length,13);
+    assert.equal(sounds.n,0);
+  }
+  // 7) sound switched off: the play happens, silently
+  p=mount({[key]:JSON.stringify(animationState),'bordino-hokm.design.v1':JSON.stringify({theme:'classic',mode:'light',paletteVersion:2,sound:'off'})});
+  p.win.AudioContext=fakeAudio();p.doc.handlers.pointerdown?.();sounds.n=0;
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  p.nodes.rack.handlers.click({target:{closest:()=>cardEl(legal[0])}});
+  assert.match(p.nodes.center.innerHTML,/played p0 arriving/);
+  assert.equal(sounds.n,0);
+  console.log('Verified table-tap play, buttons on the table never playing, drag onto / beside the table, tap vs drag, illegal cards refused and one card sound per accepted play (none when off).');
+}
 // Detect replacement of the actual nodes even if their new markup would be identical.
 let markup=center.innerHTML,writes=0,appends=0;
 Object.defineProperty(center,'innerHTML',{get:()=>markup,set:value=>{writes++;markup=value}});

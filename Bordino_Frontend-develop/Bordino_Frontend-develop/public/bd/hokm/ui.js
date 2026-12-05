@@ -18,6 +18,8 @@ const suitOrder=present=>{
 const orderCards=cards=>{const order=suitOrder(new Set(cards.map(Hokm.suit)));return [...cards].sort((a,b)=>order.indexOf(Hokm.suit(a))-order.indexOf(Hokm.suit(b))||Hokm.rank(a)-Hokm.rank(b));};
 // Bordino (2026-12-04): a playable card is lifted by the first tap and played by a second tap on it.
 let liftedCard=null;
+// (Bordino: the player's reduced-motion setting, for the drag return and the sound's timing)
+const reduceMotion=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 // Bordino (2026-12-04): each account keeps its own saved match on a shared phone (?player=… from the app).
 const keyFor=new URLSearchParams(location.search).get('player');
 const key='bordino-hokm.round.v1'+(keyFor&&/^[a-z0-9]{1,32}$/.test(keyFor)?':'+keyFor:''),prefKey='bordino-hokm.design.v1';
@@ -39,6 +41,7 @@ if(state){Hokm.restorePiles(state);Hokm.restoreHandWins(state);Hokm.restoreFirst
 let pref=read(prefKey)||{theme:'classic',mode:'system'};
 if(!pref.paletteVersion&&pref.theme==='soft')pref.theme='classic';
 pref.paletteVersion=2;
+if(pref.sound!=='off')pref.sound='on'; // (Bordino 2026-12-05: card sound, on unless switched off)
 if(['classic','soft','adventure','neon'].includes(supplied.get('theme')))pref.theme=supplied.get('theme');
 if(['system','light','dark'].includes(supplied.get('mode')))pref.mode=supplied.get('mode');
 const device=matchMedia('(prefers-color-scheme: dark)');
@@ -113,7 +116,44 @@ function playCard(seat,card){
     if(seat!==0)state.table.plays++;
     delete state.turnClock;
     sync(true);
+    cardSound(); // (only an accepted play reaches here: never an invalid one, once per card)
   }
+}
+// ── Bordino (2026-12-05): the card sound ── a short, soft placement "tap", made in the browser (a burst
+// of filtered noise and a low thump; no recorded or borrowed sound). It starts after the player's first
+// touch or key (browsers allow sound only then), lands with the card (its flight is 0.4 s), and follows
+// the «صدا» switch in the settings sheet (remembered with the look).
+let audio=null,noise=null;
+function unlockAudio(){
+  if(pref.sound==='off')return;
+  try{
+    if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audio=new C();}
+    if(audio.state==='suspended')audio.resume();
+  }catch{audio=null;}
+}
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+document.addEventListener('keydown',unlockAudio);
+function cardSound(){
+  if(pref.sound==='off'||!audio||audio.state!=='running'||document.hidden)return;
+  try{
+    const t=audio.currentTime+(reduceMotion.matches?0:.3);
+    if(!noise){
+      const len=Math.floor(audio.sampleRate*.09);
+      noise=audio.createBuffer(1,len,audio.sampleRate);
+      const d=noise.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+    }
+    const src=audio.createBufferSource();src.buffer=noise;
+    const band=audio.createBiquadFilter();band.type='bandpass';band.frequency.value=2300;band.Q.value=.9;
+    const g=audio.createGain();
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.085);
+    src.connect(band).connect(g).connect(audio.destination);src.start(t);src.stop(t+.1);
+    const thump=audio.createOscillator();thump.type='sine';
+    thump.frequency.setValueAtTime(180,t);thump.frequency.exponentialRampToValueAtTime(85,t+.06);
+    const tg=audio.createGain();
+    tg.gain.setValueAtTime(.0001,t);tg.gain.exponentialRampToValueAtTime(.1,t+.004);tg.gain.exponentialRampToValueAtTime(.0001,t+.07);
+    thump.connect(tg).connect(audio.destination);thump.start(t);thump.stop(t+.08);
+  }catch{}
 }
 function exampleTable(){
   const sample=Hokm.deal([1,2],0,4,[1,2]);
@@ -472,6 +512,7 @@ function humanHand(){
   if(count===0)return '';
   const turn=state.phase==='play'&&state.turn===0&&!dealAnimation;
   if(!turn)liftedCard=null;
+  document.body?.classList?.toggle?.('card-lifted',turn&&liftedCard!==null);
   const cards=orderCards(state.hands[0].slice(0,count));
   const legal=turn?Hokm.legal(state):[];
   return fan(cards,legal,turn);
@@ -553,17 +594,30 @@ el('trump-options').addEventListener('click',event=>{
  const button=event.target.closest('button[data-trump]');
  if(button&&atTable&&!sheet.open&&!document.hidden&&state.phase==='trump'&&state.hakim===0)selectTrump(Number(button.dataset.trump));
 });
+// ── Bordino (2026-12-05): playing your card ──
+// One path for every way of playing it: a second tap on the lifted card, a tap on the table while a
+// card is lifted, or dragging a card onto the table. It keeps the game's own checks (your turn, the
+// clock, a legal card) and plays through playCard(), so an invalid or repeated play is refused the same
+// way whichever gesture asked for it.
+let suppressClickUntil=0; // (the click a browser sends after a drag ends)
+function canPlayNow(){return !!state&&!dealAnimation&&atTable&&!sheet.open&&!document.hidden&&state.phase==='play'&&state.turn===0;}
+function clockRanOut(){const clock=state.turnClock;if(clock&&clock.deadline!==null&&timeLeft(clock)===0){schedule();return true}return false;}
+function tryPlay(card){
+ if(!canPlayNow()||clockRanOut()||!Hokm.legal(state).includes(card))return false;
+ liftedCard=null;
+ playCard(0,card);
+ return true;
+}
 el('rack').addEventListener('click',event=>{
  const button=event.target.closest('button');
  if(!button||button.getAttribute('aria-disabled')==='true'||!state||dealAnimation)return;
- if(button.hasAttribute('data-card')&&atTable&&!sheet.open&&!document.hidden&&state.phase==='play'&&state.turn===0){
-   const clock=state.turnClock;
-   if(clock&&clock.deadline!==null&&timeLeft(clock)===0){schedule();return;}
+ if(Date.now()<suppressClickUntil){event.bordinoHandTap=true;return;}
+ if(button.hasAttribute('data-card')&&canPlayNow()){
+   if(clockRanOut())return;
    const card=Number(button.dataset.card);
    event.bordinoHandTap=true; // (the redraw below detaches the tapped button; the document listener must not drop it)
    if(liftedCard!==card){liftedCard=card;markLifted();return;}
-   liftedCard=null;
-   playCard(0,card);
+   tryPlay(card);
  }
 });
 function markLifted(){
@@ -572,15 +626,68 @@ function markLifted(){
  const up=el('rack').querySelector?.('.card.lifted');
  if(up)up.focus?.({preventScroll:true});
 }
+// A tap on the table plays the lifted card; never a tap on a button, the trump choice or a dialog.
+el('game').addEventListener?.('click',event=>{
+ if(liftedCard===null||Date.now()<suppressClickUntil)return;
+ const t=event.target;
+ if(!t.closest?.('.table-region')||t.closest('button,a,input,select,dialog,[role="button"],#trump-options'))return;
+ event.bordinoTableTap=true;
+ tryPlay(liftedCard);
+});
 // A tap anywhere else puts the lifted card back.
 document.addEventListener('click',event=>{
- if(liftedCard===null||event.bordinoHandTap||event.target.closest?.('#rack button[data-card]'))return;
+ if(liftedCard===null||event.bordinoHandTap||event.bordinoTableTap||event.target.closest?.('#rack button[data-card]'))return;
  liftedCard=null;markLifted();
 });
+// Drag a card onto the table to play it (mouse and touch: pointer events). A short move is still a tap.
+let drag=null;
+function overTable(x,y){
+ const r=document.querySelector('.table-frame')?.getBoundingClientRect();
+ return !!r&&x>=r.left&&x<=r.left+r.width&&y>=r.top&&y<=r.top+r.height;
+}
+el('rack').addEventListener('pointerdown',event=>{
+ if(drag||(event.button!==undefined&&event.button>0)||!canPlayNow())return;
+ const button=event.target.closest?.('button[data-card]');
+ if(!button||button.getAttribute('aria-disabled')==='true')return;
+ drag={id:event.pointerId,card:Number(button.dataset.card),x:event.clientX,y:event.clientY,el:button,moving:false};
+});
+window.addEventListener?.('pointermove',event=>{
+ if(!drag||event.pointerId!==drag.id)return;
+ const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+ if(!drag.moving){
+   if(Math.hypot(dx,dy)<10)return;
+   if(!canPlayNow()){drag=null;return;}
+   drag.moving=true;
+   // (the hand may have been redrawn since the press, e.g. by a lift: take the card's current button)
+   drag.el=el('rack').querySelector('button[data-card="'+drag.card+'"]')||drag.el;
+   drag.el.classList.toggle('dragging',true);
+   document.body.classList.toggle('card-dragging',true);
+ }
+ event.preventDefault?.();
+ drag.el.style.setProperty('--dx',dx+'px');
+ drag.el.style.setProperty('--dy',dy+'px');
+ document.body.classList.toggle('drop-ready',overTable(event.clientX,event.clientY));
+},{passive:false});
+function endDrag(event,cancelled){
+ if(!drag||event.pointerId!==drag.id)return;
+ const d=drag;drag=null;
+ document.body.classList.toggle('card-dragging',false);document.body.classList.toggle('drop-ready',false);
+ if(!d.moving)return; // a tap: the click handler decides
+ suppressClickUntil=Date.now()+400;
+ if(!cancelled&&overTable(event.clientX,event.clientY)&&tryPlay(d.card))return; // played: the hand is redrawn
+ // Not on the table (or not playable now): the card slides back to its place.
+ d.el.classList.toggle('dragging',false);
+ d.el.classList.toggle('returning',true);
+ d.el.style.setProperty('--dx','0px');
+ d.el.style.setProperty('--dy','0px');
+ setTimeout(()=>d.el.classList.toggle('returning',false),reduceMotion.matches?0:240);
+}
+window.addEventListener?.('pointerup',event=>endDrag(event,false));
+window.addEventListener?.('pointercancel',event=>endDrag(event,true));
 const sheet=el('sheet');
 function openSheet(type){
  clearTimeout(timer);
- el('sheetTitle').textContent=type==='theme'?'ظاهر بازی':'قوانین حکم';
+ el('sheetTitle').textContent=type==='theme'?'تنظیمات بازی':'قوانین حکم';
  if(type==='help')el('sheetbody').innerHTML='<p>بازیکن روبه‌رو یار شماست. بازیکنان سمت راست و چپ تیم حریف‌اند. برای تعیین حاکم دست اول، کارت‌ها یکی‌یکی از وسط میز جلوی هر بازیکن رو می‌شوند. اولین تک (آس) به هرکس برسد، او حاکم است.</p><h3>انتخاب خال حکم</h3><p>کارت‌های قرعه جمع و دوباره بُر زده می‌شوند. پخش از حاکم شروع می‌شود و به سمت راست می‌چرخد. اول هر نفر پنج برگ می‌گیرد. حاکم با همان پنج برگ، خال حکم را انتخاب می‌کند. بعد در دو دور، هر بار چهار برگ به هر نفر می‌رسد. وقتی همه سیزده برگ دارند، حاکم اولین برگ را بازی می‌کند. اگر تیمش دست را ببرد، حاکم می‌ماند. اگر ببازد، نفر سمت راست او حاکم دست بعد می‌شود.</p><h3>بازی کردن کارت</h3><p>اگر از خال کارت اول دارید، همان خال را بازی کنید. اگر ندارید، می‌توانید هر کارتی بگذارید. بالاترین حکم برنده است. اگر کسی حکم نزند، بالاترین کارتِ خال اول می‌برد. آس از همه بالاتر است.</p><p>برای هر نوبت ۱۵ ثانیه فرصت داری. بعد از ۵ ثانیه پیام «نوبت شماست» روی میز می‌آید. اگر زمان تمام شود، یک کارت مجاز به‌طور خودکار بازی می‌شود و نوبت بعد دوباره با توست.</p><h3>خواندن میز</h3><p>جلوی یارت، دورهای تیم شما از چپ به راست چیده می‌شوند. در ستون حریف، ۱ پایین می‌ماند و هر دوری که ببرند بالای قبلی قرار می‌گیرد. نشان‌های گردِ پایین و راست، تعداد دست‌های برده‌شده در کل مسابقه را می‌شمارند.</p><h3>بردن بازی</h3><p>تیمی که زودتر هفت دور را ببرد، دست را می‌برد و یک امتیاز می‌گیرد. اگر حریف هیچ دوری نبرده باشد، تیم حاکم دو امتیاز و تیم مقابلِ حاکم سه امتیاز می‌گیرد. بازی با رسیدن یک تیم به هفت امتیاز تمام می‌شود.</p>';
  else themeControls();
  if(!sheet.open)sheet.showModal();
@@ -588,7 +695,7 @@ function openSheet(type){
 }
 function themeControls(){
  const group=(prop,items)=>'<div class="options">'+items.map(([k,title,color])=>'<button data-pref="'+prop+'" data-v="'+k+'" aria-pressed="'+(pref[prop]===k)+'">'+(color?'<i class="themechip" style="--chip:'+color+'"></i>':'')+title+'</button>').join('')+'</div>';
- el('sheetbody').innerHTML='<h3>تم میز</h3>'+group('theme',[['classic','کلاسیک','#245443'],['soft','اسمورفی','#5A4BA7'],['adventure','ماجراجویانه','#C7393B'],['neon','نئونی','#64F4DD']])+'<h3>حالت نمایش</h3>'+group('mode',[['light','روشن'],['dark','تیره'],['system','مطابق دستگاه']]);
+ el('sheetbody').innerHTML='<h3>تم میز</h3>'+group('theme',[['classic','کلاسیک','#245443'],['soft','اسمورفی','#5A4BA7'],['adventure','ماجراجویانه','#C7393B'],['neon','نئونی','#64F4DD']])+'<h3>حالت نمایش</h3>'+group('mode',[['light','روشن'],['dark','تیره'],['system','مطابق دستگاه']])+'<h3>صدای کارت‌ها</h3>'+group('sound',[['on','روشن'],['off','خاموش']]);
 }
 el('sheetbody').addEventListener('click',e=>{
  const b=e.target.closest('[data-pref]');if(!b)return;

@@ -420,4 +420,62 @@ body.match-active {display:flex;flex-direction:column;height:100dvh;min-height:5
 /* The win counters: the table's own box, above the seats and the side players' cards. */
 .medal-layer{position:absolute;top:var(--felt-center-y);left:50%;width:var(--felt-width);height:var(--felt-height);transform:translate(-50%,-50%);z-index:5;pointer-events:none}
 /* First tap: the card rises and is outlined; a second tap plays it. */
-.fan.legal .card.lifted:not([aria-disabled="true"]){--interaction-lift:clamp(16px,5cqi,24px);z-index:6;outline:3px solid var(--select);outline-offset:1px;box-shadow:0 10px 18px -8px #0008}
+
+
+/* Bordino (2026-12-05): the match screen without its header row, an always-visible toolbar, the
+   selection that stays in its place in the fan, drag & drop, and phones held sideways. */
+/* Top bar: the toolbar always; during a match the score and hand number between the brand and it. */
+.top-inner .scorebar{display:none}
+.match-active .top-inner .scorebar{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;white-space:nowrap;font-size:12px}
+.match-active .top-inner .scorebar>div{display:flex;align-items:center;gap:4px;border:0;padding:0}
+.match-active .top-inner .scorebar b{font-size:17px;line-height:1}
+.match-active .top-inner .scorebar small{display:inline;color:var(--muted);font-size:11px}
+body:not(.match-active) #home{display:none}
+.tools .tool svg{flex:none}
+@media(max-width:600px){
+  .match-active .top-inner{padding-inline:8px;gap:6px}
+  .match-active .top-inner .brand{display:none}
+  .match-active .top-inner .scorebar{gap:6px;font-size:11px}
+  .match-active .tools{gap:0}
+  /* icon above a short label: four clear buttons in a phone's width */
+  .match-active .tools .tool{flex-direction:column;gap:2px;min-width:46px;min-height:44px;padding:3px 4px;font-size:10px;line-height:1.1}
+  .match-active .tools #help span{display:inline}
+  .match-active .tools .tool svg{width:18px;height:18px}
+}
+/* The lifted card: raised and ringed, but it keeps its place under its right-hand neighbours, so every
+   neighbour stays fully tappable. */
+.fan.legal .card.lifted:not([aria-disabled="true"]){--interaction-lift:clamp(18px,5.5cqi,26px);box-shadow:0 0 0 3px var(--select),0 12px 18px -10px #0009}
+/* A card lifted: the table is where a tap plays it. */
+body.card-lifted .table-frame{cursor:pointer}
+body.card-lifted .table-frame .table-felt{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--select) 55%,transparent)}
+/* Drag & drop: a press on a playable card may become a drag (never a page scroll). */
+.fan.legal .card:not([aria-disabled="true"]){touch-action:none;-webkit-user-select:none;user-select:none}
+.fan .card.dragging{
+  transform:translate(calc(-50% + var(--dx,0px)),calc(var(--drop) - var(--lift,0px) - var(--interaction-lift,0px) + var(--dy,0px))) rotate(calc(var(--tilt) * .3)) scale(1.06);
+  transition:none!important;z-index:40;pointer-events:none;box-shadow:0 18px 28px -12px #000a;cursor:grabbing}
+.fan .card.returning{
+  transform:translate(calc(-50% + var(--dx,0px)),calc(var(--drop) - var(--lift,0px) - var(--interaction-lift,0px) + var(--dy,0px))) rotate(var(--tilt));
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),box-shadow .22s!important;z-index:40}
+body.card-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+body.drop-ready .table-frame .table-felt{box-shadow:inset 0 0 0 3px var(--select),inset 0 0 40px color-mix(in srgb,var(--select) 35%,transparent)}
+@media(prefers-reduced-motion:reduce){.fan .card.returning{transition:none!important}}
+/* Phones held sideways: the match fits the screen's height (it asked for 550 px and the hand fell off). */
+@media(max-height:560px){
+  body.match-active{min-height:0}
+}
+/* …and the hand's cards sized by the screen's height there, so the table keeps room. */
+@media(max-height:560px) and (orientation:landscape){
+  .match-active .play-area{--hand-card-width:clamp(44px,15vh,66px)}
+}
+/* The match screen is one row now (its header row and score row are gone): the table and hand take
+   all of it, in both orientations. */
+.match-active #game{grid-template-rows:minmax(0,1fr)}
+.match-active .play-area{grid-row:1 / -1}
+@media(orientation:portrait){
+  .match-active #game{grid-template-rows:minmax(0,1fr)}
+  .match-active .play-area{grid-area:1 / 1 / 2 / -1}
+}
+/* The top bar on wide screens: brand, score and tools on one line, with room between them. */
+.match-active .top-inner{gap:16px}
+.match-active .top-inner .brand-location{white-space:nowrap}
+.match-active .top-inner .scorebar{flex:1;justify-content:center}
