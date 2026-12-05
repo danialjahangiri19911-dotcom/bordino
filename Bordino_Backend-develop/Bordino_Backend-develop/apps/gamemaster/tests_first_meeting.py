@@ -211,7 +211,7 @@ class SecondWitnessTests(TestCase):
 
     def test_the_sample_plays_and_a_copy_carries_the_creators_own_joke_and_invitation(self):
         t = next(t for t in body(self.api.get("/api/v1/gm/templates/"))["templates"] if t["id"] == "second_witness")
-        self.assertEqual((t["name"], t["category"], t["stages"], t["sample"]), ("شاهد دوم لازم است", "personal", 5, False))
+        self.assertEqual((t["name"], t["category"], t["stages"], t["sample"]), ("شاهد دوم لازم است", "personal", 6, False))
         g = body(self.api.post("/api/v1/gm/games/", {"category": "personal", "template": "second_witness"}, format="json"))["game"]
         self.assertEqual(g["problems"], {})
         draft = g["draft"]
@@ -227,7 +227,7 @@ class SecondWitnessTests(TestCase):
         self.assertEqual((m.access, m.presentation), (Mystery.Access.PRIVATE, {}))  # (the usual player page)
         r = self.friend_api.post(f"/api/v1/missions/mysteries/invite/{m.invite_token}/", {}, format="json")
         self.assertEqual(body(r)["mystery"]["story"], "یه پرونده دارم که تنهایی نمی‌تونم ببندمش. سه دقیقه وقت داری، کارآگاه؟")
-        s1, s2, s3, s4, s5 = list(m.steps.order_by("order"))
+        s1, s2, s3, s4, s5, s6 = list(m.steps.order_by("order"))
         url = lambda s: f"/api/v1/missions/mysteries/{m.pk}/steps/{s.pk}/checkin/"  # noqa: E731
         # the receipt: a wrong line says look again (no coins mentioned), the forks go on
         wrong = self.friend_api.post(url(s1), {"answer": "یه قهوه"}, format="json")
@@ -247,9 +247,11 @@ class SecondWitnessTests(TestCase):
         self.assertEqual(self.friend_api.post(url(s4), {"answer": "تو؟ دفعهٔ پیشم همینو گفتی 😂"}, format="json").status_code, 200)
         d = body(self.friend_api.get(f"/api/v1/missions/mysteries/{m.pk}/"))["mystery"]["step_list"]
         self.assertIn("جمعه ساعت ۵، کافه‌ی لیمو؟", d[4]["clue"])
-        self.assertIn("جوابتو توی همون چتی بده که لینک رو برات فرستادم.", d[4]["clue"])
-        r = self.friend_api.post(url(s5), {}, format="json")
+        self.assertEqual(d[4]["continue_label"], "جواب بدم")  # (opening the card is not a reply)
+        self.friend_api.post(url(s5), {}, format="json")
+        r = self.friend_api.post(url(s6), {"answer": "یه روز دیگه بریم؟"}, format="json")
         self.assertEqual(body(r)["mystery"]["run"]["status"], "completed")
+        self.assertTrue(s6.reveal.get("reply"))
         # the shared sample keeps its defaults
         from apps.gamemaster import starters  # pylint: disable=import-outside-toplevel
 

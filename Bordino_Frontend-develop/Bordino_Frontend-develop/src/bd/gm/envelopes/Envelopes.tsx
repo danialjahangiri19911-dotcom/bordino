@@ -30,6 +30,8 @@ export interface EnvStep {
 	opened: { choice: string; echo: boolean; head: string; text: string } | null;
 	/** A note read to the end. */
 	done: boolean;
+	/** «جواب‌هایی که ثبت می‌کنی…» before this pick (the first answer its creator will see). */
+	sharedNote?: string | null;
 }
 
 interface Props {
@@ -131,6 +133,7 @@ export default function Envelopes({ title, story, startLabel, started, finished,
 					{!step.opened ? (
 						<>
 							<p className="env-question">{step.question}</p>
+							{step.sharedNote ? <p className="env-shared">{step.sharedNote}</p> : null}
 							<div className="env-options" role="group" aria-label={step.question}>
 								{step.options.map((o) => (
 									<button

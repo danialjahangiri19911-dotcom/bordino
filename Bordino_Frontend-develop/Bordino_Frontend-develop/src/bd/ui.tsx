@@ -168,7 +168,9 @@ function usePendingQr() {
 		const token = takePendingQr();
 		if (token) push(R.earnQr(token));
 		const invite = token ? null : takePendingInvite();
-		if (invite) push(R.play(invite));
+		// (a game code from an SMS invitation goes back to the code page, which sends it)
+		if (invite?.startsWith("code:")) push(`/pwa/play?code=${encodeURIComponent(invite.slice(5))}`);
+		else if (invite) push(R.play(invite));
 	}, [push]);
 }
 

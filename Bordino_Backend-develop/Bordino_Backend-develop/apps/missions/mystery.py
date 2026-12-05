@@ -407,9 +407,16 @@ def hint_levels(step: MysteryStep) -> list[str]:
     levels = ["text"] * len(step.hint_lines())
     if step.is_place:
         levels.append("place")
-    if step.proof in (Proof.ANSWER, Proof.CHOICE):
+    if step.proof in (Proof.ANSWER, Proof.CHOICE) and not any_option(step):
         levels.append("answer")
     return levels
+
+
+def any_option(step: MysteryStep) -> bool:
+    """A choice where every option goes on (a reply, a bit of banter): there is no answer to show."""
+    accepted = {normalize(a) for a in step.answer_list()}
+    options = [normalize(o) for o in (step.options or [])]
+    return step.proof == Proof.CHOICE and bool(options) and all(o in accepted for o in options)
 
 
 def step_points(step: MysteryStep, mystery: Mystery, used: int) -> int:
@@ -586,7 +593,9 @@ def checkin(customer: Customer, mystery_id, step_id, data: dict) -> Result:
         if not normalize(given):
             raise MissionError("کد کارکنان را بنویس." if step.proof == Proof.STAFF else "پاسخ را بنویس.", "invalid")
         if _matches(step, given):
-            return _pay(run, step, step.proof, distance, accuracy)
+            # (what they typed or picked, as they gave it: the creator of a private game reads it)
+            kept = given.strip() if step.proof in (Proof.ANSWER, Proof.CHOICE) else ""
+            return _pay(run, step, step.proof, distance, accuracy, choice=kept)
         # Wrong: counted (kept, the error is raised after the commit).
         run.wrong_tries += 1
         noun = "کد" if step.proof == Proof.STAFF else "پاسخ"

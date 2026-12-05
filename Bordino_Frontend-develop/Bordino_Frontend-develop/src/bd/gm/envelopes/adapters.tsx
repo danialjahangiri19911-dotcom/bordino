@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 
 import type { Definition, Stage } from "../api";
 import Envelopes, { type EnvStep } from "./Envelopes";
-import { type MysteryDetail, checkinMystery, startMystery } from "../../missions/mystery";
+import { type MysteryDetail, SHARED_ANSWERS_NOTE, checkinMystery, sharesNextAnswer, startMystery } from "../../missions/mystery";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -99,7 +99,8 @@ export function EnvelopeMystery({ mystery, onChange }: { mystery: MysteryDetail;
 			}
 			return { ...base, kind: "note" as const, title, text: rest.join("\n\n"), continueLabel: label };
 		}
-		if (s.proof === "reveal") return { ...base, kind: "reveal" as const, title, question: s.question, options: s.options ?? [], continueLabel: label };
+		if (s.proof === "reveal")
+			return { ...base, kind: "reveal" as const, title, question: s.question, options: s.options ?? [], continueLabel: label, sharedNote: sharesNextAnswer(mystery, s) ? SHARED_ANSWERS_NOTE : null };
 		return { ...base, kind: "note" as const, title, text: rest.join("\n\n"), continueLabel: label };
 	});
 	return (

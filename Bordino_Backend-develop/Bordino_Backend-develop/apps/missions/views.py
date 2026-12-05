@@ -410,6 +410,10 @@ def mystery_detail(view: mystery.View) -> dict:
     body = mystery_card(view)
     body["story"] = m.story
     body["presentation"] = m.presentation if isinstance(m.presentation, dict) else {}
+    # (2026-12-05) a private creator game: what the player submits is shown to its creator
+    from apps.gamemaster import invites  # pylint: disable=import-outside-toplevel
+
+    body["answers_shared"] = bool(m.is_creator_game and m.access == m.Access.PRIVATE)
     body["completion_message"] = m.completion_message if run and run.status == run.Status.COMPLETED else ""
     steps = mystery.steps_of(m)
     visits = {c.step_id: c for c in run.checkins.all()} if run else {}
@@ -431,7 +435,8 @@ def mystery_detail(view: mystery.View) -> dict:
         item = {"id": str(step.pk), "number": number, "points": step.points}
         cont = (step.reveal or {}).get("continue", "") if isinstance(step.reveal, dict) else ""
         if step.pk in visits:
-            item.update(state="done", clue=step.clue, place=_place(step), visited_at=visits[step.pk].create_time.isoformat(), proof=step.proof, continue_label=cont)
+            item.update(state="done", clue=step.clue, place=_place(step), visited_at=visits[step.pk].create_time.isoformat(), proof=step.proof, continue_label=cont,
+                        answered=invites.asks_answer(step) and bool(visits[step.pk].choice))
             if step.proof == MysteryStep.Proof.REVEAL:
                 # the creator's note for what this player picked (the same note again on every visit)
                 item.update(question=step.question, options=list(step.options or []), reveal=mystery.revealed(step, visits[step.pk].choice))
@@ -451,6 +456,8 @@ def mystery_detail(view: mystery.View) -> dict:
                 proof=step.proof,
                 options=list(step.options or []) if step.proof in (MysteryStep.Proof.CHOICE, MysteryStep.Proof.REVEAL) else [],
                 continue_label=cont,
+                asks_answer=invites.asks_answer(step),
+                any_option=mystery.any_option(step),
                 time_limit_s=step.time_limit_s,
                 time_left_s=limit_left,
                 question=step.question if step.proof in (MysteryStep.Proof.ANSWER, MysteryStep.Proof.CHOICE, MysteryStep.Proof.REVEAL) else "",
@@ -517,6 +524,34 @@ class MysteryHintView(APIView):
             customer = _customer(request)
             mystery.reveal_hint(customer, mystery_id, step_id)
             view = mystery.view_of(customer, mystery_id)
+        except services.MissionError as exc:
+            return _error(exc)
+        return Response({"mystery": mystery_detail(view)})
+
+
+class CodeThrottle(UserRateThrottle):
+    """Game-code guesses (2026-12-05): a few a minute per account."""
+
+    scope = "mystery_code"
+    rate = "10/min"
+
+
+class MysteryCodeView(APIView):
+    """A private game's code (from an SMS invitation): opens the same game as its invite link would,
+    through the same rules; an unknown or closed code says nothing about any game."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (CodeThrottle, MissionThrottle)
+
+    @extend_schema(tags=["missions"], summary="Join a private game by its code")
+    def post(self, request):
+        from apps.gamemaster import invites  # pylint: disable=import-outside-toplevel
+
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            customer = _customer(request)
+            run = invites.open_by_code(customer, data.get("code"))
+            view = mystery.view_of(customer, run.mystery_id)
         except services.MissionError as exc:
             return _error(exc)
         return Response({"mystery": mystery_detail(view)})

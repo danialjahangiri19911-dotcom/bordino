@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from drf_spectacular.utils import extend_schema
 
-from apps.gamemaster import budget, first_meeting, schema, services, starters
+from apps.gamemaster import budget, first_meeting, invites, schema, services, starters
 from apps.gamemaster.models import CreatorProfile, Game, GameAsset, GameVersion
 from apps.missions import leaderboard as boards
 from apps.missions import mystery as engine
@@ -579,3 +579,66 @@ class PayVerifyView(APIView):
         except services.GameMasterError as exc:
             return _error(exc)
         return Response({"status": payment.status, "game_id": str(payment.game_id), "ref_number": payment.ref_number, "amount_toman": payment.amount_toman, "mode": payment.mode})
+
+
+class SmsThrottle(UserRateThrottle):
+    """Invitation SMS requests (2026-12-05): a few a minute per creator (the daily cap is a setting)."""
+
+    scope = "gm_sms"
+    rate = "6/min"
+
+
+class SmsInviteView(APIView):
+    """«ارسال پیامکی با بردینو»: the exact message (preview) and whether sending is set up; and the send
+    (one per request id: a double tap or a retry is the same request)."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (GmThrottle,)
+
+    def get_throttles(self):
+        return [SmsThrottle(), *super().get_throttles()] if self.request.method == "POST" else super().get_throttles()
+
+    @extend_schema(tags=TAGS, summary="The invitation SMS as it will be sent (preview)")
+    def get(self, request, game_id):
+        try:
+            game = services.owned(request.user, game_id)
+        except services.GameMasterError as exc:
+            return _error(exc)
+        info = services.share(game)
+        ready = info["kind"] == "invite" and info["active"]
+        return Response(
+            {
+                "available": ready,
+                "configured": not invites.missing_config(),
+                "message": invites.sms_text(invites.invite_code(game)) if ready else "",
+                "code": invites.invite_code(game) if ready else "",
+                "join_url": invites.join_url(),
+            }
+        )
+
+    @extend_schema(tags=TAGS, summary="Send the invitation SMS")
+    def post(self, request, game_id):
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            sent = invites.send_sms_invite(request.user, game_id, data.get("phone"), data.get("request_id"))
+        except services.GameMasterError as exc:
+            return _error(exc)
+        except invites.SmsError as exc:
+            return Response({"error": exc.message, "code": exc.code}, status=status.HTTP_409_CONFLICT if exc.code != "invalid_phone" else status.HTTP_400_BAD_REQUEST)
+        if sent.status != sent.Status.ACCEPTED:
+            return Response({"error": "سرویس پیامک درخواست رو نپذیرفت؛ شماره رو بررسی کن و دوباره امتحان کن، یا لینک رو کپی کن.", "code": "sms_failed"}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response({"status": sent.status, "phone_tail": sent.phone_tail, "provider_status": sent.provider_status})
+
+
+class ResponsesView(APIView):
+    """«پاسخ‌های بازیکن‌ها»: what each player of this private game submitted (its owner only)."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (GmThrottle,)
+
+    @extend_schema(tags=TAGS, summary="The players' answers (the owner only)")
+    def get(self, request, game_id):
+        try:
+            return Response(invites.responses(request.user, game_id))
+        except services.GameMasterError as exc:
+            return _error(exc)

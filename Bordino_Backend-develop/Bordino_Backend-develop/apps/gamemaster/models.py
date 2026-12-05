@@ -88,6 +88,9 @@ class Game(AbstractBaseModel):
     # A private game's invite: made once (shown from the first draft), the same for every version;
     # it opens the game once a version is published.
     invite_token = models.CharField(max_length=64, unique=True, null=True, blank=True, editable=False)
+    # (2026-12-05) the private game's code for the SMS invitation: random, 10 digits, opens the same
+    # game as the invite link and only while that link does (made the first time it is asked for).
+    invite_code = models.CharField(max_length=12, unique=True, null=True, blank=True, editable=False)
     # The edition being played: a new edition has its own players and leaderboard.
     edition = models.PositiveSmallIntegerField(default=1, verbose_name=_("دوره"))
 
@@ -263,3 +266,29 @@ class GameNotice(AbstractBaseModel):
     class Meta(AbstractBaseModel.Meta):
         verbose_name = _("رویداد بازی")
         verbose_name_plural = _("رویدادهای بازی‌ها")
+
+
+class GameSmsInvite(AbstractBaseModel):
+    """One invitation SMS a creator asked Bordino to send for a private game (2026-12-05). The number
+    is not kept: only its hash (a repeated request is recognised) and its last four digits (for the
+    creator). The provider's answer is recorded as it came: «accepted» is a request taken by the
+    provider, never a delivery."""
+
+    class Status(models.TextChoices):
+        ACCEPTED = "accepted", _("پذیرفته‌شده توسط سرویس پیامک")
+        FAILED = "failed", _("ناموفق")
+
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="sms_invites")
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    request_id = models.CharField(max_length=80)
+    phone_hash = models.CharField(max_length=64)
+    phone_tail = models.CharField(max_length=4)
+    status = models.CharField(max_length=10, choices=Status.choices)
+    provider_id = models.CharField(max_length=40, blank=True)
+    provider_status = models.CharField(max_length=40, blank=True)
+    error = models.CharField(max_length=300, blank=True)
+
+    class Meta(AbstractBaseModel.Meta):
+        verbose_name = _("دعوت پیامکی")
+        verbose_name_plural = _("دعوت‌های پیامکی")
+        constraints = [models.UniqueConstraint(fields=("sender", "request_id"), name="gm_sms_invite_once")]

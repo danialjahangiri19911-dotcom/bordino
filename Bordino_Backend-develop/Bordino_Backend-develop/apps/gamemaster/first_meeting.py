@@ -145,6 +145,9 @@ def build(choices: dict, title: str = TITLE) -> dict:
                 # (one invitation: its button «قرارمون رو ببین» is not a pick to echo back)
                 "reveal": {"mode": "each", "items": [{"head": label, "text": message} for _key, label, message in invites], "quiet": [0] if one else []},
                 "continue": "یادداشت تولدم رو بخونم", "points": 0,
+                # (several invitations: the pick is the player's reply to the invitation; a single one is
+                # only opened — never reported as an acceptance)
+                "reply": not one,
             },
             {
                 "id": "s4", "type": "media", "title": BIRTHDAY_TITLE, "text": birthday_text(c),

@@ -75,6 +75,11 @@ DEFAULTS = {
     # the moment it is sent; "manual" — only a reviewer confirms.
     "GM_REVIEW_MODE": "auto",
     "GM_AUTO_APPROVE_MINUTES": 1,
+    # A private game's invitation by SMS (2026-12-05, invites.py): Bordino's Kavenegar sender line, or
+    # an approved template (its text holds the address; the code is its token); per creator per day.
+    "GM_SMS_INVITE_SENDER": "",
+    "GM_SMS_INVITE_TEMPLATE": "",
+    "GM_SMS_INVITES_PER_DAY": 20,
 }
 
 EDITABLE = (Status.DRAFT, Status.CHANGES_REQUESTED, Status.REJECTED)

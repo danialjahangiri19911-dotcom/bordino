@@ -2,6 +2,7 @@ import { fa } from "../format";
 import { call } from "@/api/games/request";
 import type { ResponseApiData } from "@/libs/http/interfaces";
 import useQuery from "@/libs/http/query";
+import { withRequestId } from "@/libs/http/requestId";
 
 /** Game Master (creator mode): the server's /api/v1/gm/… */
 const GM = "gm/";
@@ -410,3 +411,43 @@ export const payFee = (id: string) => call<{ payment_url: string; track_id: stri
 /** Back from the gateway: confirms the payment once. */
 export const verifyPayment = (trackId: string, success: boolean) =>
 	call<{ status: "paid" | "failed" | "pending"; game_id: string; ref_number: string; amount_toman: number; mode: string }>("post", `${GM}payments/verify/`, { trackId, success: success ? "1" : "0" });
+
+
+// ── a private game's SMS invitation and its players' answers (2026-12-05) ──
+
+/** The invitation SMS as it will go out (the fixed message with the address and the game code). */
+export interface SmsInviteInfo {
+	available: boolean;
+	configured: boolean;
+	message: string;
+	code: string;
+	join_url: string;
+}
+export const useSmsInvite = (id: string, enabled = true) =>
+	useQuery<ResponseApiData<SmsInviteInfo>>({ url: `${GM}games/${id}/sms-invite/`, headers: true, enabled });
+/** One send per request (kept until answered: a double tap or a retry is the same send). */
+export const sendSmsInvite = (id: string, phone: string) =>
+	withRequestId(`gm-sms:${id}:${phone}`, (request_id) =>
+		call<{ status: "accepted"; phone_tail: string; provider_status: string }>("post", `${GM}games/${id}/sms-invite/`, { phone, request_id }),
+	);
+
+export interface PlayerAnswer {
+	stage: number;
+	title: string;
+	question: string;
+	/** What the player typed or picked (null: a playthrough from before answers were kept). */
+	answer: string | null;
+	at: string;
+}
+export interface Playthrough {
+	id: string;
+	player: string;
+	started_at: string;
+	last_at: string;
+	status: "playing" | "finished";
+	edition: number;
+	answers: PlayerAnswer[];
+	invitation_reply: PlayerAnswer | null;
+}
+export const useResponses = (id: string, enabled = true) =>
+	useQuery<ResponseApiData<{ private: boolean; runs: Playthrough[] }>>({ url: `${GM}games/${id}/responses/`, headers: true, enabled });

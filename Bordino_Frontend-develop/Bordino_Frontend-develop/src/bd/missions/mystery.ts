@@ -73,6 +73,8 @@ export type MysteryStep =
 			visited_at: string;
 			proof?: MysteryProof;
 			continue_label?: string;
+			/** A private creator game: this step's answer was kept for its creator. */
+			answered?: boolean;
 			/** A «reveal» step: its question, options and what the player's pick opened. */
 			question?: string;
 			options?: string[];
@@ -107,6 +109,10 @@ export type MysteryStep =
 			radius_m: number;
 			/** The words of the button after this step (envelopes). */
 			continue_label?: string;
+			/** It asks for an answer (typed or picked) — not just reading or opening. */
+			asks_answer?: boolean;
+			/** A choice where every option goes on (a reply, banter): nothing is right or wrong. */
+			any_option?: boolean;
 	  }
 	| { id: string; number: number; points: number; state: "locked" };
 
@@ -114,6 +120,8 @@ export interface MysteryDetail extends MysteryCard {
 	story: string;
 	/** {kind: "envelopes"}: shown as envelopes, one at a time (Game Master «اولین دیدار»). */
 	presentation?: { kind?: string; start?: string; remix?: string };
+	/** A private creator game: what the player submits is shown to its creator. */
+	answers_shared?: boolean;
 	/** The creator's message once the game is finished. */
 	completion_message?: string;
 	run: {
@@ -149,6 +157,16 @@ const MYSTERIES = `${MISSIONS}mysteries/`;
 
 export function useMystery(id: string) {
 	return useQuery<ResponseApiData<{ mystery: MysteryDetail }>>({ url: `${MYSTERIES}${id}/`, headers: true });
+}
+
+/** A private game's code (from an SMS invitation): joins it (or reopens it). */
+export const joinByCode = (code: string) => call<{ mystery: MysteryDetail }>("post", `${MYSTERIES}code/`, { code });
+
+/** «جواب‌هایی که ثبت می‌کنی…»: said before the first answer the creator will see. */
+export const SHARED_ANSWERS_NOTE = "جواب‌هایی که ثبت می‌کنی برای سازندهٔ همین بازی نمایش داده می‌شن.";
+export function sharesNextAnswer(m: MysteryDetail, step: MysteryStep | undefined): boolean {
+	if (!m.answers_shared || !step || step.state !== "current" || !step.asks_answer) return false;
+	return !m.step_list.some((s) => s.state === "done" && s.answered);
 }
 
 /** A private game's invite: joins it (or reopens it). */

@@ -23,6 +23,8 @@ import {
 	codeFromScan,
 	currentPosition,
 	revealHint,
+	SHARED_ANSWERS_NOTE,
+	sharesNextAnswer,
 	startMystery,
 	useMystery,
 } from "../missions/mystery";
@@ -305,7 +307,11 @@ function CurrentStep({
 				<Icon name="info" />{" "}
 				{step.proof === "answer" && !step.check_location
 					? "جواب را بنویس."
-					: PROOF_HELP[step.proof]}
+					: step.proof === "choice" && step.any_option
+						? "یکی را انتخاب کن."
+						: step.proof === "info" && step.continue_label
+							? `بخوان و «${step.continue_label}» را بزن.`
+							: PROOF_HELP[step.proof]}
 				{step.check_location && step.proof !== "gps"
 					? " موقعیت گوشی هم سنجیده می‌شود."
 					: ""}
@@ -757,14 +763,17 @@ export default function Mystery({ id }: { id: string }) {
 								</>
 							) : step.state === "current" ? (
 								m.state === "in_progress" ? (
-									<CurrentStep
-										step={step}
-										lockedIn={lockedIn}
-										busy={busy}
-										onProve={(p) => void prove(p)}
-										onScan={() => setScanning(true)}
-										onHint={() => void hint()}
-									/>
+									<>
+										{sharesNextAnswer(m, step) ? <p className="my-shared-note">{SHARED_ANSWERS_NOTE}</p> : null}
+										<CurrentStep
+											step={step}
+											lockedIn={lockedIn}
+											busy={busy}
+											onProve={(p) => void prove(p)}
+											onScan={() => setScanning(true)}
+											onHint={() => void hint()}
+										/>
+									</>
 								) : (
 									<>
 										<p className="my-clue">{step.clue}</p>

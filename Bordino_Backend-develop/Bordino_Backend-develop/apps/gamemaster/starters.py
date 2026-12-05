@@ -55,7 +55,7 @@ TEMPLATES = {
             "finish_points": 0,
             "budget_points": 0,
             "hint_penalty": 0,
-            "completion_message": "",
+            "completion_message": "جوابت ثبت شد؛ سازندهٔ همین بازی می‌بینه‌ش. 😄",
             "stages": [
                 {"id": "s1", "type": "choice", "title": "رسید مشکوک",
                  "text": "رسید کافه:\n• یه قهوه\n• یه برش کیک شکلاتی\n• دو تا چنگال",
@@ -75,8 +75,13 @@ TEMPLATES = {
                  "answers": ["تو؟ دفعهٔ پیشم همینو گفتی 😂", "تا خودم نخورم، قبول نیست."], "points": 0},
                 # the invitation: the place and time to edit for your own (the café and the time are only a sample)
                 {"id": "s5", "type": "media", "title": "چنگال دوم",
-                 "text": "از اولم می‌دونستم بدون مدرک قانع نمی‌شی.\nخب کارآگاه، چنگال دوم مال تو بود.\n\nپنجشنبه ساعت ۶، کافه‌ی نارنج؟ این بار دوتایی بریم. من کیک سفارش می‌دم، تو هم طبق معمول «فقط یه قاشق» بخور 😄\n\nجوابتو توی همون چتی بده که لینک رو برات فرستادم.",
-                 "continue": "بستن پرونده", "points": 0},
+                 "text": "از اولم می‌دونستم بدون مدرک قانع نمی‌شی.\nخب کارآگاه، چنگال دوم مال تو بود.\n\nپنجشنبه ساعت ۶، کافه‌ی نارنج؟ این بار دوتایی بریم. من کیک سفارش می‌دم، تو هم طبق معمول «فقط یه قاشق» بخور 😄",
+                 "continue": "جواب بدم", "points": 0},
+                # the reply to the invitation: an explicit choice, kept for the creator (all three go on)
+                {"id": "s6", "type": "choice", "title": "جواب تو", "text": "",
+                 "question": "چی می‌گی؟",
+                 "options": ["پایه‌ام", "یه روز دیگه بریم؟", "فعلاً بی‌خیال کیک"],
+                 "answers": ["پایه‌ام", "یه روز دیگه بریم؟", "فعلاً بی‌خیال کیک"], "reply": True, "points": 0},
             ],
         },
     },

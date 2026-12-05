@@ -1377,3 +1377,27 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 #bordino-directions .gm-template-actions > * { flex: 1 1 140px; justify-content: center; }
 /* A copy button that says what it copies (2026-12-05: «لینک بازی رو کپی کن»): full width, its words shown. */
 #bordino-directions .bd-copy.bd-copy-wide { flex: 1 1 100%; justify-content: center; min-height: 48px; gap: 8px; }
+/* «ورود به بازی خصوصی» (2026-12-05): the code from an SMS invitation. */
+#bordino-directions .pc-form { display: grid; gap: 12px; }
+#bordino-directions .pc-form input { font-size: 20px; letter-spacing: 2px; text-align: center; }
+#bordino-directions .pc-go { justify-content: center; min-height: 48px; }
+/* Game Master: «ارسال پیامکی با بردینو» and «پاسخ‌های بازیکن‌ها» (2026-12-05). */
+#bordino-directions .gm-sms-toggle { flex: 1 1 100%; justify-content: center; min-height: 46px; }
+#bordino-directions .gm-sms { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--bd-border); border-radius: 12px; background: var(--bd-bg); }
+#bordino-directions .gm-sms input { font-size: 18px; text-align: left; }
+#bordino-directions .gm-sms-preview { display: grid; gap: 6px; }
+#bordino-directions .gm-sms-preview pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bd-surface); border: 1px dashed var(--bd-border); font: inherit; font-size: 13.5px; line-height: 2; white-space: pre-wrap; overflow-wrap: anywhere; }
+#bordino-directions .gm-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#bordino-directions .gm-run { border: 1px solid var(--bd-border); border-radius: 12px; background: var(--bd-surface); }
+#bordino-directions .gm-run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 12px; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; }
+#bordino-directions .gm-run-head svg { margin-inline-start: auto; width: 18px; height: 18px; }
+#bordino-directions .gm-run-finished { background: var(--bd-tint); }
+#bordino-directions .gm-run-body { display: grid; gap: 10px; padding: 0 12px 12px; }
+#bordino-directions .gm-run-body ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+#bordino-directions .gm-run-body li { padding: 8px 10px; border-radius: 10px; background: var(--bd-bg); }
+#bordino-directions .gm-run-body small { color: var(--bd-muted); font-size: 11.5px; }
+#bordino-directions .gm-run-q { margin: 2px 0; font-size: 13px; color: var(--bd-muted); line-height: 1.9; }
+#bordino-directions .gm-run-a { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.9; }
+#bordino-directions .gm-run-reply { padding: 10px; border-radius: 10px; border: 1px solid var(--bd-accent); }
+#bordino-directions .gm-run-reply p { margin: 4px 0 0; }
+#bordino-directions .my-shared-note { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--bd-tint); font-size: 12.5px; line-height: 1.9; }

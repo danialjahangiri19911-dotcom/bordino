@@ -118,3 +118,4 @@
 #bordino-directions .fm-outcomes span { font-size: 13.5px; line-height: 1.9; }
 #bordino-directions .fm-next { display: flex; flex-wrap: wrap; gap: 8px; }
 #bordino-directions .fm-next > * { flex: 1 1 160px; justify-content: center; min-height: 46px; }
+#bordino-directions .env-shared { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--bd-tint); font-size: 12.5px; line-height: 1.9; }

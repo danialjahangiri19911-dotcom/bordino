@@ -50,12 +50,14 @@ import AvailabilitySetup from "./AvailabilitySetup";
 import BoardSetup from "./BoardSetup";
 import NumberInput from "./NumberInput";
 import FirstMeetingEditor from "./envelopes/FirstMeetingEditor";
+import { Responses, SmsInviteForm } from "./Invites";
 import { LeaderList } from "../board";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { gameErrorMessage } from "@/api/games/request";
 
 type Tab =
+	| "answers"
 	| "meeting"
 	| "info"
 	| "stages"
@@ -74,6 +76,7 @@ const TABS: [Tab, string][] = [
 	["preview", "۶. امتحان"],
 	["publish", "۷. ارسال و انتشار"],
 	["stats", "آمار"],
+	["answers", "پاسخ‌های بازیکن‌ها"],
 ];
 // «اولین دیدار، از اون طرف میز» (2026-12-05): its own two steps — the three choices, then sending.
 const FIRST_MEETING = "first_meeting";
@@ -81,6 +84,7 @@ const FM_TABS: [Tab, string][] = [
 	["meeting", "۱. سه انتخاب"],
 	["publish", "۲. ارسال و لینک بازی"],
 	["stats", "آمار"],
+	["answers", "پاسخ‌های بازیکن‌ها"],
 ];
 const STAGE_TYPES: StageType[] = [
 	"question",
@@ -1326,7 +1330,10 @@ export default function Editor({ id }: { id: string }) {
 			) : null}
 			<nav className="gm-tabs" aria-label="مراحل ساخت بازی">
 				{(fm ? FM_TABS : TABS).filter(
-					([k]) => k !== "stats" || live || server.status === "archived" || server.status === "expired",
+					([k]) =>
+						(k !== "stats" || live || server.status === "archived" || server.status === "expired") &&
+						// (a private game's players' answers: its creator only, 2026-12-05)
+						(k !== "answers" || d.access === "private"),
 				).map(([k, label]) => (
 					<button
 						key={k}
@@ -1338,6 +1345,8 @@ export default function Editor({ id }: { id: string }) {
 					</button>
 				))}
 			</nav>
+
+			{tab === "answers" && d.access === "private" ? <Responses gameId={server.id} /> : null}
 
 			{tab === "meeting" && fm && d.first_meeting ? (
 				<FirstMeetingEditor
@@ -1827,7 +1836,7 @@ export default function Editor({ id }: { id: string }) {
 							)}
 						</div>
 					) : null}
-					<ShareBox info={share.data?.result} title={d.title} copyLabel={fm ? "لینک بازی رو کپی کن" : undefined} />
+					<ShareBox info={share.data?.result} title={d.title} gameId={server.id} copyLabel={fm ? "لینک بازی رو کپی کن" : "کپی لینک"} />
 					{live ? (
 						<LiveTools
 							game={server}
@@ -1891,8 +1900,9 @@ export default function Editor({ id }: { id: string }) {
 
 /** The game's link and its QR, to send or print: a private game's invite link is there from the
  * first draft (it opens the game once published); a public game's page once it is published. */
-function ShareBox({ info, title, copyLabel }: { info: ShareInfo | undefined; title: string; copyLabel?: string }) {
+function ShareBox({ info, title, copyLabel, gameId }: { info: ShareInfo | undefined; title: string; copyLabel?: string; gameId: string }) {
 	const [shared, setShared] = useState<string | null>(null);
+	const [sms, setSms] = useState(false);
 	if (!info?.url) return null;
 	const invite = info.kind === "invite";
 	const name = invite ? "لینک دعوت" : "لینک بازی";
@@ -1921,12 +1931,19 @@ function ShareBox({ info, title, copyLabel }: { info: ShareInfo | undefined; tit
 			<div className="gm-invite">
 				<code dir="ltr">{info.url}</code>
 				<CopyButton text={info.url} label={copyLabel ?? `کپی ${name}`} visible={!!copyLabel} />
+				{invite && info.active ? (
+					// (2026-12-05) the invitation by SMS from Bordino's line: the code-entry address and the code
+					<button type="button" className="bd-secondary gm-sms-toggle" aria-expanded={sms} onClick={() => setSms((v) => !v)}>
+						<Icon name="message-circle" /> ارسال پیامکی با بردینو
+					</button>
+				) : null}
 				{canShare ? (
 					<button type="button" className="bd-secondary" onClick={() => void send()}>
 						<Icon name="share-2" /> فرستادن
 					</button>
 				) : null}
 			</div>
+			{sms ? <SmsInviteForm gameId={gameId} /> : null}
 			{info.svg ? (
 				<figure className="gm-qr gm-share-qr">
 					<span dangerouslySetInnerHTML={{ __html: info.svg }} />

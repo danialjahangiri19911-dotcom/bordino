@@ -268,6 +268,8 @@ def clean(definition) -> dict:
                 "coupon": _text(raw.get("coupon"), 120),
                 "reveal": _reveal(raw.get("reveal")) if kind == "reveal" else None,
                 "continue": _text(raw.get("continue"), 60),
+                # (2026-12-05) the player's answer here is their reply to the invitation (shown apart)
+                "reply": bool(raw.get("reply")) and kind in ("choice", "reveal"),
             }
         )
     return out
@@ -371,7 +373,11 @@ def compile_steps(definition: dict) -> list[dict]:
                 "proof": proof,
                 "question": s["question"],
                 "answers": "|".join(s["answers"]) if proof in ("answer", "choice") else "",
-                "reveal": {**(s["reveal"] or {}), "continue": s.get("continue", "")} if proof == "reveal" else ({"continue": s["continue"]} if s.get("continue") else {}),
+                "reveal": {
+                    **((s["reveal"] or {}) if proof == "reveal" else {}),
+                    **({"continue": s["continue"]} if s.get("continue") or proof == "reveal" else {}),
+                    **({"reply": True} if s.get("reply") else {}),
+                },
                 "answer_type": s["answer_type"],
                 "options": s["options"] if proof in ("choice", "reveal") else [],
                 "staff_code": s["staff_code"] if proof == "staff" else "",
