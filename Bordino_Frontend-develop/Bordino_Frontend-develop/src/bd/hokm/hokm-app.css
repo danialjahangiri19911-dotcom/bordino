@@ -32,3 +32,6 @@
 @media (prefers-reduced-motion: reduce) {
 	.hokm-page .hk-icon { transition: none; }
 }
+/* During a match the header floats over the table and steps aside (GameBar); it keeps the page's colour,
+   full width. */
+.hokm-page .bd-bar-floating > .hk-header { background: var(--hk-bg, #eceef2); max-width: none; }

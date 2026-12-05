@@ -556,3 +556,17 @@ body.drop-ready .drag-ghost{box-shadow:0 0 0 3px var(--select),0 18px 34px #0000
 .in-app .topbar{display:none!important}
 .in-app body.match-active .frame{padding:0}
 .in-app body.match-active .play-area{border:0;border-radius:0;box-shadow:none}
+/* Your own cards a fifth bigger (the owner, 2026-12-05: fewer wrong taps). Only your hand: the others'
+   card backs and the deal keep their size. The hand's row grows with it (the table gives up the same
+   height) and the fan's spacing already narrows with wider cards, so all 13 stay on screen. */
+.match-active .play-area{--own-card-w:calc(var(--hand-card-width) * 1.2)}
+.fan{--card-w:var(--own-card-w,var(--hand-card-width))}
+.match-active .play-area{--hand-space:calc(var(--own-card-w) / .695 + 61px)}
+@media(orientation:portrait){
+  .match-active .play-area{grid-template-rows:minmax(0,1fr) 28px calc(.90 * var(--own-card-w) / .695 + clamp(12px,3.8cqi,16px) + .12 * var(--own-card-w) + max(5px,env(safe-area-inset-bottom)))}
+}
+@media(max-height:680px){
+  .match-active .play-area{--hand-space:calc(var(--own-card-w) / .695 + 58px)}
+}
+/* The entry fee under the lengths (the app's price; nothing while free). */
+.lengths-fee{margin:9px 0 0;font-size:12px;color:#f1e9d6;opacity:.85}

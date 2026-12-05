@@ -29,6 +29,7 @@ GAME_TITLES = {
     "pantomime": "بازی پانتومیم",
     "dowr": "بازی دُور",
     "spy": "بازی جاسوس",
+    "hokm": "بازی حکم",
     # (2026-11-30 pricing) a paid undo and the host sessions
     "game_2048_undo": "برگشت یک حرکت در ۲۰۴۸",
     "dowr_host": "جلسهٔ میزبان دُور (۳ ساعت)",

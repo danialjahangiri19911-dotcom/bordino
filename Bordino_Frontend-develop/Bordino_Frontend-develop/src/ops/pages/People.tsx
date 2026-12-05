@@ -309,6 +309,7 @@ const GAME: Record<string, string> = {
 	pantomime: "پانتومیم",
 	dowr: "دُور",
 	spy: "جاسوس",
+	hokm: "حکم",
 	game_2048: "۲۰۴۸",
 	game_2048_undo: "۲۰۴۸ · برگشت یک حرکت",
 	dowr_host: "دُور · امکانات میزبان",

@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from apps.configuration.models import GameConfiguration, ScoreConfiguration
 
-FEE_GAMES = ("sudoku", "game_2048", "pantomime", "dowr", "spy")
+FEE_GAMES = ("sudoku", "game_2048", "pantomime", "dowr", "spy", "hokm")
 BET_GAMES = ("crash", "chicken")
 
 

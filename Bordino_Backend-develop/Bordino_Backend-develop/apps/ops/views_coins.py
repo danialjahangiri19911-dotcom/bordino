@@ -129,6 +129,7 @@ GAMES = {
     "pantomime": "پانتومیم",
     "dowr": "دُور",
     "spy": "جاسوس",
+    "hokm": "حکم",
 }
 LEVELS = {"easy": "آسان", "medium": "متوسط", "hard": "سخت"}
 MAX_FEE = 10_000_000

@@ -9,6 +9,7 @@ import type { ChickenConfig } from "@/api/games/chicken/types";
 import { CHICKEN } from "@/api/urls";
 import type { ResponseApiData } from "@/libs/http/interfaces";
 import useQuery from "@/libs/http/query";
+import { hokmMatchGoing } from "./hokm/save";
 import { currentUserId } from "@/libs/stores/authStore";
 
 /**
@@ -18,7 +19,8 @@ import { currentUserId } from "@/libs/stores/authStore";
  * - 2048: the board in IndexedDB (gameState:<user>), still «ongoing»;
  * - Sudoku: the store «sudoku-evolved-storage», this user's, still «playing» (a lost board costs to go on);
  * - Spy: the module's saved game («bordino-spy-v1» → game, not finished);
- * - Chicken: a round still open on the server (its bet already placed).
+ * - Chicken: a round still open on the server (its bet already placed);
+ * - «حکم»: this account's match (bordino-hokm.round.v1:<key>), not finished.
  * Dowr and Pantomime lose a game on leaving; Crash rounds run on without the player.
  */
 export type Resumable = Partial<Record<GameEntry["id"], true>>;
@@ -44,6 +46,8 @@ export async function readDevice(): Promise<Resumable> {
 	} catch {
 		// unreadable: nothing to resume
 	}
+	// «حکم»: this account's match on this device, still going (2026-12-05)
+	if (hokmMatchGoing(me)) out.hokm = true;
 	return out;
 }
 

@@ -284,6 +284,11 @@ class EntryFeeTests(TestCase):
             self.assertEqual(api.put(f"/api/v1/ops/coins/fees/{dowr['id']}/", {"fee": 3000}, format="json").status_code, 200)
             self.assertEqual(GameConfiguration.objects.get(pk=dowr["id"]).play_cost, 3000)
             self.assertTrue(OpsAuditLog.objects.filter(action="game_fee_change").exists())
+            # «حکم» (2026-12-05): listed with its 20-coin fee, and editable like the others
+            hokm = next(f for f in fees if f["game"] == "hokm")
+            self.assertEqual((hokm["fee"], hokm["game_label"]), (20, "حکم"))
+            self.assertEqual(api.put(f"/api/v1/ops/coins/fees/{hokm['id']}/", {"fee": 30}, format="json").status_code, 200)
+            self.assertEqual(GameConfiguration.objects.get(pk=hokm["id"]).play_cost, 30)
             player = APIClient()
             player.force_authenticate(self.user)
             self.assertIn(player.get("/api/v1/ops/coins/fees/").status_code, (401, 403))

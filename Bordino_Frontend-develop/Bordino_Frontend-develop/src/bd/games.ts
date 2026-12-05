@@ -19,16 +19,17 @@ export interface GameEntry {
 	 * «free» costs and pays nothing. */
 	pays: "coins" | "score" | "bet" | "none" | "free";
 	/** The server's name for its price (wallet/games/prices/), when it has one. */
-	price?: "sudoku" | "game_2048" | "pantomime" | "dowr" | "spy" | "crash" | "chicken";
+	price?: "sudoku" | "game_2048" | "pantomime" | "dowr" | "spy" | "hokm" | "crash" | "chicken";
 }
 
 /** The games this app really has (each opens its own engine). */
 export const GAMES: GameEntry[] = [
 	{ id: "sudoku", name: "سودوکو", tag: "تمرکز", blurb: "چالش اعداد و تمرکز", icon: "puzzle", art: true, group: "puzzle", href: R.sudoku, pays: "none", price: "sudoku" }, // (free since 2026-11-30: a free game pays no coins)
 	{ id: "game2048", name: "۲۰۴۸", tag: "اعداد", blurb: "ترکیب عددها و ساختن رکورد", icon: "grid-2x2", art: true, group: "puzzle", href: R.game2048, pays: "score", price: "game_2048" },
-	// «حکم» (2026-12-04): the supplied browser game (public/bd/hokm), one player with three bots; free,
-	// never touches the wallet; its saved match is kept per account on the phone.
-	{ id: "hokm", name: "حکم", tag: "یک نفر با سه ربات", blurb: "دو تیم دونفره؛ اولین تیم با ۷ امتیاز می‌برد", icon: "layers", art: true, group: "puzzle", href: R.hokm, pays: "free" },
+	// «حکم» (2026-12-04): the supplied browser game (public/bd/hokm), one player with three bots; its saved
+	// match is kept per account on the phone. Since 2026-12-05 a new match costs its entry fee (20 coins,
+	// GameConfiguration «hokm», editable in «بردینو ادمین»), like the other paid games; continuing one is free.
+	{ id: "hokm", name: "حکم", tag: "یک نفر با سه ربات", blurb: "دو تیم دونفره؛ بازی تا ۳، ۵ یا ۷ امتیاز", icon: "layers", art: true, group: "puzzle", href: R.hokm, pays: "none", price: "hokm" },
 	{ id: "crash", name: "انفجار", tag: "آرکید", blurb: "ضریب بالا می‌رود؛ قبل از انفجار برداشت کن", icon: "rocket", art: true, logo: "/bd/games/crash-logo.svg", group: "arcade", href: R.crash, pays: "bet", price: "crash" },
 	{ id: "chicken", name: "مرغ فراری", tag: "آرکید", blurb: "از خیابان رد شو و ضریب را بالا ببر", icon: "bird", art: true, logo: "/bd/games/chicken-logo.svg", group: "arcade", href: R.chicken, pays: "bet", price: "chicken" },
 	{ id: "pantomime", name: "پانتومیم", tag: "دو تیم یا بیشتر · یک گوشی", blurb: "بازی گروهی با یک گوشی؛ فقط با حرکت", icon: "drama", art: true, group: "party", href: R.pantomime, pays: "none", price: "pantomime" },

@@ -487,19 +487,41 @@ paused.click('dismiss');paused.advance(800);
 assert.equal(paused.nodes[reminder].textContent,'نوبت شماست');
 paused.click('home');paused.advance(1000);paused.click('start');
 assert.equal(paused.nodes.game.style['--clock-duration'],'9000ms');
-paused.doc.hidden=true;paused.doc.handlers.visibilitychange();paused.advance(20000);
+// Bordino (2026-12-05, the owner): the match no longer waits while you are away. Nothing runs while
+// the page is hidden; on your return the time away is played at the table's own timings.
+const handBefore=paused.state().hands[0].length;
+paused.doc.hidden=true;paused.doc.handlers.visibilitychange();
+assert.equal(paused.state().awayAt,1000000+4200+30000+800+1000); // (the moment you left)
+paused.advance(20000);
 assert.equal(paused.timers.size,0);
 paused.doc.hidden=false;paused.doc.handlers.visibilitychange();
+// 20 s away, 9 s left on your clock: your card was played for you, and the others went on after it
+assert.equal(paused.state().hands[0].length,handBefore-1);
+assert.equal(paused.state().awayAt,undefined);
+assert.ok(paused.state().trick.length>=2||paused.state().phase!=='play');
+// away for less than your clock: nothing is played, the clock has run down by that much
+{
+  const short=mount({[key]:JSON.stringify(timed)});
+  short.advance(1000);
+  short.doc.hidden=true;short.doc.handlers.visibilitychange();short.advance(5000);
+  short.doc.hidden=false;short.doc.handlers.visibilitychange();
+  assert.equal(short.state().trick.length,1);
+  assert.equal(short.nodes.game.style['--clock-duration'],'9000ms');
+}
+// closed for most of an hour: the match went on to its end without you, and it shows as over
 paused.advance(2500);paused.win.handlers.pagehide();
 const resumed=mount(pausedDb,false,4000000);
-resumed.advance(6499);assert.equal(resumed.state().trick.length,1);
-resumed.advance(1);assert.equal(resumed.state().trick.length,2);
+assert.equal(resumed.state().phase,'finished');
+assert.equal(resumed.state().endedAway,true);
+assert.ok(Math.max(...resumed.state().score)>=7);
+assert.match(resumed.nodes.center.innerHTML,/در نبودِ تو تمام شد/);
+assert.equal(resumed.nodes.actionbox.hidden,false); // «بازی دوباره»
 // If the page closed without a pause event the saved deadline still applies.
 const expired=timedHand();
 expired.turnClock={seat:0,remaining:15000,deadline:999999};
 const late=mount({[key]:JSON.stringify(expired)});
 assert.equal(late.state().trick[1].seat,0);
-console.log('Verified 5-second reminder, 15-second legal autoplay, manual play, fast bot turns, pause, reload and stale callbacks.');
+console.log('Verified 5-second reminder, 15-second legal autoplay, manual play, fast bot turns, the rules sheet pausing, time away replayed (short, past your clock, a whole match), reload and stale callbacks.');
 
 // Exercise all ten move delays against the same visible 15-second turn clock.
 for(let plays=0;plays<10;plays++){
@@ -600,3 +622,26 @@ assert.equal(away.state().phase,'finished');
 assert.deepEqual(away.state().score,finalScore);
 assert.equal(away.nodes.game.hidden,false);
 console.log('Verified an entire match in the menu, automatic legal play and return to the final score.');
+// Bordino (2026-12-05): a new match is paid for first (the app's entry fee), a continued one never.
+(async()=>{
+  const settle=()=>new Promise(r=>setImmediate(r));
+  const db={};const p=mount(db);
+  let asked=0,answer=false;
+  p.win.HokmApp.beforeNewMatch=()=>{asked++;return Promise.resolve(answer);};
+  p.nodes.lengths.handlers.click({target:{closest:()=>({dataset:{target:'3'}})}});
+  await settle();
+  assert.equal(asked,1);assert.equal(db[key],undefined); // refused (no coins): no match
+  answer=true;
+  p.nodes.lengths.handlers.click({target:{closest:()=>({dataset:{target:'3'}})}});
+  p.nodes.lengths.handlers.click({target:{closest:()=>({dataset:{target:'3'}})}}); // a double tap
+  await settle();
+  assert.equal(asked,2);assert.equal(p.state().target,3);
+  p.click('home');p.click('start'); // continuing: free, nobody asked
+  await settle();
+  assert.equal(asked,2);
+  p.win.HokmApp.fee(20);
+  assert.equal(p.nodes['lengths-fee'].hidden,false);assert.match(p.nodes['lengths-fee'].textContent,/۲۰ سکه/);
+  assert.match(p.nodes.action.textContent,/بازی دوباره · ۲۰ سکه/);
+  p.win.HokmApp.fee(0);assert.equal(p.nodes['lengths-fee'].hidden,true);
+  console.log('Verified the entry fee: a new match only once paid (refused → none, a double tap pays once), continuing free, the fee shown.');
+})().catch(e=>{console.error(e);process.exit(1);});

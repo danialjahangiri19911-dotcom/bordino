@@ -222,9 +222,63 @@ function runPlayClock(clock){
   showReminder(clock.seat===0&&elapsed>=remindAfter);
   timer=setTimeout(()=>runPlayClock(clock),Math.min(untilPlay,remaining%1000||1000));
 }
+// ── Bordino (2026-12-05, the owner): the match never waits for you ──
+// Leaving the page (another app page, another app, a closed phone) used to pause the match. Now the time
+// you were away is noted (state.awayAt) and, when you are back, everything that would have happened
+// meanwhile is played at once, on the same timings as at the table: each computer player after its usual
+// delay, your own turn after your 15 seconds (the card the clock would have played for you), the pause
+// between hands. A match that ended meanwhile is simply over («تمام شد»); one still going is joined
+// where it stands. The rules and the players are the game's own; only waiting is skipped.
+const awayDealMs=1500,awayRevealMs=600; // (what a deal and an opening draw take at the table)
+function clockLeft(key,seat,limit=turnLimit){const c=state[key];return c&&c.seat===seat&&Number.isFinite(c.remaining)?timeLeft(c,Date.now(),limit):limit;}
+function catchUp(ms){
+ if(teamDraw)finishTeamDraw();
+ endDealAnimation();
+ let t=ms,guard=0;
+ while(t>0&&guard++<20000){
+  const s=state;
+  if(s.phase==='finished')break;
+  if(s.phase==='hakim'){
+   if(t<awayRevealMs)break;
+   t-=awayRevealMs;Hokm.revealHakim(s);
+   if(s.phase==='trump')t-=awayDealMs;
+  }else if(s.phase==='trump'){
+   const wait=s.hakim===0?clockLeft('trumpClock',0):450;
+   if(t<wait){if(s.hakim===0)s.trumpClock={seat:0,remaining:wait-t,deadline:null};break;}
+   t-=wait;Hokm.choose(s,Hokm.autoTrump(s,Math.random));delete s.trumpClock;t-=awayDealMs;
+  }else if(s.phase==='play'){
+   const remaining=clockLeft('turnClock',s.turn),played=turnLimit-remaining;
+   const playAt=s.turn===0?turnLimit:HokmPlayers.moveDelay(s.table.seed,s.table.plays);
+   const wait=Math.max(0,playAt-played);
+   if(t<wait){s.turnClock={seat:s.turn,remaining:remaining-t,deadline:null};break;}
+   t-=wait;const seat=s.turn;
+   if(!Hokm.play(s,seat,Hokm.bot(s)))break;
+   if(seat!==0)s.table.plays++;
+   delete s.turnClock;
+  }else if(s.phase==='collect'){
+   const wait=gatherHoldMs+gatherTravelMs;
+   if(t<wait)break;
+   t-=wait;Hokm.collect(s);
+  }else if(s.phase==='handOver'){
+   const wait=clockLeft('nextHandClock',null,betweenHandsMs);
+   if(t<wait){s.nextHandClock={seat:null,remaining:wait-t,deadline:null};break;}
+   t-=wait;const table=s.table;state=Hokm.advance(s);state.table=table;t-=awayDealMs;
+  }else break;
+ }
+ if(state.phase==='finished')state.endedAway=true;
+}
 function schedule(suspend=false){
  clearTimeout(timer);
- const paused=suspend===true||document.hidden||(atTable&&el('sheet').open);
+ const away=suspend===true||document.hidden;
+ // (the moment you left, once; an open rules sheet is not «away»: the table still waits for it)
+ if(away&&state&&!tablePreview&&!state.awayAt&&state.phase!=='finished'){state.awayAt=Date.now();saveRound();}
+ if(!away&&state?.awayAt){
+   const gone=Date.now()-state.awayAt;
+   delete state.awayAt;
+   if(gone>0&&state.phase!=='finished'){catchUp(gone);saveRound();render();return;} // (render schedules again)
+   saveRound();
+ }
+ const paused=away||(atTable&&el('sheet').open);
  if(paused&&dealAnimation)endDealAnimation();
  const clock=state?.phase==='play'&&!dealAnimation?prepareClock(paused,'turnClock',state.turn,turnLimit):null;
  const trumpClock=state?.phase==='trump'&&state.hakim===0&&!dealAnimation?prepareClock(paused,'trumpClock',0,turnLimit):null;
@@ -534,8 +588,16 @@ function humanHand(){
 }
 el('trump-options').innerHTML=suits.map((s,i)=>
   '<button type="button" data-trump="'+i+'" aria-label="'+s+'">'+trumpBadge(i)+'</button>').join('');
+let toldApp='';
+function tellApp(){
+  const now=atTable+':'+(state?.phase==='finished');
+  if(now===toldApp)return;
+  toldApp=now;
+  try{window.HokmApp?.onChange?.();}catch{}
+}
 function showView(){
   const s=state;
+  tellApp();
   el('lobby').hidden=atTable;
   el('game').hidden=!atTable;
   document.body.classList.toggle('match-active',atTable);
@@ -585,7 +647,7 @@ function render(newPlay=false){
     const team=Hokm.team(s.win)===0?'تیم شما':'تیم حریف';
     const award=s.award===3?'حاکم‌کُتی':s.award===2?'کُت':'برد دست';
     msg=award+' · '+fa(s.award)+' امتیاز';
-    content='<div class="result">'+icon('crown','emblem')+'<strong>'+team+' برنده شد</strong><span>'+'پایان بازی'+'</span></div>';
+    content='<div class="result">'+icon('crown','emblem')+'<strong>'+team+' برنده شد</strong><span>'+(s.endedAway?'بازی در نبودِ تو تمام شد':'پایان بازی')+'</span></div>';
   }
   if(newPlay){
     if(s.trick.length===1)center.innerHTML='';
@@ -603,12 +665,27 @@ function render(newPlay=false){
 // match resumes with it and «بازی دوباره» plays the same length again.
 function chosenTarget(){return Hokm.TARGETS.includes(pref.target)?pref.target:7;}
 function newMatch(){endDealAnimation();state=Hokm.newMatch(Math.random,Math.random,chosenTarget());seatPlayers();startTeamDraw();}
+// Bordino (2026-12-05): a NEW match is paid for first (the app's entry fee, HokmApp.beforeNewMatch: it
+// charges the wallet once, or offers «خرید سکه» and says no); continuing a match never is. Without the
+// app (the game's own tests, the page alone) a match simply starts.
+let paying=false;
+function paidStart(go){
+  const ask=window.HokmApp?.beforeNewMatch;
+  if(!ask){go();return;}
+  if(paying)return; // (one start at a time: a double tap pays once)
+  paying=true;
+  Promise.resolve().then(()=>ask(chosenTarget())).then(ok=>{paying=false;if(ok)go();},()=>{paying=false;});
+}
 el('start').onclick=()=>{
-  if(!state||(state.phase==='finished'&&!resultWaiting)||replacing)newMatch();
-  resultWaiting=false;
-  replacing=false;
-  atTable=true;
-  sync();
+  const fresh=!state||(state.phase==='finished'&&!resultWaiting)||replacing;
+  const open=()=>{
+    if(fresh)newMatch();
+    resultWaiting=false;
+    replacing=false;
+    atTable=true;
+    sync();
+  };
+  if(fresh)paidStart(open);else open();
 };
 el('home').onclick=()=>{replacing=false;resultWaiting=false;atTable=false;showView();el('start').focus()};
 el('new-game').onclick=()=>{
@@ -618,7 +695,7 @@ el('new-game').onclick=()=>{
 el('action').onclick=()=>{
   if(!atTable||state.phase!=='finished')return;
   pref.target=Hokm.targetOf(state);store(prefKey,pref);
-  resultWaiting=false;replacing=false;newMatch();sync();
+  paidStart(()=>{resultWaiting=false;replacing=false;newMatch();sync();});
 };
 el('lengths').addEventListener('click',event=>{
   const button=event.target.closest?.('button[data-target]');
@@ -811,6 +888,12 @@ window.HokmApp={
   const photo=String(info?.photo||'');
   me={name:escapeHTML(String(info?.name||'').trim().slice(0,24)),photo:/^(https?:\/\/|\/(?!\/))/.test(photo)?photo:''};
   if(state){seatPlayers();if(atTable)render();}
+ },
+ fee(n){
+  const coins=Number.isFinite(n)&&n>0?Math.round(n):0;
+  el('lengths-fee').hidden=!coins;
+  el('lengths-fee').textContent=coins?'هر بازی جدید '+fa(coins)+' سکه · ادامهٔ بازی رایگان':'';
+  el('action').textContent=coins?'بازی دوباره · '+fa(coins)+' سکه':'بازی دوباره';
  },
  target(n){if(Hokm.TARGETS.includes(n)){pref.target=n;store(prefKey,pref);if(!atTable)showView();}return chosenTarget();},
  help(){openSheet('help');},

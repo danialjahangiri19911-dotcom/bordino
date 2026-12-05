@@ -6,17 +6,20 @@ import { useRouter } from "next/navigation";
 
 import { useBdStyle, useResolvedScheme } from "../appearance";
 import { askLeave, useBackHandler, useBrowserBackGuard } from "../back";
+import { useEntryFee } from "../entryFee";
 import GameSettings, { GameSettingsButton } from "../GameSettings";
 import { GameBar } from "../autoHide";
 import Icon from "../Icon";
 import { R, useProfileSync, useRequireLogin } from "../ui";
 import "./hokm-app.css";
+import { playerKey } from "./save";
 
 import useAuthStore, { tokenUser } from "@/libs/stores/authStore";
 
 /**
  * «حکم» (the owner, 2026-12-04): the supplied browser game (public/bd/hokm, plain scripts, no service
- * and no wallet: you against three computer players, all in this browser) shown in a same-origin frame.
+ * of its own: you against three computer players, all in this browser) shown in a same-origin frame. A new
+ * match costs the entry fee (2026-12-05: 20 coins, the server's price for «hokm»); continuing one is free.
  *
  * Since 2026-12-05 (round 2) the app draws the game's header itself, the same header every other game
  * has (title; sound · settings · help · exit; the shared «Game headers» look in app.css and the shared
@@ -30,7 +33,7 @@ import useAuthStore, { tokenUser } from "@/libs/stores/authStore";
 const THEME = { neu: "soft", brutal: "adventure", neon: "neon" } as const;
 /** The game's files are cached a day on phones (/bd/*): a new version gets a new address, here and in
  * public/bd/hokm/index.html (its ?v= on style.css and the scripts). Change both on every game update. */
-const VERSION = "2026-12-05c";
+const VERSION = "2026-12-05d";
 const TARGETS = [3, 5, 7] as const;
 const fa = (n: number) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
@@ -51,18 +54,12 @@ interface HokmBridge {
 	help(): void;
 	home(): void;
 	info(): { atTable: boolean; sound: boolean; target: number; phase: string | null };
-}
-
-/** A short, stable name for the account (FNV-1a, base 36): the game only needs to tell accounts apart. */
-function playerKey(id: unknown): string {
-	const text = String(id ?? "");
-	if (!text) return "";
-	let h = 0x811c9dc5;
-	for (let i = 0; i < text.length; i++) {
-		h ^= text.charCodeAt(i);
-		h = Math.imul(h, 0x01000193) >>> 0;
-	}
-	return h.toString(36);
+	/** Set by the app: called when the table opens or closes, or a match ends. */
+	onChange?: () => void;
+	/** Set by the app: asked before every NEW match (never a continued one); true once it is paid for. */
+	beforeNewMatch?: (target: number) => Promise<boolean>;
+	/** The entry fee to show (0: free). */
+	fee(n: number): void;
 }
 
 /** What the app adds inside the game's page once it has loaded (same origin). */
@@ -120,7 +117,22 @@ export default function HokmGame() {
 		bridge()?.me({ name: profile?.username || "شما", photo: profile?.image_url ?? "" });
 	}, [loaded, profile, bridge]);
 
+	// The entry fee (2026-12-05): every new match costs the server's price for «hokm» (20 coins,
+	// editable in «بردینو ادمین»), charged once before the match starts; not enough coins → «خرید سکه»
+	// (back to this game after buying). Continuing a match is free.
+	const entry = useEntryFee("hokm", push);
+	const entryRef = useRef(entry);
+	entryRef.current = entry;
+	useEffect(() => {
+		if (loaded) bridge()?.fee(entry.fee ?? 0);
+	}, [loaded, entry.fee, bridge]);
 	const leave = () => askLeave(LEAVE, () => push(R.games));
+	// The header's back arrow (the owner, 2026-12-05): at the table it goes back to the game's first page
+	// (the match is kept and goes on); on that page it leaves the game, asking first.
+	const arrow = () => {
+		if (bridge()?.info().atTable) bridge()?.home();
+		else leave();
+	};
 	const back = () => {
 		if (showSettings) {
 			setShowSettings(false);
@@ -152,7 +164,9 @@ export default function HokmGame() {
 	const vars = colors ? ({ "--hk-bg": colors.bg, "--hk-ink": colors.ink, "--hk-line": colors.line } as CSSProperties) : undefined;
 	return (
 		<div className={`hokm-page hk-${style}${dark ? " hk-dark" : ""}`} style={vars}>
-			<GameBar playing={false}>
+			{/* During a match the header steps aside like Sudoku's (shared GameBar: a tap on the handle brings
+			    it back for a few seconds); before and after a match it stays. */}
+			<GameBar playing={!!info?.atTable && info.phase !== "finished"}>
 				<header className="hk-header">
 					<div className="hk-brand">
 						<h2>حکم</h2>
@@ -172,7 +186,7 @@ export default function HokmGame() {
 						<button type="button" className="hk-icon" data-act="help" aria-label="راهنمای بازی" onClick={() => bridge()?.help()}>
 							<Icon name="circle-help" />
 						</button>
-						<button type="button" className="hk-icon" data-act="exit" aria-label="خروج از بازی" onClick={leave}>
+						<button type="button" className="hk-icon" data-act="exit" aria-label={info?.atTable ? "بازگشت به صفحهٔ شروع حکم" : "خروج از بازی"} onClick={arrow}>
 							<Icon name="arrow-left" />
 						</button>
 					</div>
@@ -187,7 +201,16 @@ export default function HokmGame() {
 					onLoad={() => {
 						const doc = frame.current?.contentDocument;
 						if (doc) dress(doc);
-						setSound(bridge()?.sound() ?? true);
+						// A touch on the table puts the header away (GameBar listens on this page; the game's
+						// touches stay inside its frame, so they are passed on as a press here).
+						doc?.addEventListener("pointerdown", () => window.dispatchEvent(new MouseEvent("mousedown")), { passive: true });
+						const game = bridge();
+						if (game) {
+							game.onChange = () => setInfo(bridge()?.info() ?? null);
+							game.beforeNewMatch = () => entryRef.current.start(() => undefined);
+							setInfo(game.info());
+						}
+						setSound(game?.sound() ?? true);
 						setLoaded(true);
 					}}
 				/>

@@ -30,6 +30,7 @@ const FEE_GAME: Partial<Record<GameEntry["id"], GameName>> = {
 	pantomime: "pantomime",
 	dowr: "dowr",
 	spy: "spy",
+	hokm: "hokm",
 	crash: "crash",
 	chicken: "chicken",
 };
