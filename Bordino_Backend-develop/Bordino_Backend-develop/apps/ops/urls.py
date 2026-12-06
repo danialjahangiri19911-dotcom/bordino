@@ -9,6 +9,7 @@ from apps.ops import views_games as g
 from apps.ops import views_money as m
 from apps.ops import views_people as people
 from apps.ops import views_report as rep
+from apps.ops import views_words as words
 
 P = "api/v1/ops/"
 urlpatterns = [
@@ -48,6 +49,13 @@ urlpatterns = [
     path(P + "settings/<str:key>/", d.SettingView.as_view(), name="ops_setting"),
     path(P + "overview/", d.OverviewView.as_view(), name="ops_overview"),
     path(P + "maintenance/", d.MaintenanceView.as_view(), name="ops_maintenance"),
+    # the words of «پانتومیم» and «دُور» (2026-12-06)
+    path(P + "words/<slug:game>/", words.WordsView.as_view(), name="ops_words"),
+    path(P + "words/<slug:game>/settings/", words.WordsSettingsView.as_view(), name="ops_words_settings"),
+    path(P + "words/<slug:game>/categories/", words.CategoriesView.as_view(), name="ops_words_categories"),
+    path(P + "words/<slug:game>/categories/<uuid:category_id>/", words.CategoryView.as_view(), name="ops_words_category"),
+    path(P + "words/<slug:game>/cards/", words.CardsView.as_view(), name="ops_words_cards"),
+    path(P + "words/<slug:game>/cards/<uuid:card_id>/", words.CardView.as_view(), name="ops_words_card"),
     path(P + "users/", d.UserSearchView.as_view(), name="ops_users"),
     path(P + "users/list/", people.UsersListView.as_view(), name="ops_users_list"),
     path(P + "users/<uuid:user_id>/", people.User360View.as_view(), name="ops_user_360"),

@@ -1408,3 +1408,20 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 @media (max-width: 640px) {
 	#bordino-directions .gm-ready-grid { grid-template-columns: 1fr; }
 }
+/* «بردینو ادمین» › کلمه‌های پانتومیم و دُور (2026-12-06). */
+#bordino-directions .ow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+#bordino-directions .ow-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+#bordino-directions .ow-check input { width: 20px; height: 20px; accent-color: var(--bd-accent); }
+#bordino-directions .ow-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+#bordino-directions .ow-list > li { border: 1px solid var(--bd-border); border-radius: 12px; background: var(--bd-surface); }
+#bordino-directions .ow-list > li.ow-off { opacity: .6; }
+#bordino-directions .ow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; min-height: 44px; }
+#bordino-directions .ow-row svg { margin-inline-start: auto; width: 16px; height: 16px; color: var(--bd-muted); }
+#bordino-directions .ow-edit { padding: 0 12px 12px; }
+#bordino-directions .ow-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#bordino-directions .ow-delete { color: var(--bd-negative, #b3261e); }
+#bordino-directions .ow-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
+#bordino-directions .ow-filters :is(select, input) { min-height: 44px; }
+#bordino-directions .ow-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+#bordino-directions .ow-add { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px dashed var(--bd-border); border-radius: 12px; }
+#bordino-directions .ow-add textarea { width: 100%; box-sizing: border-box; font: inherit; }
