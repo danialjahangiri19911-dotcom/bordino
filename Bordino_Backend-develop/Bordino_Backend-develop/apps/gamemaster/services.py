@@ -79,6 +79,9 @@ DEFAULTS = {
     # an approved template (its text holds the address; the code is its token); per creator per day.
     "GM_SMS_INVITE_SENDER": "",
     "GM_SMS_INVITE_TEMPLATE": "",
+    # (template mode) the template's text as approved in Kavenegar, %token = the code: the creator's
+    # preview shows exactly what goes out
+    "GM_SMS_INVITE_TEMPLATE_TEXT": "",
     "GM_SMS_INVITES_PER_DAY": 20,
 }
 

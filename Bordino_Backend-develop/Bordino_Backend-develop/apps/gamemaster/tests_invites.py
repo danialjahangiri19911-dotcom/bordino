@@ -109,10 +109,16 @@ class InviteTests(TestCase):
             self.assertFalse(body(self.api.get(f"/api/v1/gm/games/{game.pk}/sms-invite/"))["configured"])
             self.assertIn("GM_SMS_INVITE_SENDER (شمارهٔ فرستندهٔ بردینو در کاوه‌نگار) یا GM_SMS_INVITE_TEMPLATE (قالب تأییدشده)", invites.missing_config())
         # an approved template instead of a sender line: the code is its token
-        with mock.patch.dict(services.DEFAULTS, {"GM_SMS_INVITE_SENDER": "", "GM_SMS_INVITE_TEMPLATE": "gmInvite"}), mock.patch("kavenegar.KavenegarAPI") as api:
+        text = "یه دوست میخواد به صورت ناشناس سورپرایزت کنه روی لینک کلیک کن و کد %token را وارد کن.\nhttps://lottery.bordino.co/pwa/play"
+        with mock.patch.dict(services.DEFAULTS, {"GM_SMS_INVITE_SENDER": "", "GM_SMS_INVITE_TEMPLATE": "gmInvite", "GM_SMS_INVITE_TEMPLATE_TEXT": ""}):
+            self.assertIn("GM_SMS_INVITE_TEMPLATE_TEXT", " ".join(invites.missing_config()))  # (a preview would not match)
+        with mock.patch.dict(services.DEFAULTS, {"GM_SMS_INVITE_SENDER": "", "GM_SMS_INVITE_TEMPLATE": "gmInvite", "GM_SMS_INVITE_TEMPLATE_TEXT": text}), mock.patch("kavenegar.KavenegarAPI") as api:
             api.return_value.verify_lookup.return_value = {"messageid": 9, "status": 5}
+            code = invites.invite_code(game)
+            preview = body(self.api.get(f"/api/v1/gm/games/{game.pk}/sms-invite/"))["message"]
+            self.assertEqual(preview, text.replace("%token", code))  # (the template's own words, the code in place)
             self.assertEqual(self.sms(game, rid="f4").status_code, 200)
-            self.assertEqual(api.return_value.verify_lookup.call_args[0][0]["token"], invites.invite_code(game))
+            self.assertEqual(api.return_value.verify_lookup.call_args[0][0], {"receptor": "09123456789", "template": "gmInvite", "token": code, "type": "sms"})
 
     # ── 3: the code ──
 

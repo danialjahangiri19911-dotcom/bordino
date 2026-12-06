@@ -30,6 +30,7 @@ CATALOG = [
     _e("GM_AUTO_APPROVE_MINUTES", "gm", "int", "دقیقه تا تأیید خودکار", "در حالت «خودکار»: چند دقیقه بعد از ارسال، بازیِ بررسی‌نشده تأیید شود. ۰ = همان لحظه.", GM["GM_AUTO_APPROVE_MINUTES"], 0, 10_080),
     _e("GM_SMS_INVITE_SENDER", "gm", "str", "شمارهٔ فرستندهٔ پیامک دعوت", "خط بردینو در کاوه‌نگار برای «ارسال پیامکی با بردینو». خالی و بدون قالب = ارسال پیامکی خاموش.", GM["GM_SMS_INVITE_SENDER"]),
     _e("GM_SMS_INVITE_TEMPLATE", "gm", "str", "قالب پیامک دعوت (اختیاری)", "اگر کاوه‌نگار قالب تأییدشده می‌خواهد: نام قالب؛ نشانی ورود در متن قالب و کد بازی %token% است.", GM["GM_SMS_INVITE_TEMPLATE"]),
+    _e("GM_SMS_INVITE_TEMPLATE_TEXT", "gm", "str", "متن قالب پیامک دعوت", "دقیقاً همان متن تأییدشده در کاوه‌نگار، با %token به‌جای کد؛ پیش‌نمایشی که سازنده می‌بیند همین است.", GM["GM_SMS_INVITE_TEMPLATE_TEXT"]),
     _e("GM_SMS_INVITES_PER_DAY", "gm", "int", "سقف پیامک دعوت هر سازنده در روز", "", GM["GM_SMS_INVITES_PER_DAY"], 0, 500),
     _e("GM_FEE_BUSINESS_TOMAN", "gm", "int", "هزینهٔ انتشار بازی کسب‌وکار (تومان)", "۰ = رایگان. بعد از تأیید، قبل از انتشار گرفته می‌شود.", GM["GM_FEE_BUSINESS_TOMAN"], 0, 100_000_000),
     _e("GM_FEE_PERSONAL_TOMAN", "gm", "int", "هزینهٔ انتشار بازی شخصی (تومان)", "", GM["GM_FEE_PERSONAL_TOMAN"], 0, 100_000_000),

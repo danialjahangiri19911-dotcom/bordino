@@ -94,7 +94,13 @@ class SmsError(Exception):
 
 
 def sms_text(code: str) -> str:
-    """The fixed message: Bordino, the code-entry address and the code, each on its own line."""
+    """The message as it goes out. With an approved Kavenegar template: that template's text (as set in
+    GM_SMS_INVITE_TEMPLATE_TEXT, its %token the code). Otherwise the fixed message: Bordino, the
+    code-entry address and the code, each on its own line."""
+    s = _services()
+    template_text = str(s.setting("GM_SMS_INVITE_TEMPLATE_TEXT") or "").strip()
+    if str(s.setting("GM_SMS_INVITE_TEMPLATE") or "").strip() and template_text:
+        return re.sub(r"%token(?![0-9])%?", code, template_text.replace("\\n", "\n"))
     return f"بردینو | یه بازی خصوصی برات آماده‌ست.\nورود به بازی: {join_url()}\nکد بازی: {code}"
 
 
@@ -106,6 +112,9 @@ def missing_config() -> list[str]:
         missing.append("KAVENEGAR_API_KEY")
     if not (str(s.setting("GM_SMS_INVITE_SENDER") or "").strip() or str(s.setting("GM_SMS_INVITE_TEMPLATE") or "").strip()):
         missing.append("GM_SMS_INVITE_SENDER (شمارهٔ فرستندهٔ بردینو در کاوه‌نگار) یا GM_SMS_INVITE_TEMPLATE (قالب تأییدشده)")
+    elif str(s.setting("GM_SMS_INVITE_TEMPLATE") or "").strip() and not str(s.setting("GM_SMS_INVITE_TEMPLATE_TEXT") or "").strip():
+        # (without the template's text the preview could not show what really goes out)
+        missing.append("GM_SMS_INVITE_TEMPLATE_TEXT (متن همان قالب، با %token برای کد)")
     if not join_url().startswith("https://"):
         missing.append("MISSIONS_PUBLIC_URL (نشانی https سایت)")
     return missing
