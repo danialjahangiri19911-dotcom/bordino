@@ -121,6 +121,7 @@ export function Dashboard() {
 				</Link>
 			}
 		>
+			<ReadyTemplates />
 			<div className="gm-stats">
 				{(
 					[
@@ -217,6 +218,52 @@ const CATEGORIES: [Category, string, string, IconName][] = [
 	["pro", "حرفه‌ای", "گنج‌یابی شهری، تور و مسابقه برای همه.", "map-pin"],
 ];
 
+/** Game Master home (2026-12-06, the owner): the ready games side by side — «تولد معمایی», «اولین دیدار»,
+ * «شاهد دوم» — each to try as a sample (when it has one) or to make, without hunting for them. */
+function ReadyTemplates() {
+	const templates = useTemplates();
+	const router = useRouter();
+	const [busy, setBusy] = useState<string | null>(null);
+	const [problem, setProblem] = useState<string | null>(null);
+	const ready = (templates.data?.result?.templates ?? []).filter((t) => t.category === "personal");
+	if (!ready.length) return null;
+	const make = async (id: string, category: Category) => {
+		setBusy(id);
+		setProblem(null);
+		try {
+			const { game } = await createGame(category, id);
+			router.push(GM.game(game.id));
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+			setBusy(null);
+		}
+	};
+	return (
+		<Panel title="قالب‌های آماده">
+			<div className="gm-choice-grid gm-ready-grid">
+				{ready.map((t) => (
+					<div key={t.id} className="gm-choice gm-template gm-template-card">
+						<Icon name={(t.icon as IconName) ?? "sparkles"} />
+						<b>{t.name}</b>
+						<small>{t.summary}</small>
+						<span className="gm-template-actions">
+							{t.sample ? (
+								<Link className="bd-secondary" href={`/pwa/gm/sample/${encodeURIComponent(t.id)}`}>
+									<Icon name="play" /> نمونه رو بازی کن
+								</Link>
+							) : null}
+							<button type="button" className="bd-action" disabled={!!busy} onClick={() => void make(t.id, t.category)}>
+								{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="pencil" />} برای خودمون بساز
+							</button>
+						</span>
+					</div>
+				))}
+			</div>
+			{problem ? <Notice>{problem}</Notice> : null}
+		</Panel>
+	);
+}
+
 /** A new game: its kind, then a template (or an empty start). */
 export function NewGame() {
 	const router = useRouter();
@@ -239,11 +286,13 @@ export function NewGame() {
 		if (suggested) suggestedRef.current?.scrollIntoView({ block: "center" });
 	}, [suggested, category]);
 	const create = async (template: string | null) => {
-		if (!category) return;
+		// (a template brings its own kind: no need to choose it first)
+		const kind = category ?? ((templates.data?.result?.templates ?? []).find((t) => t.id === template)?.category as Category | undefined);
+		if (!kind) return;
 		setBusy(template ?? "empty");
 		setProblem(null);
 		try {
-			const { game } = await createGame(category, template);
+			const { game } = await createGame(kind, template);
 			router.replace(GM.game(game.id));
 		} catch (e) {
 			setProblem(gameErrorMessage(e));
@@ -251,7 +300,7 @@ export function NewGame() {
 		}
 	};
 	const shown = (templates.data?.result?.templates ?? [])
-		.filter((t) => !category || t.category === category || category === "pro")
+		.filter((t) => (category ? t.category === category || category === "pro" : t.category === "personal"))
 		.sort((a, b) => Number(b.id === suggested) - Number(a.id === suggested));
 	return (
 		<CreatorShell nav="create" title="ساخت بازی">
@@ -266,63 +315,63 @@ export function NewGame() {
 					))}
 				</div>
 			</Panel>
-			{category ? (
-				<Panel title="۲. از یک قالب شروع کن">
-					<LoadState loading={templates.isLoading} error={templates.error} onRetry={templates.refetch} />
-					<div className="gm-choice-grid">
-						{shown.map((t) =>
-							t.sample ? (
-								// A ready game (2026-12-05, «اولین دیدار»): try the sample as it is, or make your own copy.
-								<div
-									key={t.id}
-									ref={(el) => {
-										if (t.id === suggested) suggestedRef.current = el;
-									}}
-									className={`gm-choice gm-template gm-template-ready${t.id === suggested ? " gm-template-suggested" : ""}`}
-								>
-									<Icon name={(t.icon as IconName) ?? "sparkles"} />
-									<span className="bd-tag">آماده‌ی بازی</span>
-									<b>{t.name}</b>
-									<small>{t.summary}</small>
-									<span className="gm-template-actions">
-										<Link className="bd-secondary" href={`/pwa/gm/sample/${encodeURIComponent(t.id)}`}>
-											<Icon name="play" /> نمونه رو بازی کن
-										</Link>
-										<button type="button" className="bd-action" disabled={!!busy} onClick={() => void create(t.id)}>
-											{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="pencil" />} برای خودمون بساز
-										</button>
-									</span>
-								</div>
-							) : (
-							<button
+			<Panel title={category ? "۲. از یک قالب شروع کن" : "یا از یک قالب آماده شروع کن"}>
+				<LoadState loading={templates.isLoading} error={templates.error} onRetry={templates.refetch} />
+				<div className="gm-choice-grid">
+					{shown.map((t) =>
+						t.sample ? (
+							// A ready game (2026-12-05, «اولین دیدار»): try the sample as it is, or make your own copy.
+							<div
 								key={t.id}
 								ref={(el) => {
 									if (t.id === suggested) suggestedRef.current = el;
 								}}
-								type="button"
-								className={`gm-choice gm-template${t.id === suggested ? " gm-template-suggested" : ""}`}
-								disabled={!!busy}
-								onClick={() => void create(t.id)}
+								className={`gm-choice gm-template gm-template-ready${t.id === suggested ? " gm-template-suggested" : ""}`}
 							>
 								<Icon name={(t.icon as IconName) ?? "sparkles"} />
-								{t.id === suggested ? <span className="bd-tag">آمادهٔ ساخت</span> : null}
+								<span className="bd-tag">آماده‌ی بازی</span>
 								<b>{t.name}</b>
-								<small>
-									{t.summary} · {fa(t.stages)} مرحله
-								</small>
-								{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : null}
-							</button>
-							),
-						)}
-						<button type="button" className="gm-choice gm-template" disabled={!!busy} onClick={() => void create(null)}>
-							<Icon name="plus" />
-							<b>بازی خالی</b>
-							<small>از صفر؛ مرحله‌ها را خودت بساز.</small>
+								<small>{t.summary}</small>
+								<span className="gm-template-actions">
+									<Link className="bd-secondary" href={`/pwa/gm/sample/${encodeURIComponent(t.id)}`}>
+										<Icon name="play" /> نمونه رو بازی کن
+									</Link>
+									<button type="button" className="bd-action" disabled={!!busy} onClick={() => void create(t.id)}>
+										{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="pencil" />} برای خودمون بساز
+									</button>
+								</span>
+							</div>
+						) : (
+						<button
+							key={t.id}
+							ref={(el) => {
+								if (t.id === suggested) suggestedRef.current = el;
+							}}
+							type="button"
+							className={`gm-choice gm-template${t.id === suggested ? " gm-template-suggested" : ""}`}
+							disabled={!!busy}
+							onClick={() => void create(t.id)}
+						>
+							<Icon name={(t.icon as IconName) ?? "sparkles"} />
+							{t.id === suggested ? <span className="bd-tag">آمادهٔ ساخت</span> : null}
+							<b>{t.name}</b>
+							<small>
+								{t.summary} · {fa(t.stages)} مرحله
+							</small>
+							{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : null}
 						</button>
-					</div>
-					{problem ? <Notice>{problem}</Notice> : null}
-				</Panel>
-			) : null}
+						),
+					)}
+					{category ? (
+					<button type="button" className="gm-choice gm-template" disabled={!!busy} onClick={() => void create(null)}>
+						<Icon name="plus" />
+						<b>بازی خالی</b>
+						<small>از صفر؛ مرحله‌ها را خودت بساز.</small>
+					</button>
+					) : null}
+				</div>
+				{problem ? <Notice>{problem}</Notice> : null}
+			</Panel>
 		</CreatorShell>
 	);
 }
