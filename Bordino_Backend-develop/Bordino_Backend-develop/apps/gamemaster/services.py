@@ -257,8 +257,8 @@ def create_game(user, category: str, template: str | None = None, title: str = "
     definition = schema.clean(definition or schema.empty())
     if title:
         definition["title"] = title[:120]
-    if category == Game.Category.PERSONAL:
-        definition["access"] = "private"
+    # (2026-12-06) every new game is private, whatever its kind: public only when Bordino allows it
+    definition["access"] = "private"
     if p.business_name and not definition.get("presenter"):
         definition["presenter"] = p.business_name
     definition["availability"] = default_availability(category, template)
@@ -332,7 +332,9 @@ def save_draft(user, game_id, definition: dict) -> Game:
             game.draft = schema.clean(definition)
         except schema.DefinitionError as exc:
             raise GameMasterError(exc.args[0], "invalid", exc.errors) from exc
-        if game.category == Game.Category.PERSONAL:
+        # (private unless Bordino has allowed this game for everyone: set_public; once allowed, the
+        # creator may still keep it private)
+        if not game.public_allowed:
             game.draft["access"] = "private"
         game.title = game.draft["title"]
         game.draft_saved_at = timezone.now()
@@ -607,12 +609,12 @@ def _compile(game: Game, version: GameVersion, now=None) -> Mystery:
         leaderboard=boards.clean(d.get("leaderboard")),
         capacity=d.get("capacity"),
         is_active=True,
-        is_visible=d.get("access") != "private",
+        is_visible=game.public_allowed and d.get("access") == "public",
         owner=game.owner.user.customer,
         source_version=version,
         presenter=d.get("presenter") or game.owner.business_name,
-        access=Mystery.Access.PRIVATE if d.get("access") == "private" else Mystery.Access.PUBLIC,
-        invite_token=invite_token(game) if d.get("access") == "private" else None,
+        access=Mystery.Access.PUBLIC if game.public_allowed and d.get("access") == "public" else Mystery.Access.PRIVATE,
+        invite_token=None if game.public_allowed and d.get("access") == "public" else invite_token(game),
         completion_message=d.get("completion_message", ""),
         age_min=audience.get("age_min"),
         age_max=audience.get("age_max"),
@@ -709,6 +711,31 @@ def publish(user, game_id, new_edition: bool = False) -> Game:
     if previous is not None:
         budget.release(previous, "replaced")  # (its own transaction; once per version)
     _notify(game, "بازی تو منتشر شد", f"«{game.title}» حالا برای بازیکنان باز است.", "GM_SMS_TEMPLATE_PUBLISHED")
+    return game
+
+
+def set_public(actor, game_id, public: bool) -> Game:
+    """Bordino lists a creator game for everyone («گیمنت», «دریافت سکه»), or takes it back to private
+    (2026-12-06): the game, its draft and its live version at once. Its invite keeps working while it is
+    private; its players keep their games either way."""
+    if not is_reviewer(actor):
+        raise GameMasterError("فقط بردینو این کار را می‌کند.", "forbidden")
+    with transaction.atomic():
+        game = Game.objects.select_for_update().filter(pk=game_id).first()
+        if game is None:
+            raise _not_found()
+        game.public_allowed = bool(public)
+        game.draft = {**(game.draft or {}), "access": "public" if public else "private"}
+        game.save(update_fields=["public_allowed", "draft", "update_time"])
+        live = getattr(game.live_version, "mystery", None) if game.live_version else None
+        if live is not None:
+            if public:
+                live.access, live.is_visible = Mystery.Access.PUBLIC, True
+            else:
+                live.access, live.is_visible = Mystery.Access.PRIVATE, False
+                live.invite_token = live.invite_token or invite_token(game)
+            live.save(update_fields=["access", "is_visible", "invite_token", "update_time"])
+        audit(game, actor, "public" if public else "private")
     return game
 
 

@@ -227,6 +227,8 @@ export interface GameSummary {
 	template: string;
 	status: GameStatus;
 	paused_by_admin: boolean;
+	/** (2026-12-06) Bordino allowed this game for everyone («گیمنت»); else private, by its invitation. */
+	public_allowed?: boolean;
 	draft_saved_at: string | null;
 	create_time: string;
 	stages: number;

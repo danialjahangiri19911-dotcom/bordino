@@ -84,6 +84,7 @@ def game_payload(game: Game, full: bool = False) -> dict:
         "template": game.template,
         "status": game.status,
         "paused_by_admin": game.paused_by_admin,
+        "public_allowed": game.public_allowed,
         "draft_saved_at": game.draft_saved_at.isoformat() if game.draft_saved_at else None,
         "create_time": game.create_time.isoformat(),
         "stages": len((game.draft or {}).get("stages") or []),

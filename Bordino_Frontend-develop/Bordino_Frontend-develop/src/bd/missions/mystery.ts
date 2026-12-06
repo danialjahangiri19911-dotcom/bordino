@@ -36,6 +36,8 @@ export interface MysteryCard {
 	state: MysteryState;
 	/** A creator's game (Game Master), and who presents it (servers before 2026-11-08: absent). */
 	creator?: boolean;
+	/** A private creator's game (its invitation only): in «دریافت سکه» for its players, never in «گیمنت». */
+	private?: boolean;
 	presenter?: string;
 	/** It has a leaderboard (servers before the leaderboards: absent). */
 	has_leaderboard?: boolean;

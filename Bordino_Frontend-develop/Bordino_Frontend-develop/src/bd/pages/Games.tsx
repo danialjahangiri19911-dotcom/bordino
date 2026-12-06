@@ -132,7 +132,8 @@ export default function Games() {
 		saveView(g);
 	};
 	// «معمای شهری»: hunts at real places (the mystery list comes with the missions).
-	const mysteries = useMissions().data?.result?.mysteries ?? [];
+	// (2026-12-06, the owner) a private creator's game is played through its invitation: never listed here
+	const mysteries = (useMissions().data?.result?.mysteries ?? []).filter((m) => !m.private);
 	const router = useRouter();
 	// The rewarded-video offer (server decides if one is available today, and for how much).
 	const { offer } = usePlayableAdOffer();

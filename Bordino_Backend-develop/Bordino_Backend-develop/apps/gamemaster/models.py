@@ -91,6 +91,9 @@ class Game(AbstractBaseModel):
     # (2026-12-05) the private game's code for the SMS invitation: random, 10 digits, opens the same
     # game as the invite link and only while that link does (made the first time it is asked for).
     invite_code = models.CharField(max_length=12, unique=True, null=True, blank=True, editable=False)
+    # (2026-12-06, the owner) every creator game is private, played through its invitation; it is
+    # listed for everyone («گیمنت», «دریافت سکه») only when Bordino allows it here («بردینو ادمین»).
+    public_allowed = models.BooleanField(default=False, verbose_name=_("نمایش عمومی (با اجازهٔ بردینو)"))
     # The edition being played: a new edition has its own players and leaderboard.
     edition = models.PositiveSmallIntegerField(default=1, verbose_name=_("دوره"))
 

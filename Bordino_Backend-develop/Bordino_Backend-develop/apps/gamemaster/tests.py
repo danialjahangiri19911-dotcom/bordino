@@ -32,6 +32,20 @@ def setUpModule():
     patcher = _without_env("GM_")
     patcher.start()
     unittest.addModuleCleanup(patcher.stop)
+    # (2026-12-06) a creator game is public only once Bordino allows it: these tests play public
+    # business and pro games, so Bordino has allowed theirs (personal ones stay private)
+    made = services.create_game
+
+    def allowed(user, category, template=None, title=""):
+        game = made(user, category, template, title)
+        if category != "personal":
+            Game.objects.filter(pk=game.pk).update(public_allowed=True)
+            game.public_allowed = True
+        return game
+
+    allow = mock.patch.object(services, "create_game", allowed)
+    allow.start()
+    unittest.addModuleCleanup(allow.stop)
 
 
 

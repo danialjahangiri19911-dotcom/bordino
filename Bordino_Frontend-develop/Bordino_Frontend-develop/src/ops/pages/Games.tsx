@@ -41,6 +41,8 @@ interface LiveRow {
 	category_name: string;
 	creator: { name: string; phone: string };
 	paused_by_admin: boolean;
+	/** (2026-12-06) listed for everyone in «گیمنت»; else private, by its invitation */
+	public?: boolean;
 	edition: number;
 	mystery_id: string | null;
 	ends_at: string | null;
@@ -205,6 +207,8 @@ function Live({ status }: { status: string }) {
 		resume: ["ادامه", "بازی دوباره برای بازیکنان باز می‌شود."],
 		expire: ["پایان فوری", "بازی همین حالا تمام می‌شود (بدون مهلت)؛ سابقه می‌ماند و باقی‌ماندهٔ بودجه برمی‌گردد."],
 		archive: ["بایگانی", "بازی برای همیشه بسته می‌شود."],
+		public: ["نمایش برای همه", "بازی در گیمنت و «دریافت سکه» برای همهٔ کاربرها نمایش داده می‌شود (لینک دعوت دیگر لازم نیست)."],
+		private: ["خصوصی کن", "بازی از گیمنت برداشته می‌شود و فقط با لینک دعوت بازی می‌شود؛ بازیکن‌هایی که شروع کرده‌اند بازی‌شان را دارند."],
 	};
 	return (
 		<>
@@ -217,7 +221,7 @@ function Live({ status }: { status: string }) {
 						<span className="ops-row-main">
 							<b>{g.title}</b>
 							<small className="bd-muted">
-								{g.category_name}، {g.creator.name || g.creator.phone}، {g.status_name}
+								{g.category_name}، {g.creator.name || g.creator.phone}، {g.status_name}، {g.public ? "نمایش برای همه" : "خصوصی (با دعوت)"}
 								{g.paused_by_admin ? " (توسط بردینو)" : ""}، {fa(g.players)} بازیکن، {fa(g.finished)} تمام کرده
 								{g.edition > 1 ? `، دورهٔ ${fa(g.edition)}` : ""}، {g.ends_at ? `پایان: ${dateText(g.ends_at)}` : "بدون پایان خودکار"}
 							</small>
@@ -231,7 +235,7 @@ function Live({ status }: { status: string }) {
 							<Link className="bd-text-btn" href={OPS.game(g.id)}>
 								<Icon name="users" /> بازیکنان و جدول
 							</Link>
-							{(status === "live" ? (g.status === "paused" ? ["resume", "expire", "archive"] : ["pause", "expire", "archive"]) : status === "expired" ? ["archive"] : []).map((a) => (
+							{(status === "live" ? [g.public ? "private" : "public", ...(g.status === "paused" ? ["resume", "expire", "archive"] : ["pause", "expire", "archive"])] : status === "expired" ? ["archive"] : []).map((a) => (
 								<button key={a} type="button" className="bd-secondary" onClick={() => setAsking({ id: g.id, action: a })}>
 									{ACT[a][0]}
 								</button>

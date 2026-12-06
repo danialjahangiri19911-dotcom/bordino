@@ -1542,21 +1542,19 @@ export default function Editor({ id }: { id: string }) {
 					<Field
 						label="دسترسی"
 						hint={
-							server.category === "personal"
-								? "بازی شخصی همیشه خصوصی است."
-								: "خصوصی: فقط کسی که لینک دعوت را دارد."
+							server.public_allowed
+								? "بردینو اجازه داده این بازی برای همه نمایش داده شود؛ می‌توانی خصوصی هم نگهش داری."
+								: "بازی‌ها خصوصی‌اند: فقط کسی که لینک دعوت را دارد بازی می‌کند. برای نمایش در گیمنت برای همه، از پشتیبانی بردینو بخواه."
 						}
 					>
 						<select
 							value={d.access}
-							disabled={locked || server.category === "personal"}
+							disabled={locked || !server.public_allowed}
 							onChange={(e) =>
 								set({ access: e.target.value as "public" | "private" })
 							}
 						>
-							<option value="public">
-								عمومی (بعد از تأیید بردینو در گیمنت و دریافت سکه)
-							</option>
+							{server.public_allowed ? <option value="public">عمومی (در گیمنت و دریافت سکه)</option> : null}
 							<option value="private">خصوصی (فقط با لینک دعوت)</option>
 						</select>
 					</Field>

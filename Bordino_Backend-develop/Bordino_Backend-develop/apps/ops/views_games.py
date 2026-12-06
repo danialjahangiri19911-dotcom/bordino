@@ -138,6 +138,7 @@ def _live_row(g: Game) -> dict:
         "category_name": g.get_category_display(),
         "creator": _creator(g),
         "paused_by_admin": g.paused_by_admin,
+        "public": g.public_allowed,
         "edition": g.edition,
         "mystery_id": str(m.pk) if m else None,
         "ends_at": m.ends_at.isoformat() if m and m.ends_at else None,
@@ -163,6 +164,9 @@ ACTIONS = {
     "resume": lambda u, gid: services.set_paused(u, gid, False, by_admin=True),
     "expire": lambda u, gid: services.expire_now(u, gid, "از اپ ادمین"),
     "archive": lambda u, gid: services.archive(u, gid, by_admin=True),
+    # (2026-12-06) listed for everyone in «گیمنت», or back to private (its invitation only)
+    "public": lambda u, gid: services.set_public(u, gid, True),
+    "private": lambda u, gid: services.set_public(u, gid, False),
 }
 
 

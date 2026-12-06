@@ -7,7 +7,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from apps.gamemaster import invites, services
+from apps.gamemaster import invites, services, starters
 from apps.gamemaster.models import Game, GameSmsInvite, GameVersion
 from apps.gamemaster.tests import OPEN, body
 from apps.missions.models import Mystery, MysteryCheckin
@@ -211,3 +211,60 @@ class AnyOptionTests(TestCase):
         quiz = MysteryStep(proof=MysteryStep.Proof.CHOICE, options=["الف", "ب"], answers="الف", is_place=False)
         self.assertEqual((mystery.any_option(banter), mystery.hint_levels(banter)), (True, []))
         self.assertEqual((mystery.any_option(quiz), mystery.hint_levels(quiz)), (False, ["answer"]))
+
+
+@override_settings(MISSIONS_PUBLIC_URL=SITE)
+class PrivateByDefaultTests(TestCase):
+    """(2026-12-06, the owner) every creator game is private through its invitation; listed for everyone
+    (and in «گیمنت») only when Bordino allows it from «بردینو ادمین»."""
+
+    def setUp(self):
+        cache.clear()
+        OPEN.start()
+        self.addCleanup(OPEN.stop)
+        self.creator = make_player("9120009901", points=5000)
+        self.api = api_for(self.creator)
+        self.api.patch("/api/v1/gm/profile/", {"preferred_mode": "creator", "intent": "business", "accept_terms": True, "business_name": "کافه"}, format="json")
+        self.reviewer = get_user_model().objects.create_superuser(phone_number="9120009999", password="x-Pass-123")
+        self.player = make_player("9120009902")
+
+    def test_a_business_game_is_private_until_bordino_allows_it(self):
+        from apps.gamemaster.tests import quiz  # pylint: disable=import-outside-toplevel
+
+        g = body(self.api.post("/api/v1/gm/games/", {"category": "business"}, format="json"))["game"]
+        self.assertEqual((g["draft"]["access"], g["public_allowed"]), ("private", False))
+        # the creator cannot make it public
+        r = self.api.patch(f"/api/v1/gm/games/{g['id']}/", {"draft": quiz(access="public")}, format="json")
+        self.assertEqual(body(r)["game"]["draft"]["access"], "private")
+        self.assertEqual(self.api.post(f"/api/v1/gm/games/{g['id']}/submit/", {}, format="json").status_code, 200)
+        v = GameVersion.objects.get(game_id=g["id"])
+        if v.status == GameVersion.Status.SUBMITTED:
+            services.review(self.reviewer, v.pk, "approve")
+        GameVersion.objects.filter(pk=v.pk).update(fee_paid=True)  # (the publishing fee is not this test's subject)
+        r = self.api.post(f"/api/v1/gm/games/{g['id']}/publish/", {}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        m = Mystery.objects.get(source_version__game_id=g["id"])
+        self.assertEqual((m.access, m.is_visible, bool(m.invite_token)), (Mystery.Access.PRIVATE, False, True))
+        listed = lambda: [x["id"] for x in body(api_for(self.player).get("/api/v1/missions/"))["mysteries"]]  # noqa: E731
+        self.assertNotIn(str(m.pk), listed())
+        # Bordino allows it: public, listed for everyone; and back
+        services.set_public(self.reviewer, g["id"], True)
+        m.refresh_from_db()
+        self.assertEqual((m.access, m.is_visible), (Mystery.Access.PUBLIC, True))
+        self.assertIn(str(m.pk), listed())
+        services.set_public(self.reviewer, g["id"], False)
+        m.refresh_from_db()
+        self.assertEqual((m.access, m.is_visible, bool(m.invite_token)), (Mystery.Access.PRIVATE, False, True))
+        with self.assertRaises(services.GameMasterError):
+            services.set_public(self.creator, g["id"], True)  # (only Bordino)
+
+    def test_the_template_from_the_owners_game_is_offered_without_its_answer(self):
+        t = next(t for t in body(self.api.get("/api/v1/gm/templates/"))["templates"] if t["id"] == "maybe_you_dont_know")
+        self.assertEqual((t["name"], t["category"]), ("شاید ندونی چقدر دوستت دارم", "personal"))
+        g = body(self.api.post("/api/v1/gm/games/", {"category": "personal", "template": "maybe_you_dont_know"}, format="json"))["game"]
+        self.assertNotIn("مهستان", str(g["draft"]))
+        self.assertEqual(g["draft"]["stages"][0]["question"], "اولین جایی که همو دیدیم کجا بود")
+        self.assertTrue(t["sample"])
+        s = body(self.api.get("/api/v1/gm/templates/maybe_you_dont_know/sample/"))["definition"]
+        self.assertEqual(s["stages"][0]["answers"], ["مهستان"])  # (the sample plays as it was)
+        self.assertNotIn("مهستان", str(starters.definition("maybe_you_dont_know")))  # (never into a copy)

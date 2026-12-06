@@ -384,6 +384,8 @@ def mystery_card(view: mystery.View) -> dict:
         "state": view.state,
         # A creator's game (Game Master): who presents it.
         "creator": m.is_creator_game,
+        # (a private game: listed to its players in «دریافت سکه», never in «گیمنت»)
+        "private": m.access == m.Access.PRIVATE,
         "presenter": m.presenter,
         "has_leaderboard": boards.enabled(m.leaderboard),
     }

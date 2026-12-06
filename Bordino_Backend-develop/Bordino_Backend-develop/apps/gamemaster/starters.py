@@ -85,6 +85,31 @@ TEMPLATES = {
             ],
         },
     },
+    # (2026-12-06, the owner) a short love note game: one memory to answer, then the message. Made from
+    # the owner's own game of that name (its answer is not copied: the creator writes theirs).
+    "maybe_you_dont_know": {
+        "category": "personal",
+        "name": "شاید ندونی چقدر دوستت دارم",
+        "summary": "یه سؤال از اولین دیدارتون؛ اگه درست جواب بده، پیامت رو می‌خونه.",
+        "icon": "heart",
+        # the sample is the owner's game as it was played (its answer shown in the sample)
+        "sample": True,
+        "sample_answers": {"s1": ["مهستان"]},
+        "sample_completion": "پیدا کردی! همون‌جایی که اولین بار دیدمت؛ هنوزم عزیزترین جای دنیاست برام.",
+        "definition": {
+            "title": "شاید ندونی چقدر دوستت دارم",
+            "summary": "چیزی ندونی بهتره",
+            "story": "سلام، الان از هم دوریم میدونم ولی میخوام بهم کمک کنی یچیزی که گم کردمو پیدا کنم",
+            "access": "private",
+            "finish_points": 0,
+            "budget_points": 0,
+            "completion_message": "(اینجا بنویس آخر بازی چی ببینه؛ مثلاً همون چیزی که می‌خوای بدونه.)",
+            "stages": [
+                {"id": "s1", "type": "question", "title": "۱", "text": "",
+                 "question": "اولین جایی که همو دیدیم کجا بود", "answers": ["(جواب را اینجا بنویسید)"], "points": 0},
+            ],
+        },
+    },
     "store_qr": {
         "category": "business",
         "name": "چالش QR فروشگاه",
@@ -180,4 +205,13 @@ def definition(key: str) -> dict | None:
 def sample(key: str) -> dict | None:
     """A template's sample to play as it is (only the templates that offer one)."""
     template = TEMPLATES.get(key)
-    return definition(key) if template and template.get("sample") else None
+    if not (template and template.get("sample")):
+        return None
+    d = definition(key)
+    # (a sample may play with its own answers and ending: the creator's copy keeps the blanks to fill)
+    for stage in d["stages"]:
+        if stage["id"] in template.get("sample_answers", {}):
+            stage["answers"] = list(template["sample_answers"][stage["id"]])
+    if template.get("sample_completion"):
+        d["completion_message"] = template["sample_completion"]
+    return d
