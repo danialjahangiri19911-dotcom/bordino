@@ -508,9 +508,9 @@ assert.ok(paused.state().trick.length>=2||paused.state().phase!=='play');
   assert.equal(short.state().trick.length,1);
   assert.equal(short.nodes.game.style['--clock-duration'],'9000ms');
 }
-// closed for most of an hour: the match went on to its end without you, and it shows as over
+// closed for days: the match went on to its end without you, and it shows as over
 paused.advance(2500);paused.win.handlers.pagehide();
-const resumed=mount(pausedDb,false,4000000);
+const resumed=mount(pausedDb,false,1000000+3*24*3600*1000); // (days away: any match has ended, however its deals fall)
 assert.equal(resumed.state().phase,'finished');
 assert.equal(resumed.state().endedAway,true);
 assert.ok(Math.max(...resumed.state().score)>=7);
@@ -645,3 +645,32 @@ console.log('Verified an entire match in the menu, automatic legal play and retu
   p.win.HokmApp.fee(0);assert.equal(p.nodes['lengths-fee'].hidden,true);
   console.log('Verified the entry fee: a new match only once paid (refused → none, a double tap pays once), continuing free, the fee shown.');
 })().catch(e=>{console.error(e);process.exit(1);});
+// Bordino (2026-12-06): «بریدن» cracks the glass under the cutting trump, and again under each higher
+// trump after it; a lower trump, or trumps led, crack nothing. ♣ is green; J/Q/K carry «س»/«ب»/«ش».
+{
+  const card=(suit,rank)=>suit*13+rank-2; // (♠0 ♥1 ♦2 ♣3)
+  const table=(trump,trick)=>{
+    const s=H.deal([0,0],1);H.choose(s,trump);
+    s.trick=trick.map(([seat,c])=>({seat,card:c}));
+    for(const {card:c} of s.trick)for(const h of s.hands){const i=h.indexOf(c);if(i>=0)h.splice(i,1);}
+    s.turn=(trick[trick.length-1][0]+1)%4;s.phase='play';s.table={seed:5,plays:0};
+    return s;
+  };
+  const cracks=s=>{const p=mount({[key]:JSON.stringify(s)});return [...p.nodes.center.innerHTML.matchAll(/class="crack p(\d)[^"]*" style="--crack:(\d)"/g)].map(m=>[Number(m[1]),Number(m[2])]);};
+  // hearts led, ♠ trump: seat 2 cuts (crack 1), seat 3 under-trumps lower (none)
+  assert.deepEqual(cracks(table(0,[[1,card(1,5)],[2,card(0,9)],[3,card(0,4)]])),[[2,1]]);
+  // and seat 3 over-cuts higher: a second, bigger crack
+  assert.deepEqual(cracks(table(0,[[1,card(1,5)],[2,card(0,9)],[3,card(0,12)]])),[[2,1],[3,2]]);
+  // trumps led: nothing cracks
+  assert.deepEqual(cracks(table(0,[[1,card(0,5)],[2,card(0,9)]])),[]);
+  // following suit: nothing
+  assert.deepEqual(cracks(table(0,[[1,card(1,5)],[2,card(1,9)]])),[]);
+  // the card that cracks it is named so for screen readers
+  const p=mount({[key]:JSON.stringify(table(0,[[1,card(1,5)],[2,card(0,9)]]))});
+  assert.match(p.nodes.center.innerHTML,/class="card played p2 cut[^"]*"[^>]*aria-label="[^"]*، بُرید"/);
+  // ♣ green; the court cards' Persian initials
+  const clubs=mount({[key]:JSON.stringify(table(0,[[1,card(3,11)],[2,card(3,12)],[3,card(3,13)]]))}).nodes.center.innerHTML;
+  assert.equal((clubs.match(/class="card played p\d green"/g)||[]).length,3);
+  for(const fa of ['س','ب','ش'])assert.match(clubs,new RegExp('<small class="rank-fa" aria-hidden="true">'+fa+'</small>'));
+  console.log('Verified the glass crack (cut, over-cut, lower trump, trumps led, following suit), green clubs and the J/Q/K Persian initials.');
+}

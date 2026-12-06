@@ -2,7 +2,8 @@
 const el=id=>document.getElementById(id);
 const suits=['پیک','دل','خشت','گشنیز'], symbols=['♠','♥','♦','♣'];
 const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
-const ink=i=>i===1||i===2?'red':'';
+// Bordino (2026-12-06, the owner): ♣ in green, so it is never taken for ♠ in a fanned hand.
+const ink=i=>i===1||i===2?'red':i===3?'green':'';
 const face=c=>({11:'J',12:'Q',13:'K',14:'A'}[Hokm.rank(c)]||String(Hokm.rank(c)));
 const nameCard=c=>(['سرباز','بی‌بی','شاه','آس'][Hokm.rank(c)-11]||fa(Hokm.rank(c)))+' '+suits[Hokm.suit(c)];
 // The fan places its first card on the left. Ascending ranks put each ace on the right.
@@ -132,6 +133,7 @@ function playCard(seat,card){
     delete state.turnClock;
     sync(true);
     cardSound(); // (only an accepted play reaches here: never an invalid one, once per card)
+    if(cutLevels(state).has(state.trick.length-1))glassSound();
   }
 }
 // ── Bordino (2026-12-05): the card sound ── a short, soft placement "tap", made in the browser (a burst
@@ -168,6 +170,32 @@ function cardSound(){
     const tg=audio.createGain();
     tg.gain.setValueAtTime(.0001,t);tg.gain.exponentialRampToValueAtTime(.1,t+.004);tg.gain.exponentialRampToValueAtTime(.0001,t+.07);
     thump.connect(tg).connect(audio.destination);thump.start(t);thump.stop(t+.08);
+  }catch{}
+}
+// (2026-12-06) a short glass crack, made here like the card sound: a bright noise burst and a few
+// high pings, landing with the card; the same «صدای کارت‌ها» switch.
+let glass=null;
+function glassSound(){
+  if(pref.sound==='off'||!audio||audio.state!=='running'||document.hidden)return;
+  try{
+    const t=audio.currentTime+(reduceMotion.matches?0:.32);
+    if(!glass){
+      const len=Math.floor(audio.sampleRate*.22);
+      glass=audio.createBuffer(1,len,audio.sampleRate);
+      const d=glass.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);
+    }
+    const src=audio.createBufferSource();src.buffer=glass;
+    const hp=audio.createBiquadFilter();hp.type='highpass';hp.frequency.value=3200;
+    const g=audio.createGain();
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.2);
+    src.connect(hp).connect(g).connect(audio.destination);src.start(t);src.stop(t+.23);
+    for(const [f,at] of [[3900,0],[5200,.03],[4500,.07]]){
+      const ping=audio.createOscillator();ping.type='triangle';ping.frequency.setValueAtTime(f,t+at);
+      const pg=audio.createGain();
+      pg.gain.setValueAtTime(.0001,t+at);pg.gain.exponentialRampToValueAtTime(.035,t+at+.003);pg.gain.exponentialRampToValueAtTime(.0001,t+at+.12);
+      ping.connect(pg).connect(audio.destination);ping.start(t+at);ping.stop(t+at+.13);
+    }
   }catch{}
 }
 function exampleTable(){
@@ -406,7 +434,10 @@ function courtFace(card){
 }
 function cardFace(card) {
   const rank=Hokm.rank(card), suit=symbols[Hokm.suit(card)];
-  const index=face(card)+'<span>'+suit+'</span>';
+  // (2026-12-06) J, Q and K also carry their Persian initial (سرباز، بی‌بی، شاه): in a fanned hand only
+  // a thin strip of each card shows, and «J» and «Q» looked alike there.
+  const court={11:'س',12:'ب',13:'ش'}[rank];
+  const index=face(card)+'<span>'+suit+'</span>'+(court?'<small class="rank-fa" aria-hidden="true">'+court+'</small>':'');
   let body;
   if(rank===14)body='<span class="ace-art">'+suit+'</span>';
   else if(rank>10)body=courtFace(card);
@@ -532,8 +563,23 @@ function trumpBadge(trump) {
   return '<svg viewBox="0 0 64 64" class="trump-icon '+ink(trump)+'" role="img" aria-label="حکم '+suits[trump]+
     '" focusable="false"><use href="#trump-'+trumpIconIds[trump]+'"/></svg>';
 }
-function trickHTML(turn,arriving=false) {
-  return '<div class="card played p'+turn.seat+(arriving?' arriving':'')+' '+ink(Hokm.suit(turn.card))+'" role="img" aria-label="'+players[turn.seat].name+'، '+nameCard(turn.card)+'">'+cardFace(turn.card)+'</div>';
+// Bordino (2026-12-06, the owner): «بریدن» cracks the glass. A trump played on a trick led with another
+// suit, and again each later trump that beats it (a lower trump that does not take the trick, or trumps
+// led, crack nothing). The cracks stay under their cards until the trick is collected.
+function cutLevels(s){
+  const levels=new Map();
+  const lead=s.trick[0];
+  if(!lead||s.trump===null||s.trump===undefined||Hokm.suit(lead.card)===s.trump)return levels;
+  let best=-1;
+  s.trick.forEach((turn,i)=>{
+    if(i===0||Hokm.suit(turn.card)!==s.trump)return;
+    if(Hokm.rank(turn.card)>best){best=Hokm.rank(turn.card);levels.set(i,levels.size+1);}
+  });
+  return levels;
+}
+function trickHTML(turn,arriving=false,cut=0) {
+  const crack=cut?'<i class="crack p'+turn.seat+(arriving?' arriving':'')+'" style="--crack:'+cut+'" aria-hidden="true"></i>':'';
+  return crack+'<div class="card played p'+turn.seat+(arriving?' arriving':'')+(cut?' cut':'')+' '+ink(Hokm.suit(turn.card))+'" role="img" aria-label="'+players[turn.seat].name+'، '+nameCard(turn.card)+(cut?'، بُرید':'')+'">'+cardFace(turn.card)+'</div>';
 }
 function openingTable(s) {
   const draw=s.opening;
@@ -651,9 +697,10 @@ function render(newPlay=false){
   }
   if(newPlay){
     if(s.trick.length===1)center.innerHTML='';
-    center.insertAdjacentHTML('beforeend',trickHTML(s.trick[s.trick.length-1],true));
+    center.insertAdjacentHTML('beforeend',trickHTML(s.trick[s.trick.length-1],true,cutLevels(s).get(s.trick.length-1)||0));
   }else{
-    center.innerHTML=s.trick.length?s.trick.map(turn=>trickHTML(turn)).join(''):content;
+    const cuts=cutLevels(s);
+    center.innerHTML=s.trick.length?s.trick.map((turn,i)=>trickHTML(turn,false,cuts.get(i)||0)).join(''):content;
   }
   el('phase-status').hidden=!msg;
   if(el('msg').textContent!==msg)el('msg').textContent=msg;

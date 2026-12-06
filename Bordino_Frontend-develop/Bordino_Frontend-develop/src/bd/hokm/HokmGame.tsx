@@ -33,7 +33,7 @@ import useAuthStore, { tokenUser } from "@/libs/stores/authStore";
 const THEME = { neu: "soft", brutal: "adventure", neon: "neon" } as const;
 /** The game's files are cached a day on phones (/bd/*): a new version gets a new address, here and in
  * public/bd/hokm/index.html (its ?v= on style.css and the scripts). Change both on every game update. */
-const VERSION = "2026-12-05d";
+const VERSION = "2026-12-06a";
 const TARGETS = [3, 5, 7] as const;
 const fa = (n: number) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
