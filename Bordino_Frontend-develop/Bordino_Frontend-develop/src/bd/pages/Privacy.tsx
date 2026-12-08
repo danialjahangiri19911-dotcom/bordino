@@ -8,7 +8,7 @@ import { AppShell, Panel, R } from "../ui";
  * «حریم خصوصی» (2026-12-07, for Cafe Bazaar): what Bordino keeps about a player and why — only what
  * the app really does. Public (no sign-in), so a store can link it.
  */
-export const SUPPORT_CONTACT = "";
+export const SUPPORT_CONTACT = "support@bordino.co";
 
 export default function Privacy() {
 	return (
@@ -33,7 +33,7 @@ export default function Privacy() {
 						<summary>با چه سرویس‌هایی کار می‌کنیم</summary>
 						<ul>
 							<li>سامانهٔ پیامک: فرستادن کد ورود و پیامک‌هایی که خودت درخواست می‌کنی (مثل دعوت به بازی).</li>
-							<li>درگاه پرداخت بانکی: خرید سکه؛ اطلاعات کارت فقط در صفحهٔ درگاه وارد می‌شود و پیش ما نمی‌آید.</li>
+							<li>درگاه پرداخت بانکی، یا در نسخهٔ کافه‌بازار پرداخت درون‌برنامه‌ای بازار: خرید سکه؛ اطلاعات کارت فقط در صفحهٔ پرداخت وارد می‌شود و پیش ما نمی‌آید.</li>
 							<li>شبکهٔ تبلیغات: نمایش ویدیوی تبلیغاتی، فقط وقتی خودت برای گرفتن سکه آن را باز می‌کنی.</li>
 							<li>سرویس اعلان: فرستادن اعلان‌ها، اگر اجازه‌اش را بدهی.</li>
 							<li>گزارش خطا: ثبت خطاهای برنامه برای رفع آن‌ها.</li>
@@ -51,11 +51,20 @@ export default function Privacy() {
 					<details>
 						<summary>نگه‌داری، تغییر و حذف اطلاعات</summary>
 						<p>
-							اطلاعات پروفایل را هر وقت بخواهی از صفحهٔ پروفایل تغییر می‌دهی. برای حذف حساب و اطلاعاتت، از پشتیبانی بردینو بخواه
-							{SUPPORT_CONTACT ? ` (${SUPPORT_CONTACT})` : ""}؛ سابقهٔ پرداخت‌ها فقط تا جایی که قانون می‌خواهد نگه داشته می‌شود.
+							اطلاعات پروفایل را هر وقت بخواهی از صفحهٔ پروفایل تغییر می‌دهی. برای حذف حساب و اطلاعاتت، از پشتیبانی بردینو بخواه (
+							<a href={`mailto:${SUPPORT_CONTACT}`} dir="ltr">
+								{SUPPORT_CONTACT}
+							</a>
+							)؛ سابقهٔ پرداخت‌ها فقط تا جایی که قانون می‌خواهد نگه داشته می‌شود.
 						</p>
 					</details>
 				</div>
+				<p>
+					پرسشی دربارهٔ اطلاعاتت داری؟{" "}
+					<a href={`mailto:${SUPPORT_CONTACT}`} dir="ltr">
+						{SUPPORT_CONTACT}
+					</a>
+				</p>
 				<p>
 					<Link href={R.rules}>شرایط و قوانین</Link>
 				</p>
