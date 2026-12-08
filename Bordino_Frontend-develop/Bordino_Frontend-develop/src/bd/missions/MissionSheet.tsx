@@ -3,7 +3,7 @@
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 
 import Icon from "../Icon";
-import { APK_URL } from "../BackButton";
+import { updateUrl } from "../BackButton";
 import { LATE_CONFIRMATION, awaitingConfirmation, traceClaim, usePlayableAdOffer } from "../ads/api";
 import { AD_PLAYERS } from "../ads/players";
 import { useBackHandler } from "../back";
@@ -274,7 +274,7 @@ export default function MissionSheet({ mission, onClose, onChanged }: { mission:
 								{ads.needsAppUpdate ? (
 									<>
 										ویدیوهای جایزه‌دار در نسخهٔ تازهٔ اپ پخش می‌شوند.{" "}
-										<a href={APK_URL}>دریافت نسخهٔ تازه</a>
+										<a href={updateUrl()}>دریافت نسخهٔ تازه</a>
 									</>
 								) : (
 									"ویدیوهای جایزه‌دار فقط در اپ اندروید بردینو پخش می‌شوند."
@@ -286,7 +286,7 @@ export default function MissionSheet({ mission, onClose, onChanged }: { mission:
 								{inAndroidApp() ? (
 									<>
 										تبلیغ تمام‌صفحه در نسخهٔ تازهٔ اپ نمایش داده می‌شود.{" "}
-										<a href={APK_URL}>دریافت نسخهٔ تازه</a>
+										<a href={updateUrl()}>دریافت نسخهٔ تازه</a>
 									</>
 								) : (
 									"این مأموریت فقط در اپ اندروید بردینو انجام می‌شود."

@@ -17,6 +17,16 @@ cp android/app/build/outputs/apk/release/app-release.apk \
 ```
 
 Then rebuild/deploy the frontend; the landing page links to `/download/bordino.apk`.
+
+### Cafe Bazaar copy
+
+```bash
+STORE=bazaar ./build-apk.sh   # the same app; its user agent ends «Bazaar» → the site's update links open Bazaar
+```
+
+Upload that APK to Bazaar (same signing key, so it updates any copy installed from the site). Its listing
+texts are in `store/bazaar/store-listing.txt`; the whole kit (APK, icon, screenshots, texts) is served at
+`/download/bordino-bazaar-kit.zip`. Each Bazaar upload needs a higher `versionCode`.
 Needs Docker only (JDK 21 + Android SDK run in containers; SDK lives in the `lottery-android-sdk` volume).
 
 ## Signing key — back it up

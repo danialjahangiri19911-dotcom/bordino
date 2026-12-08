@@ -6,6 +6,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 KEYDIR=${KEYDIR:-/opt/projects/bordino-lottery-dev/android-keystore}
 [ -f "$KEYDIR/keystore.properties" ] || { echo "No signing key in $KEYDIR (see README)" >&2; exit 1; }
+# STORE=bazaar (2026-12-07): the Cafe Bazaar copy — the same app, its user agent marked «Bazaar» so the
+# site sends its update links to Bazaar (a store copy must not update by a download). Nothing else differs.
+STORE=${STORE:-}
+if [ "$STORE" = "bazaar" ]; then
+  cp capacitor.config.json capacitor.config.json.orig
+  trap 'mv -f capacitor.config.json.orig capacitor.config.json' EXIT
+  sed -i -E 's#"appendUserAgent": "(BordinoApp/[0-9.]+)"#"appendUserAgent": "\1 Bazaar"#' capacitor.config.json
+  grep -q '"appendUserAgent": "BordinoApp/[0-9.]* Bazaar"' capacitor.config.json || { echo "could not mark the Bazaar user agent" >&2; exit 1; }
+elif [ -n "$STORE" ]; then
+  echo "unknown STORE=$STORE (bazaar or empty)" >&2; exit 1
+fi
 docker run --rm -v "$PWD":/app -w /app node:22 sh -c 'npm ci --no-audit --no-fund >/dev/null && npx cap sync android'
 docker run --rm \
   -v "$PWD":/app -w /app/android \

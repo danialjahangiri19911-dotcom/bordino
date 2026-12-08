@@ -5,7 +5,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { APK_URL } from "../BackButton";
+import { updateUrl } from "../BackButton";
 import Icon from "../Icon";
 import { fa } from "../format";
 import QrScanner, { canScanQr } from "../missions/QrScanner";
@@ -342,7 +342,7 @@ function CurrentStep({
 			{oldApp && step.check_location ? (
 				<p className="my-note">
 					برای سنجیدن موقعیت، اپ بردینو را به‌روز کن (نسخهٔ ۱٫۴).{" "}
-					<a href={APK_URL}>دانلود نسخهٔ تازه</a>
+					<a href={updateUrl()}>دانلود نسخهٔ تازه</a>
 				</p>
 			) : null}
 			<StageTimer key={step.id} step={step} />

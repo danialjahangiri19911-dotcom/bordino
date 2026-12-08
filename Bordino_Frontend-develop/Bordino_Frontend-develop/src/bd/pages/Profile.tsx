@@ -9,7 +9,7 @@ import { avatarSrc, avatarsFor } from "../avatars";
 import Icon from "../Icon";
 import { useBackHandler } from "../back";
 import { useGmProfile } from "../gm/api";
-import { APK_URL } from "../BackButton";
+import { updateUrl } from "../BackButton";
 import { openPhoto, PhotoError, UNREADABLE } from "../photo";
 import { errorInfo, newAttempt, trace } from "../trace";
 import { AppShell, LoadState, ProfileRow, R, useProfileSync } from "../ui";
@@ -228,7 +228,7 @@ function AvatarPicker({ image, hasPhoto, avatar, gender }: { image?: string | nu
 			const oldApp = !!app && Number(app[1]) * 100 + Number(app[2]) < 105;
 			if (message === UNREADABLE && oldApp) {
 				message = "اپ بردینوی این گوشی اجازهٔ خواندن عکس‌های گالری را ندارد؛ این مشکل در نسخهٔ جدید اپ حل شده. اپ را به‌روز کن (یا تا آن موقع، عکس را از مرورگر گوشی در lottery.bordino.co عوض کن).";
-				setProblemLink({ href: APK_URL, label: "دریافت نسخهٔ جدید" });
+				setProblemLink({ href: updateUrl(), label: "دریافت نسخهٔ جدید" });
 			} else setProblemLink(null);
 			step("open_failed", { shown: message, old_app: oldApp, ...errorInfo(e) }, "error");
 			setProblem(message);

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
+
 import { CASH_WALLET_VISIBLE } from "../features";
-import { AppShell, Notice, Panel } from "../ui";
+import { AppShell, Notice, Panel, R } from "../ui";
 
 import useAuthStore from "@/libs/stores/authStore";
 import { GuideSteps, PrizeTable } from "./Guide";
@@ -42,6 +44,9 @@ export default function Rules() {
 						<p>نتیجهٔ بازی‌های سکه‌ای (انفجار، مرغ فراری و گردونه) را سرور تعیین می‌کند؛ قوانین و ضرایب هر بازی با دکمهٔ اطلاعات در صفحهٔ همان بازی دیده می‌شود.</p>
 					</details>
 				</div>
+				<p>
+					<Link href={R.privacy}>حریم خصوصی</Link>
+				</p>
 			</Panel>
 		</AppShell>
 	);

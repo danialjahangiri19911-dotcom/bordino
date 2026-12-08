@@ -54,6 +54,7 @@ export const R = {
 	prizes: "/pwa/profile/prizes",
 	achievements: "/pwa/profile/achievements",
 	rules: "/pwa/rules",
+	privacy: "/pwa/privacy",
 	login: "/pwa/register",
 	otp: "/pwa/otp",
 	onboarding: "/pwa/onboarding",
@@ -669,7 +670,7 @@ export function Chips<T extends string>({
 export function useNavFromPath(): NavKey {
 	const path = usePathname();
 	if (path.startsWith(R.wallet) || path.startsWith(R.lotteries)) return "wallet";
-	if (path.startsWith(R.profile) || path.startsWith(R.rules)) return "profile";
+	if (path.startsWith(R.profile) || path.startsWith(R.rules) || path.startsWith(R.privacy)) return "profile";
 	if (path.startsWith(R.games)) return "games";
 	if (path.startsWith(R.earn)) return "earn";
 	return HOME_VISIBLE ? "home" : "games";

@@ -25,6 +25,10 @@ function capacitorApp(): CapacitorApp | null {
  * handed to the phone's browser, which downloads and installs the APK.
  */
 export const APK_URL = "http://194.60.230.57:8097/download/bordino.apk";
+/** The app's page on Cafe Bazaar (2026-12-07): a copy installed from Bazaar updates there, never by a download. */
+export const BAZAAR_URL = "https://cafebazaar.ir/app/co.bordino.lottery";
+/** Where this app gets its new version: Bazaar for the Bazaar build («BordinoApp/1.6 Bazaar»), else the APK. */
+export const updateUrl = () => (typeof navigator !== "undefined" && /BordinoApp\/[\d.]+ Bazaar/.test(navigator.userAgent) ? BAZAAR_URL : APK_URL);
 /** «Later» on the update notice keeps it away this long. */
 const UPDATE_SNOOZE_MS = 3 * 24 * 3600 * 1000;
 
@@ -189,7 +193,7 @@ export default function BackButton() {
 						در نسخه‌ای که نصب کرده‌ای، دکمهٔ برگشت گوشی برنامه را می‌بندد. نسخهٔ تازه را نصب کن؛ روی همین نسخه نصب می‌شود و حساب و
 						سکه‌هایت سر جایشان می‌مانند. اگر دانلود شروع نشد، این نشانی را در مرورگر باز کن: lottery.bordino.co/download/bordino.apk
 					</p>
-					<a className="bd-sheet-item bd-sheet-danger" href={APK_URL}>
+					<a className="bd-sheet-item bd-sheet-danger" href={updateUrl()}>
 						دانلود نسخهٔ تازه
 					</a>
 					<button

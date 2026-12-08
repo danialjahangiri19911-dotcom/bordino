@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { APK_URL } from "../BackButton";
+import { updateUrl } from "../BackButton";
 import Icon from "../Icon";
 import { usePlayableAdOffer } from "../ads/api";
 import { inAndroidApp, useAdsPlugin } from "../ads/native";
@@ -284,7 +284,7 @@ export default function Earn() {
 										نمایش مأموریت‌های قابل انجام در مرورگر
 									</button>
 								) : null}
-								<a className="bd-text-btn" href={APK_URL}>
+								<a className="bd-text-btn" href={updateUrl()}>
 									<Icon name="download" /> دریافت اپ اندروید
 								</a>
 							</div>
