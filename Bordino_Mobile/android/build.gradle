@@ -9,6 +9,8 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.7.2'
         classpath 'com.google.gms:google-services:4.4.2'
+        // Kotlin: Cafe Bazaar's payment library (Poolakey) is used from Kotlin (BazaarBillingPlugin)
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -21,6 +23,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Cafe Bazaar's Poolakey is published on JitPack: only Bazaar's own packages come from there
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroupByRegex 'com\\.github\\.cafebazaar.*' }
+        }
     }
 }
 

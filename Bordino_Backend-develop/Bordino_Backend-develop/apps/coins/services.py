@@ -6,8 +6,18 @@ credited), "test" (Zibal's test merchant) or "live" (the real merchant, COIN_ZIB
 Game Master one).
 """
 
+import base64
+import binascii
+import hashlib
+import json
+import os
+import re
 import uuid
 from datetime import timedelta
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -30,6 +40,14 @@ DEFAULTS = {
     "CASH_PRIZES_AS_COINS": True,
 }
 OPEN_MINUTES = 20
+
+# Cafe Bazaar in-app payment (2026-12-08): the copy of the app installed from Bazaar pays for coins on
+# Bazaar's page (Bazaar's rule for digital items). Its products are «coins_<n>» (n = the coins); Bazaar
+# signs each purchase (SHA1withRSA) with the key behind this app's public key from its developer panel.
+BAZAAR_PACKAGE = "co.bordino.lottery"
+# (BAZAAR_RSA_PUBLIC_KEY in the environment replaces it: a new key from the panel, or a test stand-in)
+BAZAAR_RSA_PUBLIC_KEY = os.environ.get("BAZAAR_RSA_PUBLIC_KEY") or "MIHNMA0GCSqGSIb3DQEBAQUAA4G7ADCBtwKBrwCo6YAhEty6OXWuL0q/08zpc/smetDbvp8qh2UW+75X/0mTi2Ab9S7gXXoAss363h5UIQRo0+Fu10+ioXrd5XEk7Lfp5poNJx1Y5/GTvr9JSQg36VsTquqIXvL5LDNUnb1fnuNgKEqpnarJ50SoU0Omw3Zt3J245f9tJ29n4qHPvzN3/XAaP9iDxrSl05sdhDdvlE/w/iJLPOX4HtNbmrYOUNL1QN8mpjqyWycFjQsCAwEAAQ=="
+BAZAAR_PRODUCT = re.compile(r"^coins_(\d{1,9})$")
 
 
 class CoinError(Exception):
@@ -148,7 +166,7 @@ def start(user, package_id) -> tuple[CoinPurchase, str]:
     return open_one, zibal.pay_url(open_one.track_id, sandbox, prefix="COIN")
 
 
-def _credit(user, customer, purchase: CoinPurchase) -> ActivityTransaction:
+def _credit(user, customer, purchase: CoinPurchase, extra: dict | None = None) -> ActivityTransaction:
     # The coins account must exist before the ledger row: the signal skips a customer without one.
     if balance.points_account(user) is None:
         TokenWalletAccountQueryRepository.get_last_active_for_customer(customer)
@@ -162,7 +180,7 @@ def _credit(user, customer, purchase: CoinPurchase) -> ActivityTransaction:
                 action_type=f"purchase:{purchase.pk}",
                 score_value=purchase.coins,
                 reward_data={"coins": purchase.coins},
-                metadata={"track": purchase.track_id, "ref": purchase.ref_number, "package": str(purchase.package_id), "mode": purchase.mode},
+                metadata={"track": purchase.track_id, "ref": purchase.ref_number, "package": str(purchase.package_id), "mode": purchase.mode, **(extra or {})},
                 status=ActivityTransaction.Status.COMPLETED,
                 description=f"Coin purchase {purchase.coins}",
             )
@@ -207,3 +225,72 @@ def confirm(user, track_id: str, success: bool) -> CoinPurchase:
             purchase.status = CoinPurchase.Status.FAILED if success else CoinPurchase.Status.CANCELLED
         purchase.save(update_fields=["status", "ref_number", "card", "verified_at", "credit", "update_time"])
     return purchase
+
+
+# ── Cafe Bazaar (the Bazaar copy of the app) ──
+
+
+def bazaar_payload(user) -> str:
+    """What the app hands Bazaar with a purchase (signed back by Bazaar): whose coins they are."""
+    return str(_customer(user).pk)
+
+
+def _bazaar_signed(original: str, signature: str) -> bool:
+    try:
+        key = serialization.load_der_public_key(base64.b64decode(BAZAAR_RSA_PUBLIC_KEY))
+        key.verify(base64.b64decode(signature, validate=True), original.encode("utf-8"), padding.PKCS1v15(), hashes.SHA1())  # noqa: S303 (Bazaar's scheme)
+    except (InvalidSignature, ValueError, TypeError, binascii.Error):
+        return False
+    return True
+
+
+def bazaar_confirm(user, original_json: str, signature: str) -> CoinPurchase:
+    """A purchase paid on Bazaar's page: only one Bazaar signed, for this app, for this player and a
+    coin product, credits its coins — once (the same purchase again returns the same record)."""
+    customer = _customer(user)
+    original_json, signature = str(original_json or ""), str(signature or "")
+    if not original_json or not signature or len(original_json) > 8000 or len(signature) > 2000 or not _bazaar_signed(original_json, signature):
+        raise CoinError("این خرید از طرف بازار تأیید نشد.", "invalid_purchase")
+    try:
+        data = json.loads(original_json)
+    except ValueError:
+        raise CoinError("این خرید از طرف بازار تأیید نشد.", "invalid_purchase") from None
+    if not isinstance(data, dict) or data.get("packageName") != BAZAAR_PACKAGE or data.get("purchaseState", 0) != 0:
+        raise CoinError("این خرید از طرف بازار تأیید نشد.", "invalid_purchase")
+    if str(data.get("developerPayload") or "") != str(customer.pk):
+        raise CoinError("این خرید مال حساب دیگری است.", "not_found")
+    token, order = str(data.get("purchaseToken") or ""), str(data.get("orderId") or "")
+    match = BAZAAR_PRODUCT.match(str(data.get("productId") or ""))
+    if not token or match is None:
+        raise CoinError("این محصول بازار، بستهٔ سکه نیست.", "invalid_purchase")
+    coins = int(match.group(1))
+    # (the package of that many coins: a later price change or switching it off does not undo a payment)
+    package = CoinPackage.objects.filter(coins=coins).order_by("-is_active", "sort_order").first()
+    if package is None:
+        raise CoinError("بستهٔ این خرید پیدا نشد؛ با پشتیبانی تماس بگیر.", "not_found")
+    track = "bz-" + hashlib.sha256(token.encode("utf-8")).hexdigest()[:61]
+    for _attempt in range(2):
+        try:
+            with transaction.atomic():
+                purchase = CoinPurchase.objects.select_for_update().filter(track_id=track).first()
+                if purchase is not None:
+                    if purchase.customer_id != customer.pk:
+                        raise CoinError("این خرید مال حساب دیگری است.", "not_found")
+                    return purchase  # (again: the app retrying before it consumed)
+                purchase = CoinPurchase.objects.create(
+                    customer=customer,
+                    package=package,
+                    coins=coins,
+                    amount_toman=package.price_toman,
+                    track_id=track,
+                    mode="bazaar",
+                    ref_number=order[:64],
+                    verified_at=timezone.now(),
+                )
+                purchase.credit = _credit(user, customer, purchase, {"bazaar_order": order[:100], "bazaar_product": f"coins_{coins}"})
+                purchase.status = CoinPurchase.Status.PAID
+                purchase.save(update_fields=["status", "credit", "update_time"])
+                return purchase
+        except IntegrityError:
+            continue  # (the same purchase confirmed at the same moment: the other one wins; read it)
+    raise CoinError("خرید در حال ثبت است؛ چند لحظه بعد دوباره امتحان کن.", "busy")

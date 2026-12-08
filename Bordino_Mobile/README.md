@@ -27,6 +27,12 @@ STORE=bazaar ./build-apk.sh   # the same app; its user agent ends «Bazaar» →
 Upload that APK to Bazaar (same signing key, so it updates any copy installed from the site). Its listing
 texts are in `store/bazaar/store-listing.txt`; the whole kit (APK, icon, screenshots, texts) is served at
 `/download/bordino-bazaar-kit.zip`. Each Bazaar upload needs a higher `versionCode`.
+
+Coins in the Bazaar copy are paid through Bazaar's in-app payment (its rule for digital items), from
+app 1.7: `BazaarBillingPlugin` (Kotlin, Poolakey 2.2.0 from JitPack) pays the products `coins_<n>`;
+the server (`apps/coins` `bazaar_confirm`) checks Bazaar's signature with the app's RSA public key
+(also in `/opt/projects/bordino-lottery-dev/android-keystore/bazaar-iab-rsa-public.txt`) and credits
+once; then the purchase is consumed. Unfinished purchases are settled when the coin shop opens.
 Needs Docker only (JDK 21 + Android SDK run in containers; SDK lives in the `lottery-android-sdk` volume).
 
 ## Signing key — back it up

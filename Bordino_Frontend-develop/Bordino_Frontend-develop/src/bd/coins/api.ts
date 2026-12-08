@@ -23,6 +23,8 @@ export interface CoinShop {
 	open: boolean;
 	mode: "off" | "sandbox" | "test" | "live";
 	balance: number;
+	/** What the Bazaar copy of the app hands Bazaar with a purchase (servers before 2026-12-08: absent). */
+	bazaar_payload?: string;
 }
 
 export interface CoinPurchase {

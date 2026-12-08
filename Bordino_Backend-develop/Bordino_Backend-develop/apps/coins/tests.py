@@ -347,3 +347,94 @@ class CashPrizesAsCoinsTests(TestCase):
         pay_prize_as_coins(ticket, 7000)
         pay_prize_as_coins(ticket, 7000)
         self.assertEqual(points(self.user), 8000)
+
+
+class BazaarTests(TestCase):
+    """The Bazaar copy of the app (2026-12-08): a purchase Bazaar signed credits its coins once."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        import base64  # pylint: disable=import-outside-toplevel
+
+        from cryptography.hazmat.primitives import serialization  # pylint: disable=import-outside-toplevel
+        from cryptography.hazmat.primitives.asymmetric import rsa  # pylint: disable=import-outside-toplevel
+
+        cls.key = rsa.generate_private_key(public_exponent=65537, key_size=1024)
+        public = cls.key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        cls.patch = mock.patch.object(services, "BAZAAR_RSA_PUBLIC_KEY", base64.b64encode(public).decode())
+        cls.patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.patch.stop()
+        super().tearDownClass()
+
+    def setUp(self):
+        cache.clear()
+        CoinPackage.objects.all().delete()
+        self.pack = CoinPackage.objects.create(coins=50_000, price_toman=45_000, sort_order=1)
+        self.user = make_customer("9120002101", points=7)
+        self.api = APIClient()
+        self.api.force_authenticate(self.user)
+        self.payload = result(self.api.get(C + "packages/"))["bazaar_payload"]
+
+    def receipt(self, token="tok-1", product="coins_50000", payload=None, package="co.bordino.lottery", state=0, key=None):
+        import base64  # pylint: disable=import-outside-toplevel
+        import json  # pylint: disable=import-outside-toplevel
+
+        from cryptography.hazmat.primitives import hashes  # pylint: disable=import-outside-toplevel
+        from cryptography.hazmat.primitives.asymmetric import padding  # pylint: disable=import-outside-toplevel
+
+        original = json.dumps({"orderId": "ord-" + token, "purchaseToken": token, "productId": product, "packageName": package,
+                               "purchaseState": state, "purchaseTime": 1765200000000, "developerPayload": self.payload if payload is None else payload})
+        sig = (key or self.key).sign(original.encode(), padding.PKCS1v15(), hashes.SHA1())
+        return {"original_json": original, "signature": base64.b64encode(sig).decode()}
+
+    def confirm(self, body, api=None):
+        return (api or self.api).post(C + "bazaar/verify/", body, format="json")
+
+    def test_a_signed_purchase_credits_once_and_shows_like_any_purchase(self):
+        body = self.receipt()
+        first = result(self.confirm(body))
+        self.assertEqual((first["status"], first["coins"], first["balance"], first["mode"], first["ref_number"]), ("paid", 50_000, 50_007, "bazaar", "ord-tok-1"))
+        again = result(self.confirm(body))  # the app retrying before it consumed
+        self.assertEqual((again["track_id"], again["balance"]), (first["track_id"], 50_007))
+        self.assertEqual(points(self.user), 50_007)
+        self.assertEqual(ActivityTransaction.objects.filter(section=services.SECTION).count(), 1)
+        # the result page (the Zibal confirmation) answers «paid» for it too
+        self.assertEqual(result(self.api.post(C + "purchases/verify/", {"trackId": first["track_id"], "success": "1"}, format="json"))["status"], "paid")
+
+    def test_nothing_is_credited_without_bazaars_signature_or_for_the_wrong_thing(self):
+        from cryptography.hazmat.primitives.asymmetric import rsa  # pylint: disable=import-outside-toplevel
+
+        forged = self.receipt(key=rsa.generate_private_key(public_exponent=65537, key_size=1024))
+        tampered = self.receipt()
+        tampered["original_json"] = tampered["original_json"].replace("coins_50000", "coins_99999")
+        for body, code in (
+            (forged, 400),
+            (tampered, 400),
+            ({"original_json": "", "signature": ""}, 400),
+            (self.receipt(package="com.other.app"), 400),
+            (self.receipt(state=1), 400),  # refunded / not purchased
+            (self.receipt(product="gems_10"), 400),
+            (self.receipt(product="coins_123"), 404),  # no package of that many coins
+            (self.receipt(payload="someone-else"), 404),
+        ):
+            r = self.confirm(body)
+            self.assertEqual(r.status_code, code, r.content)
+        self.assertEqual(points(self.user), 7)
+        self.assertFalse(CoinPurchase.objects.exists())
+
+    def test_another_player_cannot_use_my_receipt(self):
+        body = self.receipt()
+        self.assertEqual(self.confirm(body).status_code, 200)
+        other = make_customer("9120002102", points=0)
+        api = APIClient()
+        api.force_authenticate(other)
+        self.assertEqual(self.confirm(body, api).status_code, 404)
+        self.assertEqual(points(other), 0)
+
+    def test_a_package_switched_off_after_paying_still_credits(self):
+        CoinPackage.objects.filter(pk=self.pack.pk).update(is_active=False)
+        self.assertEqual(result(self.confirm(self.receipt(token="tok-2")))["coins"], 50_000)

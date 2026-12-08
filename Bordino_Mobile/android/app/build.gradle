@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
 
 android {
     namespace "co.bordino.lottery"
@@ -19,8 +20,8 @@ android {
         applicationId "co.bordino.lottery"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "1.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -50,6 +51,9 @@ android {
             }
         }
     }
+    kotlinOptions {
+        jvmTarget = '21'
+    }
     buildTypes {
         release {
             if (keystorePropsFile.exists()) signingConfig signingConfigs.release
@@ -78,6 +82,8 @@ dependencies {
     // Adivery (rewarded video, docs.adivery.com) and the advertising id it targets with.
     implementation "com.adivery:sdk:4.9.0"
     implementation "com.google.android.gms:play-services-ads-identifier:18.0.1"
+    // Cafe Bazaar in-app payment (coins in the Bazaar copy; developers.cafebazaar.ir)
+    implementation "com.github.cafebazaar.Poolakey:poolakey:2.2.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -25,6 +25,12 @@
 
         </activity>
 
+        <!-- Cafe Bazaar's payment page runs from this see-through screen (BazaarPayActivity). -->
+        <activity
+            android:name=".BazaarPayActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Pushe (Android notifications). The token comes from pushe.properties at build time; without
              one, Pushe's start-up provider stays disabled and the app behaves as before. -->
         <meta-data android:name="pushe_token" android:value="${pusheToken}" />

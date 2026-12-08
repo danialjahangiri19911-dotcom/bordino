@@ -11,6 +11,8 @@ import { clearCoinsReturn, coinsReturn } from "../entryFee";
 import { fa } from "../format";
 import { AppShell, EmptyState, Facts, LoadState, Notice, Panel, R } from "../ui";
 import { type CoinPackage, type CoinPurchase, buyPackage, useCoinShop, verifyPurchase } from "./api";
+import { bazaarCode, bazaarCopy, buyOnBazaar, settlePending, useBazaar } from "./bazaar";
+import { BAZAAR_URL } from "../BackButton";
 
 import { gameErrorMessage } from "@/api/games/request";
 
@@ -66,6 +68,23 @@ export function CoinShopPage() {
 	const { push } = useRouter();
 	const back = useReturnPath();
 	const data = shop.data?.result;
+	const bazaar = useBazaar();
+	const queryClient = useQueryClient();
+	const [settled, setSettled] = useState(0);
+	// (the Bazaar copy) a purchase paid while the app closed before it was credited: credit it now
+	useEffect(() => {
+		if (!bazaar.pay) return;
+		settlePending(bazaar.pay)
+			.then((done) => {
+				const coins = done.reduce((n, p) => n + (p.status === "paid" ? p.coins : 0), 0);
+				if (coins) {
+					setSettled(coins);
+					void queryClient.invalidateQueries();
+				}
+			})
+			.catch(() => undefined);
+	}, [bazaar.pay, queryClient]);
+	const open = !!data && (bazaarCopy() ? true : data.open);
 	return (
 		<AppShell nav="wallet" title="خرید سکه">
 			<Panel title="موجودی کیف">
@@ -78,13 +97,14 @@ export function CoinShopPage() {
 				)}
 				<p className="bd-muted">با سکه بلیت قرعه‌کشی بگیر و بازی کن. هر چه بسته بزرگ‌تر باشد، هر سکه ارزان‌تر است.</p>
 			</Panel>
-			{data && !data.open ? <Notice tone="info">خرید سکه فعلاً بسته است؛ کمی بعد دوباره سر بزن.</Notice> : null}
+			{settled ? <Notice tone="ok">{fa(settled)} سکه از خرید قبلی‌ات در بازار به کیف تو اضافه شد.</Notice> : null}
+			{data && !open ? <Notice tone="info">خرید سکه فعلاً بسته است؛ کمی بعد دوباره سر بزن.</Notice> : null}
 			{data ? (
 				data.packages.length ? (
 					<div className="bd-coin-packs rt-gap-top" role="list">
 						{data.packages.map((p) => (
 							<div role="listitem" key={p.id}>
-								<PackCard pack={p} disabled={!data.open} onPick={() => push(`${R.coins}/checkout?package=${encodeURIComponent(p.id)}`)} />
+								<PackCard pack={p} disabled={!open} onPick={() => push(`${R.coins}/checkout?package=${encodeURIComponent(p.id)}`)} />
 							</div>
 						))}
 					</div>
@@ -114,11 +134,40 @@ export function CoinCheckoutPage() {
 	const id = params.get("package") ?? "";
 	const data = shop.data?.result;
 	const pack = data?.packages.find((p) => p.id === id);
+	// (2026-12-08) the copy of the app from Cafe Bazaar pays on Bazaar's page, never through Zibal
+	const onBazaar = bazaarCopy();
+	const bazaar = useBazaar();
+	const oldBazaarApp = onBazaar && bazaar.ready && !bazaar.pay;
+	const open = !!data && (onBazaar ? !oldBazaarApp : data.open);
 
 	const pay = async () => {
 		if (!pack || paying) return;
 		setPaying(true);
 		setFailed("");
+		if (onBazaar) {
+			if (!bazaar.pay || !data?.bazaar_payload) {
+				setFailed("پرداخت با بازار آماده نیست؛ چند لحظه بعد دوباره امتحان کن.");
+				setPaying(false);
+				return;
+			}
+			try {
+				const done = await buyOnBazaar(bazaar.pay, pack.coins, data.bazaar_payload);
+				push(`${R.coins}/callback?trackId=${encodeURIComponent(done.track_id)}&success=1`);
+			} catch (e) {
+				const code = bazaarCode(e);
+				setFailed(
+					code === "cancelled"
+						? "پرداخت لغو شد و سکه‌ای اضافه نشد."
+						: code === "unavailable"
+							? "برای پرداخت، برنامهٔ بازار باید روی گوشی نصب و به‌روز باشد."
+							: code
+								? "پرداخت در بازار انجام نشد. اگر مبلغی کم شده، دفعهٔ بعد که «خرید سکه» را باز کنی سکه‌هایش اضافه می‌شود."
+								: gameErrorMessage(e),
+				);
+				setPaying(false);
+			}
+			return;
+		}
 		try {
 			const started = await buyPackage(pack.id);
 			const url = new URL(started.payment_url, window.location.origin);
@@ -177,18 +226,24 @@ export function CoinCheckoutPage() {
 								["مبلغ قابل پرداخت", <b key="p">{toman(pack.price_toman)}</b>],
 							]}
 						/>
-						{data.mode === "sandbox" ? <Notice tone="info">پرداخت در حالت آزمایشی است: پولی جابه‌جا نمی‌شود.</Notice> : null}
-						{!data.open ? <Notice tone="info">خرید سکه فعلاً بسته است.</Notice> : null}
+						{data.mode === "sandbox" && !onBazaar ? <Notice tone="info">پرداخت در حالت آزمایشی است: پولی جابه‌جا نمی‌شود.</Notice> : null}
+						{oldBazaarApp ? (
+							<Notice tone="info">
+								برای خرید سکه، برنامهٔ بردینو را از بازار به‌روز کن. <a href={BAZAAR_URL}>به‌روزرسانی در بازار</a>
+							</Notice>
+						) : !open ? (
+							<Notice tone="info">خرید سکه فعلاً بسته است.</Notice>
+						) : null}
 						{failed ? <Notice>{failed}</Notice> : null}
 						<div className="bd-actions">
-							<button type="button" className="bd-action" disabled={paying || !data.open} onClick={pay}>
-								{paying ? "در حال اتصال به درگاه…" : `پرداخت ${toman(pack.price_toman)}`}
+							<button type="button" className="bd-action" disabled={paying || !open} onClick={pay}>
+								{paying ? (onBazaar ? "در حال پرداخت در بازار…" : "در حال اتصال به درگاه…") : onBazaar ? `پرداخت ${toman(pack.price_toman)} با بازار` : `پرداخت ${toman(pack.price_toman)}`}
 							</button>
 							<Link className="bd-secondary" href={R.coins}>
 								تغییر بسته
 							</Link>
 						</div>
-						<small className="bd-muted">پرداخت از درگاه امن زیبال انجام می‌شود.</small>
+						<small className="bd-muted">{onBazaar ? "پرداخت از طریق کافه‌بازار انجام می‌شود." : "پرداخت از درگاه امن زیبال انجام می‌شود."}</small>
 					</Panel>
 				</div>
 			)}

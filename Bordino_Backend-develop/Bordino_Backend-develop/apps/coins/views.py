@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from apps.coins import services
 
 TAGS = ["coins"]
-CODES = {"not_found": 404, "closed": 409, "gateway": 502, "no_account": 409}
+CODES = {"not_found": 404, "closed": 409, "gateway": 502, "no_account": 409, "invalid_purchase": 400, "busy": 409}
 
 
 class ReadThrottle(UserRateThrottle):
@@ -40,6 +40,8 @@ class PackagesView(APIView):
                 "open": mode != "off",
                 "mode": mode,
                 "balance": int(account.amount) if account is not None else 0,
+                # (the Bazaar copy of the app: the payload Bazaar signs back with a purchase)
+                "bazaar_payload": str(getattr(getattr(request.user, "customer", None), "pk", "") or ""),
             }
         )
 
@@ -72,6 +74,23 @@ class VerifyView(APIView):
         success = str(data.get("success", "")).lower() in ("1", "true")
         try:
             purchase = services.confirm(request.user, str(data.get("trackId") or ""), success)
+        except services.CoinError as exc:
+            return _error(exc)
+        return Response(services.purchase_payload(purchase, request.user))
+
+
+class BazaarVerifyView(APIView):
+    """The Bazaar copy of the app: a purchase paid on Bazaar's page ({original_json, signature} as
+    Bazaar signed it) credits its coins once; the app consumes it after this answer."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (PayThrottle,)
+
+    @extend_schema(tags=TAGS, summary="Confirm a Cafe Bazaar coin purchase")
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            purchase = services.bazaar_confirm(request.user, data.get("original_json"), data.get("signature"))
         except services.CoinError as exc:
             return _error(exc)
         return Response(services.purchase_payload(purchase, request.user))
