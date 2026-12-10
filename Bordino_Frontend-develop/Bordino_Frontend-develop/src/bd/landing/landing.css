@@ -1,0 +1,70 @@
+/* Landing page games carousel and game sections (2026-12-10, src/bd/landing/GameShowcase.tsx), and the
+   «یه طرح دیگه ببین» button. Colours come from the look's own variables, so every look draws them. */
+
+#bordino-directions .ld-next-look { gap: 9px; text-align: start; line-height: 1.35; }
+#bordino-directions .ld-next-look > span { display: grid; }
+#bordino-directions .ld-next-look small { font-size: 10.5px; color: var(--bd-muted); font-weight: 500; }
+
+#bordino-directions .ld-games-head { flex-wrap: wrap; align-items: flex-end; }
+#bordino-directions .ld-games-head p { color: var(--bd-muted); font-size: 13px; max-width: 380px; margin: 0; }
+
+/* the carousel: one row of phones, the middle one biggest (scale set by the script) */
+#bordino-directions .ld-swiper {
+	display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+	padding: 26px 38px; margin-inline: -38px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+#bordino-directions .ld-swiper::-webkit-scrollbar { display: none; }
+#bordino-directions .ld-card {
+	flex: none; width: min(52vw, 196px); scroll-snap-align: center; transform-origin: center;
+	display: block; color: inherit; text-decoration: none; will-change: transform; border-radius: 28px;
+}
+#bordino-directions .ld-card:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 4px; }
+#bordino-directions .ld-phone {
+	position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 26px;
+	border: 6px solid #1d1b29; background: #1d1b29; box-shadow: 0 14px 30px rgba(20, 16, 40, .22);
+}
+#bordino-directions .ld-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+#bordino-directions .ld-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 54px; height: 12px; background: #1d1b29; border-radius: 0 0 12px 12px; z-index: 2; }
+/* the name plate is solid: a see-through one put white text on the light screenshots */
+#bordino-directions .ld-plate { position: absolute; inset-inline: 0; bottom: 0; z-index: 2; display: grid; gap: 1px; padding: 8px 12px 10px; background: #12101c; color: #fff; text-align: start; }
+#bordino-directions .ld-plate::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: 26px; background: linear-gradient(to top, #12101c, transparent); }
+#bordino-directions .ld-plate b { font-size: 14px; }
+#bordino-directions .ld-plate small { font-size: 10.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bordino-directions .st-brutal .ld-card { border-radius: 4px; }
+#bordino-directions .st-brutal .ld-phone { border-radius: 4px; border-color: var(--bd-fg); box-shadow: 5px 5px 0 var(--bd-fg); }
+#bordino-directions .bd-night .ld-phone { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 34px color-mix(in srgb, var(--bd-accent) 38%, transparent); }
+
+/* one section per game (#dowr, #spy, …) */
+#bordino-directions .ld-game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+#bordino-directions .bd-step.ld-game { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: start; scroll-margin-top: 18px; outline: none; }
+#bordino-directions .ld-game-shot { width: 112px; height: auto; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; border-radius: 12px; border: 3px solid #1d1b29; background: #1d1b29; }
+#bordino-directions .st-brutal .ld-game-shot { border-radius: 2px; border-color: var(--bd-fg); }
+#bordino-directions .ld-game-body { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+#bordino-directions .ld-game-num { width: 28px; height: 28px; display: grid; place-items: center; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); border-radius: 8px; font-size: 12px; }
+#bordino-directions .ld-game h3 { font-size: 19px; margin: 0; }
+#bordino-directions .bd-step.ld-game p.ld-game-intro { font-size: 13px; margin: 0; color: var(--bd-fg); line-height: 1.85; }
+#bordino-directions .ld-game-facts { display: grid; gap: 6px; margin: 2px 0; width: 100%; }
+#bordino-directions .ld-game-facts div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 12px; }
+#bordino-directions .ld-game-facts dt { color: var(--bd-muted); }
+#bordino-directions .ld-game-facts dd { margin: 0; }
+#bordino-directions .ld-game-steps { margin: 0; padding-inline-start: 20px; list-style-type: persian; display: grid; gap: 4px; font-size: 12.5px; color: var(--bd-muted); line-height: 1.8; }
+#bordino-directions .ld-game .bd-action { margin-top: 4px; }
+
+/* the section a carousel card opened is marked for a moment */
+@keyframes ld-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--bd-accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+#bordino-directions .ld-game.ld-flash { animation: ld-flash 1.6s ease-out; }
+
+@media (max-width: 900px) {
+	#bordino-directions .ld-game-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 750px) {
+	#bordino-directions .ld-swiper { padding-inline: 24px; margin-inline: -24px; }
+}
+@media (max-width: 540px) {
+	#bordino-directions .ld-swiper { padding-inline: 20px; margin-inline: -20px; }
+	#bordino-directions .bd-step.ld-game { grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
+	#bordino-directions .ld-game-shot { width: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#bordino-directions .ld-game.ld-flash { animation: none; box-shadow: 0 0 0 3px var(--bd-accent); }
+}

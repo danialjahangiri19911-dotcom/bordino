@@ -2,14 +2,17 @@
 
 import { styleClass, useBdStyle } from "../appearance";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import Link from "next/link";
 
 import Icon from "../Icon";
 import { rememberDestination } from "../afterLogin";
+import GameShowcase from "../landing/GameShowcase";
 import { Art, Brand, R } from "../ui";
 
 import useAuthStore from "@/libs/stores/authStore";
+import useThemeModeStore, { type BdStyle } from "@libs/uiHooks/useThemeModeStore";
 
 /** The Android app (Bordino_Mobile) only wraps this site, so website changes reach it without an update. */
 const APK_HREF = "/download/bordino.apk";
@@ -30,11 +33,45 @@ function useInstalled() {
 	return installed;
 }
 
+/** The looks in the order «یه طرح دیگه ببین» walks through them, with their names in «ظاهر برنامه». */
+const LOOKS: [BdStyle, string][] = [
+	["neu", "اسمورفی"],
+	["brutal", "ماجراجویانه"],
+	["neon", "نئونی"],
+];
+
+/**
+ * «یه طرح دیگه ببین» (2026-12-10, was «بردینو چطور کار می‌کند؟»): each tap moves the page to the next
+ * look. It is the same setting as «ظاهر برنامه» in the app, so the app opens in the look picked here.
+ * The change cross-fades where the browser can (View Transitions), at once otherwise or with reduce motion.
+ */
+function NextLook({ style }: { style: BdStyle }) {
+	const setStyle = useThemeModeStore((s) => s.setStyle);
+	const at = Math.max(0, LOOKS.findIndex(([value]) => value === style));
+	const [next, nextName] = LOOKS[(at + 1) % LOOKS.length];
+	const change = () => {
+		const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if (doc.startViewTransition && !reduced) doc.startViewTransition(() => flushSync(() => setStyle(next)));
+		else setStyle(next);
+	};
+	return (
+		<button type="button" className="bd-secondary ld-next-look" onClick={change} aria-label={`یه طرح دیگه ببین؛ طرح بعدی: ${nextName}`}>
+			<Icon name="sparkles" />
+			<span>
+				یه طرح دیگه ببین
+				<small aria-hidden="true">بعدی: {nextName}</small>
+			</span>
+		</button>
+	);
+}
+
 /** The birthday template, ready to make (the public «ساخت بازی تولد» button). */
 const BIRTHDAY = "/pwa/gm/new?template=birthday";
 
 export default function Landing() {
-	const st = styleClass(useBdStyle());
+	const style = useBdStyle();
+	const st = styleClass(style);
 	const installed = useInstalled();
 	const { isLoggedIn } = useAuthStore();
 	const appHref = isLoggedIn ? R.home : R.login;
@@ -46,7 +83,6 @@ export default function Landing() {
 			<header className="bd-header">
 				<Brand href={R.landing} />
 				<nav className="bd-header-links" aria-label="بخش‌های صفحه">
-					<a href="#how">چطور کار می‌کند؟</a>
 					<a href="#games">بازی‌ها</a>
 					<a href="#make">بازی خودت را بساز</a>
 					{!installed && <a href="#app">نصب برنامه</a>}
@@ -72,9 +108,7 @@ export default function Landing() {
 							<Link className="bd-action" href={appHref} onClick={() => !isLoggedIn && rememberDestination(R.games)}>
 								شروع یک بازی <Icon name="arrow-right" />
 							</Link>
-							<a className="bd-secondary" href="#how">
-								بردینو چطور کار می‌کند؟
-							</a>
+							<NextLook style={style} />
 						</div>
 						{!isLoggedIn ? (
 							// Product review 2026-11-26: the sign-in is said before the tap, not discovered after it.
@@ -86,6 +120,7 @@ export default function Landing() {
 					</div>
 					<Art name="hero" eager />
 				</section>
+				<GameShowcase isLoggedIn={isLoggedIn} />
 				<section className="bd-how" id="how">
 					<div className="bd-section-head">
 						<h2>
@@ -94,11 +129,11 @@ export default function Landing() {
 							شروع می‌شود.
 						</h2>
 					</div>
-					<div className="bd-steps" id="games">
+					<div className="bd-steps">
 						<div className="bd-step">
 							<span className="bd-step-num">۰۱</span>
 							<h3>بازی انتخاب کن</h3>
-							<p>سودوکو، ۲۰۴۸، انفجار، مرغ فراری و گردونه.</p>
+							<p>دور، پانتومیم، جاسوس، حکم، سودوکو، ۲۰۴۸، انفجار، مرغ فراری، فال و معمای شهری.</p>
 						</div>
 						<div className="bd-step">
 							<span className="bd-step-num">۰۲</span>

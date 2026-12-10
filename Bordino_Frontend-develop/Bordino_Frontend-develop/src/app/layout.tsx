@@ -10,6 +10,8 @@ import "@/bd/bd.css";
 import "@/bd/app.css";
 // The neon and neumorphism styles a player can pick (neumorphism is the default since 2026-11-26).
 import "@/bd/themes.css";
+// The landing page games carousel and sections (2026-12-10).
+import "@/bd/landing/landing.css";
 import AppRoot from "@/libs/components/layouts/AppRoot";
 
 import "./globals.css";
