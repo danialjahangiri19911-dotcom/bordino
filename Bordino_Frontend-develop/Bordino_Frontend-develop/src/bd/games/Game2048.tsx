@@ -65,6 +65,9 @@ function View() {
 	// The paid undo (2026-11-30 pricing): its price from the server's configuration (null until known).
 	const undoPrice = useGamePrices().data?.result?.games?.game_2048?.undo_cost ?? null;
 	const [undoBusy, setUndoBusy] = useState(false);
+	// (2026-12-10, the owner: the undo button blinked on every move) while a move is still being saved
+	// the button keeps its look; a tap then waits for the save and undoes right after it.
+	const [undoQueued, setUndoQueued] = useState(false);
 	const [undoNote, setUndoNote] = useState<string | null>(null);
 	const [coinsSheet, setCoinsSheet] = useState(false);
 	// An undo whose answer is not settled yet (kept per account): no move until it is.
@@ -190,7 +193,11 @@ function View() {
 	// steps back. Too few coins: a sheet (free play goes on; a video only where one can be played).
 	const undo = async () => {
 		const key = pending ?? game.undoKey;
-		if (undoBusy || !key || !playing || game.committing || (!pending && !game.canUndo)) return;
+		if (game.committing && !undoBusy) {
+			setUndoQueued(true);
+			return;
+		}
+		if (undoBusy || !key || !playing || (!pending && !game.canUndo)) return;
 		interacted.current = true;
 		setUndoNote(null);
 		if (undoPrice === 0) return stepBack(key); // (an undo price of 0 in the configuration: free)
@@ -216,6 +223,13 @@ function View() {
 			setUndoNote("اتصال برقرار نشد. «برگشت یک حرکت» را دوباره بزن؛ دوبار حساب نمی‌شود.");
 		}
 	};
+	const undoRef = useRef(undo);
+	undoRef.current = undo;
+	useEffect(() => {
+		if (!undoQueued || game.committing) return;
+		setUndoQueued(false);
+		void undoRef.current();
+	}, [undoQueued, game.committing]);
 	// The note (the coins left after an undo) shows for 5 s under the button, then goes by itself.
 	useEffect(() => {
 		if (!undoNote || pending) return undefined;
@@ -423,7 +437,7 @@ function View() {
 							<button
 								type="button"
 								className="g48-primary"
-								disabled={undoBusy || undoPrice === null || !playing || game.committing || (!pending && !game.canUndo)}
+								disabled={undoBusy || undoPrice === null || !playing || (!pending && !game.canUndo)}
 								aria-busy={undoBusy || undefined}
 								onClick={() => void undo()}
 							>
