@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useBdStyle } from "../appearance";
-import { GameCards } from "./GamePage";
 import { LANDING_GAMES, landingShot } from "./games";
 
 /**
@@ -156,10 +155,9 @@ export default function GameShowcase() {
 					<br />
 					<span className="bd-em">روی هر کدام بزن.</span>
 				</h2>
-				<p>از بازی‌های گروهی با یک گوشی تا فال و معمای شهری؛ هر کارت را بزنی، صفحهٔ آن بازی با قوانین و طرح‌هایش باز می‌شود.</p>
+				<p>از بازی‌های گروهی با یک گوشی تا فال و معمای شهری؛ روی هر بازی بزن تا صفحه‌اش با قوانین و طرح‌هایش باز شود.</p>
 			</div>
 			<GameSwiper />
-			<GameCards />
 		</section>
 	);
 }
