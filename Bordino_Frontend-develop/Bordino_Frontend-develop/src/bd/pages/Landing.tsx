@@ -1,7 +1,7 @@
 "use client";
 
 import { styleClass, useBdStyle } from "../appearance";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 import Link from "next/link";
@@ -66,12 +66,24 @@ function NextLook({ style }: { style: BdStyle }) {
 	);
 }
 
+/** False in the server's HTML and while it is hydrated, true from the first client render after: it
+ * flips in the same render as the stored look and session (also external stores), never a frame apart. */
+const noSubscribe = () => () => undefined;
+function useClientReady() {
+	return useSyncExternalStore(
+		noSubscribe,
+		() => true,
+		() => false,
+	);
+}
+
 /** The birthday template, ready to make (the public «ساخت بازی تولد» button). */
 const BIRTHDAY = "/pwa/gm/new?template=birthday";
 
 export default function Landing() {
 	const style = useBdStyle();
 	const st = styleClass(style);
+	const ready = useClientReady();
 	const installed = useInstalled();
 	const { isLoggedIn } = useAuthStore();
 	const appHref = isLoggedIn ? R.home : R.login;
@@ -79,7 +91,7 @@ export default function Landing() {
 		document.title = "بردینو | بازی کن، سکه بگیر، در قرعه‌کشی شرکت کن";
 	}, []);
 	return (
-		<article className={`bd-product bd-landing ${st} lay-1 bd-page`} aria-label="بردینو">
+		<article className={`bd-product bd-landing ${st} lay-1 bd-page`} aria-label="بردینو" data-bd-ready={ready ? "" : undefined}>
 			<header className="bd-header">
 				<Brand href={R.landing} />
 				<nav className="bd-header-links" aria-label="بخش‌های صفحه">

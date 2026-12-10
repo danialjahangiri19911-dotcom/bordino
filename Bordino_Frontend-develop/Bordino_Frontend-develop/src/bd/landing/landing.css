@@ -68,3 +68,8 @@
 @media (prefers-reduced-motion: reduce) {
 	#bordino-directions .ld-game.ld-flash { animation: none; box-shadow: 0 0 0 3px var(--bd-accent); }
 }
+
+/* The landing page comes drawn from the server in the default look (2026-12-10, for search engines).
+   A visitor who picked another look (html[data-bd-style], set before the first paint) would see it in
+   the wrong look for a moment: hidden until the client has drawn it (data-bd-ready). */
+html:not([data-bd-style="neu"]) #bordino-directions .bd-landing:not([data-bd-ready]) { visibility: hidden; }
