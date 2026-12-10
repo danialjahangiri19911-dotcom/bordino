@@ -45,6 +45,9 @@ to uninstall the app before they can install a new version. Keep a copy somewher
 
 - The app adds `BordinoApp/<version>` (1.4 on, `BordinoApp/1` before) to the browser user-agent; the landing page uses it to hide the
   «بردینو روی گوشی» install section inside the app.
+- Full screen (app 1.8): the status bar is hidden on Android 11+ (swipe down shows it for a moment); older
+  Android keeps it, because hiding it there stops the page resizing for the keyboard. Android 15+ opts out of
+  forced edge-to-edge (`res/values-v35/styles.xml`), so a camera cutout gets a black strip, never page content.
 - Offline: the app shows `www/offline.html` and reloads by itself when the connection is back.
 - iPhone: there is no iOS build (needs a Mac + Apple developer account); the landing page shows
   «Add to Home Screen» steps instead, which installs the PWA.
