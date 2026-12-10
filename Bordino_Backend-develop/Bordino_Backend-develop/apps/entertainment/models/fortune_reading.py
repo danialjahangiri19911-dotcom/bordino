@@ -39,3 +39,16 @@ class FortuneReading(AbstractBaseModel):
 
     def __str__(self):
         return f"{self.id} - {self.type} - {self.create_time}"
+
+
+class FortuneSeen(AbstractBaseModel):
+    """(2026-12-10, the owner: «some fortunes repeat too much») the ghazals a player has already been
+    given in this round: the next fortune is one they have not seen, until all of them have been."""
+
+    customer = models.ForeignKey("users.Customer", on_delete=models.CASCADE, related_name="fortunes_seen", verbose_name=_("کاربر"))
+    reading = models.ForeignKey(FortuneReading, on_delete=models.CASCADE, related_name="seen_by", verbose_name=_("فال"))
+
+    class Meta(AbstractBaseModel.Meta):
+        verbose_name = _("فال دیده‌شده")
+        verbose_name_plural = _("فال‌های دیده‌شده")
+        constraints = [models.UniqueConstraint(fields=["customer", "reading"], name="fortune_seen_once")]
