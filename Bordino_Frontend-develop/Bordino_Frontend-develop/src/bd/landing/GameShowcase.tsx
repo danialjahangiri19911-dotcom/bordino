@@ -3,22 +3,18 @@
 import { useEffect, useRef } from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import Icon from "../Icon";
-import { rememberDestination } from "../afterLogin";
 import { useBdStyle } from "../appearance";
-import { GAMES } from "../games";
-import { priceLines, useGamePrices } from "../gamePrices";
-import { fa } from "../format";
-import { R } from "../ui";
-import { LANDING_GAMES, type LandingGame, landingShot } from "./games";
+import { GameCards } from "./GamePage";
+import { LANDING_GAMES, landingShot } from "./games";
 
 /**
  * The games carousel (the café menu site's template swiper, caffemenu apps/web ThemeSwiper, 2026-12-10):
  * it moves one card at a time by itself, loops forever, can be swiped, and the card nearest the middle
  * is the biggest. Cards are rendered three times; when the scroll leaves the middle copy it jumps back by
  * one copy (the copies are identical, so the jump is invisible). Only the middle copy is reachable by
- * keyboard and screen readers. Each card opens its game's section below (#<id>).
+ * keyboard and screen readers. Each card opens its game's own page (/games/<id>, 2026-12-10).
  */
 const LOOP = [0, 1, 2].flatMap((copy) => LANDING_GAMES.map((game) => ({ game, copy })));
 
@@ -121,18 +117,14 @@ function GameSwiper() {
 			{LOOP.map(({ game, copy }) => {
 				const real = copy === 1;
 				return (
-					<a
+					<Link
 						key={`${game.id}-${copy}`}
 						data-card
 						dir="rtl"
 						className="ld-card"
-						href={`#${game.id}`}
+						href={`/games/${game.id}`}
 						aria-hidden={real ? undefined : true}
 						tabIndex={real ? undefined : -1}
-						onClick={(e) => {
-							e.preventDefault();
-							openSection(game.id);
-						}}
 					>
 						<span className="ld-phone">
 							<span className="ld-notch" aria-hidden="true" />
@@ -142,73 +134,20 @@ function GameSwiper() {
 								<small>{game.tag}</small>
 							</span>
 						</span>
-					</a>
+					</Link>
 				);
 			})}
 		</div>
 	);
 }
 
-/** Scrolls to a game's section, keeps its address in the bar (so it can be shared) and marks it a moment. */
-function openSection(id: string) {
-	const section = document.getElementById(id);
-	if (!section) return;
-	history.replaceState(null, "", `#${id}`);
-	const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	section.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-	section.classList.remove("ld-flash");
-	void section.offsetWidth;
-	section.classList.add("ld-flash");
-	section.focus({ preventScroll: true });
-}
-
-/** A signed-in visitor sees the game's price as the server charges it (as on the گیمنت card). */
-function LivePrice({ game }: { game: LandingGame }) {
-	const { data } = useGamePrices();
-	const entry = GAMES.find((g) => g.id === game.game);
-	const lines = entry ? priceLines(entry, entry.price ? data?.result?.games?.[entry.price] : undefined) : null;
-	return <>{lines ? `${lines.cost} · ${lines.pays}` : game.cost}</>;
-}
-
-function GameSection({ game, index, isLoggedIn }: { game: LandingGame; index: number; isLoggedIn: boolean }) {
-	const style = useBdStyle();
-	const play = isLoggedIn ? game.href : R.login;
-	return (
-		<section className="ld-game bd-step" id={game.id} tabIndex={-1} aria-labelledby={`${game.id}-title`}>
-			<img className="ld-game-shot" src={landingShot(style, game.shot)} alt="" width={405} height={720} loading="lazy" decoding="async" />
-			<div className="ld-game-body">
-				<span className="ld-game-num">{fa(index + 1)}</span>
-				<h3 id={`${game.id}-title`}>{game.name}</h3>
-				<p className="ld-game-intro">{game.intro}</p>
-				<dl className="ld-game-facts">
-					<div>
-						<dt>بازیکن</dt>
-						<dd>{game.players}</dd>
-					</div>
-					<div>
-						<dt>هزینه</dt>
-						<dd>{isLoggedIn && game.game ? <LivePrice game={game} /> : game.cost}</dd>
-					</div>
-				</dl>
-				<ol className="ld-game-steps">
-					{game.steps.map((step) => (
-						<li key={step}>{step}</li>
-					))}
-				</ol>
-				<Link className="bd-action" href={play} onClick={() => !isLoggedIn && rememberDestination(game.href)}>
-					{game.id === "gamemaster" ? "ساخت بازی" : "بازی کن"} <Icon name="arrow-right" />
-				</Link>
-			</div>
-		</section>
-	);
-}
-
-export default function GameShowcase({ isLoggedIn }: { isLoggedIn: boolean }) {
-	// A shared link (lottery.bordino.co/#dowr) opens on its game once the page is drawn.
+export default function GameShowcase() {
+	// Links shared before the game pages (lottery.bordino.co/#dowr) open the game's page.
+	const router = useRouter();
 	useEffect(() => {
 		const id = decodeURIComponent(window.location.hash.slice(1));
-		if (LANDING_GAMES.some((g) => g.id === id)) requestAnimationFrame(() => openSection(id));
-	}, []);
+		if (LANDING_GAMES.some((g) => g.id === id)) router.replace(`/games/${id}`);
+	}, [router]);
 	return (
 		<section className="bd-how ld-games" id="games" aria-labelledby="games-title">
 			<div className="bd-section-head ld-games-head">
@@ -217,14 +156,10 @@ export default function GameShowcase({ isLoggedIn }: { isLoggedIn: boolean }) {
 					<br />
 					<span className="bd-em">روی هر کدام بزن.</span>
 				</h2>
-				<p>از بازی‌های گروهی با یک گوشی تا فال و معمای شهری؛ هر کارت را بزنی، توضیح کاملش را می‌بینی.</p>
+				<p>از بازی‌های گروهی با یک گوشی تا فال و معمای شهری؛ هر کارت را بزنی، صفحهٔ آن بازی با قوانین و طرح‌هایش باز می‌شود.</p>
 			</div>
 			<GameSwiper />
-			<div className="ld-game-list">
-				{LANDING_GAMES.map((game, i) => (
-					<GameSection key={game.id} game={game} index={i} isLoggedIn={isLoggedIn} />
-				))}
-			</div>
+			<GameCards />
 		</section>
 	);
 }

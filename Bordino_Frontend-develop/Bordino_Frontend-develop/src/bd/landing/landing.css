@@ -34,39 +34,80 @@
 #bordino-directions .st-brutal .ld-phone { border-radius: 4px; border-color: var(--bd-fg); box-shadow: 5px 5px 0 var(--bd-fg); }
 #bordino-directions .bd-night .ld-phone { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 34px color-mix(in srgb, var(--bd-accent) 38%, transparent); }
 
-/* one section per game (#dowr, #spy, …) */
-#bordino-directions .ld-game-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
-#bordino-directions .bd-step.ld-game { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 16px; align-items: start; scroll-margin-top: 18px; outline: none; }
-#bordino-directions .ld-game-shot { width: 112px; height: auto; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; border-radius: 12px; border: 3px solid #1d1b29; background: #1d1b29; }
-#bordino-directions .st-brutal .ld-game-shot { border-radius: 2px; border-color: var(--bd-fg); }
-#bordino-directions .ld-game-body { display: grid; gap: 8px; justify-items: start; min-width: 0; }
-#bordino-directions .ld-game-num { width: 28px; height: 28px; display: grid; place-items: center; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); border-radius: 8px; font-size: 12px; }
-#bordino-directions .ld-game h3 { font-size: 19px; margin: 0; }
-#bordino-directions .bd-step.ld-game p.ld-game-intro { font-size: 13px; margin: 0; color: var(--bd-fg); line-height: 1.85; }
+/* facts and steps (game pages) */
 #bordino-directions .ld-game-facts { display: grid; gap: 6px; margin: 2px 0; width: 100%; }
-#bordino-directions .ld-game-facts div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 12px; }
+#bordino-directions .ld-game-facts div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 13px; }
 #bordino-directions .ld-game-facts dt { color: var(--bd-muted); }
 #bordino-directions .ld-game-facts dd { margin: 0; }
-#bordino-directions .ld-game-steps { margin: 0; padding-inline-start: 20px; list-style-type: persian; display: grid; gap: 4px; font-size: 12.5px; color: var(--bd-muted); line-height: 1.8; }
-#bordino-directions .ld-game .bd-action { margin-top: 4px; }
+#bordino-directions .ld-game-steps { margin: 0; padding-inline-start: 20px; list-style-type: persian; display: grid; gap: 4px; font-size: 13px; color: var(--bd-muted); line-height: 1.85; }
 
-/* the section a carousel card opened is marked for a moment */
-@keyframes ld-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--bd-accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
-#bordino-directions .ld-game.ld-flash { animation: ld-flash 1.6s ease-out; }
+/* the short game list (landing page, /games): a link card per game */
+#bordino-directions .ld-cards { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#bordino-directions .bd-step.ld-mini { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; align-items: start; height: 100%; color: inherit; text-decoration: none; }
+#bordino-directions .ld-mini:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
+#bordino-directions .ld-mini img { width: 64px; height: auto; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; border-radius: 9px; border: 2px solid #1d1b29; background: #1d1b29; }
+#bordino-directions .ld-mini > span { display: grid; gap: 3px; min-width: 0; }
+#bordino-directions .ld-mini b { font-size: 15px; }
+#bordino-directions .ld-mini small { font-size: 11px; color: var(--bd-accent); }
+#bordino-directions .ld-mini em { font-style: normal; font-size: 12px; color: var(--bd-muted); line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#bordino-directions .ld-more { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--bd-accent); margin-top: 2px; }
+#bordino-directions .ld-more svg { width: 14px; height: 14px; }
+#bordino-directions .st-brutal .ld-mini img { border-radius: 2px; border-color: var(--bd-fg); }
+
+/* a game's page (/games/<id>) and the list (/games) */
+#bordino-directions .ld-page main { padding: 0 38px 30px; display: grid; gap: 34px; }
+#bordino-directions .ld-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--bd-muted); padding-top: 16px; }
+#bordino-directions .ld-crumbs a { color: inherit; }
+#bordino-directions .ld-page h1 { font-size: 40px; margin: 0; }
+#bordino-directions .ld-page h2 { font-size: 22px; margin: 0 0 6px; }
+#bordino-directions .ld-game-lead { font-size: 15px; line-height: 1.95; color: var(--bd-fg); max-width: 560px; margin: 10px 0 14px; }
+#bordino-directions .ld-sub { color: var(--bd-muted); font-size: 13px; margin: 0 0 14px; }
+#bordino-directions .ld-game-hero { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; align-items: center; }
+#bordino-directions .ld-game-hero .bd-actions { margin-top: 16px; }
+#bordino-directions .ld-hero-phone { width: 240px; }
+#bordino-directions .ld-look-row { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 18px; justify-content: start; }
+#bordino-directions .ld-look { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; }
+#bordino-directions .ld-look-phone { width: 100%; transition: transform .2s; }
+#bordino-directions .ld-look.is-chosen .ld-look-phone { outline: 3px solid var(--bd-accent); outline-offset: 4px; }
+#bordino-directions .ld-look figcaption { display: grid; gap: 1px; }
+#bordino-directions .ld-look figcaption small { color: var(--bd-muted); font-size: 11px; }
+#bordino-directions .ld-look button { width: 100%; justify-content: center; }
+#bordino-directions .ld-rule-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+#bordino-directions .bd-step.ld-rule { display: block; }
+#bordino-directions .ld-rule h3 { font-size: 16px; margin: 0 0 6px; }
+#bordino-directions .bd-step.ld-rule p { font-size: 13px; line-height: 1.95; color: var(--bd-fg); margin: 0 0 6px; }
+#bordino-directions .ld-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#bordino-directions .ld-chip { border: 1px solid var(--bd-border); border-radius: 99px; padding: 6px 14px; font-size: 13px; color: inherit; text-decoration: none; background: var(--bd-surface); }
+#bordino-directions .st-brutal .ld-chip { border-radius: 0; border: 2px solid var(--bd-fg); }
+#bordino-directions .ld-index-head { padding-top: 4px; }
+
+/* sign-up sheet for a signed-out «بازی کن» */
+#bordino-directions .ld-signup { padding-top: 14px; }
+#bordino-directions .ld-signup-title { font-size: 16px; font-weight: 800; text-align: center; margin: 4px 0; }
+#bordino-directions .ld-signup-text { font-size: 13px; color: var(--bd-muted); text-align: center; margin: 0 0 10px; line-height: 1.8; }
+#bordino-directions .ld-signup a.bd-sheet-item { text-decoration: none; }
 
 @media (max-width: 900px) {
-	#bordino-directions .ld-game-list { grid-template-columns: 1fr; }
+	#bordino-directions .ld-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	#bordino-directions .ld-rule-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 750px) {
 	#bordino-directions .ld-swiper { padding-inline: 24px; margin-inline: -24px; }
+	#bordino-directions .ld-page main { padding: 0 24px 26px; gap: 28px; }
+	#bordino-directions .ld-game-hero { grid-template-columns: 1fr; }
+	#bordino-directions .ld-hero-phone { width: min(62vw, 230px); justify-self: center; }
+	#bordino-directions .ld-cards { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
 	#bordino-directions .ld-swiper { padding-inline: 20px; margin-inline: -20px; }
-	#bordino-directions .bd-step.ld-game { grid-template-columns: 84px minmax(0, 1fr); column-gap: 12px; padding: 14px; }
-	#bordino-directions .ld-game-shot { width: 84px; }
-}
-@media (prefers-reduced-motion: reduce) {
-	#bordino-directions .ld-game.ld-flash { animation: none; box-shadow: 0 0 0 3px var(--bd-accent); }
+	#bordino-directions .ld-page main { padding: 0 20px 24px; }
+	#bordino-directions .ld-page h1 { font-size: 32px; }
+	#bordino-directions .ld-look-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+	#bordino-directions .ld-look button { font-size: 11.5px; padding-inline: 6px; min-height: 38px; }
+	#bordino-directions .ld-look .ld-phone { border-width: 4px; border-radius: 16px; }
+	#bordino-directions .ld-look .ld-notch { width: 30px; height: 7px; }
+	#bordino-directions .bd-step.ld-mini { grid-template-columns: 56px minmax(0, 1fr); padding: 12px; }
+	#bordino-directions .ld-mini img { width: 56px; }
 }
 
 /* The landing page comes drawn from the server in the default look (2026-12-10, for search engines).

@@ -132,7 +132,7 @@ export default function Landing() {
 					</div>
 					<Art name="hero" eager />
 				</section>
-				<GameShowcase isLoggedIn={isLoggedIn} />
+				<GameShowcase />
 				<section className="bd-how" id="how">
 					<div className="bd-section-head">
 						<h2>

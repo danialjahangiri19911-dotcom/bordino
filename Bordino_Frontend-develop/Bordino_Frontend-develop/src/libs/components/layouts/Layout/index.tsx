@@ -45,10 +45,10 @@ function Layout({ children }: Readonly<Props>) {
 	// The stores (session, user) live in localStorage: render once they are read, so a signed-in
 	// player is never sent to the phone page for a frame.
 	const hydrated = useHydrated();
-	// The landing page (/) is drawn on the server too (2026-12-10), so search engines get its text:
+	// The landing page (/) and the game pages (/games) are drawn on the server too (2026-12-10), so search engines get their text:
 	// it reads the stores through server snapshots (signed out, the default look) and switches on the
 	// client; until then it is hidden when another look is stored (landing.css, data-bd-ready).
-	const serverDrawn = pathname === "/";
+	const serverDrawn = pathname === "/" || pathname === "/games" || pathname.startsWith("/games/");
 
 	return (
 		<AppRouterCacheProvider>
