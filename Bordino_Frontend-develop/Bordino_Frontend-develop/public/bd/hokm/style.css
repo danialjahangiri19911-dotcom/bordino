@@ -556,6 +556,13 @@ body.drop-ready .drag-ghost{box-shadow:0 0 0 3px var(--select),0 18px 34px #0000
 .in-app .topbar{display:none!important}
 .in-app body.match-active .frame{padding:0}
 .in-app body.match-active .play-area{border:0;border-radius:0;box-shadow:none}
+/* Inside the app, the first page too (the owner, 2026-12-11): the cover fills the whole page, edge to
+   edge and top to bottom, with no margin, rim, rounded corners or shadow around it; its picture, title
+   and lengths stay in their 446 px column in the middle. */
+.in-app body:not(.match-active) .frame{padding:0;width:100%;max-width:none;min-height:100svh;display:flex;flex-direction:column}
+.in-app body:not(.match-active) #lobby{max-width:none;width:100%;margin:0;flex:1 0 auto;display:flex;flex-direction:column}
+.in-app body:not(.match-active) #lobby .cover{flex:1 0 auto;min-height:100svh;border:0;border-radius:0;box-shadow:none;box-sizing:border-box}
+.in-app body:not(.match-active) #lobby .cover>:not(.double-rule){width:100%;max-width:416px;margin-inline:auto}
 /* Your own cards a fifth bigger (the owner, 2026-12-05: fewer wrong taps). Only your hand: the others'
    card backs and the deal keep their size. The hand's row grows with it (the table gives up the same
    height) and the fan's spacing already narrows with wider cards, so all 13 stay on screen. */

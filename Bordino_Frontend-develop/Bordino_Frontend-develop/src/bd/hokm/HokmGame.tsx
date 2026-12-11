@@ -33,7 +33,7 @@ import useAuthStore, { tokenUser } from "@/libs/stores/authStore";
 const THEME = { neu: "soft", brutal: "adventure", neon: "neon" } as const;
 /** The game's files are cached a day on phones (/bd/*): a new version gets a new address, here and in
  * public/bd/hokm/index.html (its ?v= on style.css and the scripts). Change both on every game update. */
-const VERSION = "2026-12-06a";
+const VERSION = "2026-12-11a";
 const TARGETS = [3, 5, 7] as const;
 const fa = (n: number) => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 
@@ -164,9 +164,10 @@ export default function HokmGame() {
 	const vars = colors ? ({ "--hk-bg": colors.bg, "--hk-ink": colors.ink, "--hk-line": colors.line } as CSSProperties) : undefined;
 	return (
 		<div className={`hokm-page hk-${style}${dark ? " hk-dark" : ""}`} style={vars}>
-			{/* During a match the header steps aside like Sudoku's (shared GameBar: a tap on the handle brings
-			    it back for a few seconds); before and after a match it stays. */}
-			<GameBar playing={!!info?.atTable && info.phase !== "finished"}>
+			{/* The header steps aside like Sudoku's (shared GameBar: a tap on the handle brings it back for a
+			    few seconds), on the first page too (the owner, 2026-12-11: that page fills the screen); it
+			    stays only on a finished match's result, where «بازی دوباره» and the way out are. */}
+			<GameBar playing={loaded && !(info?.atTable && info.phase === "finished")}>
 				<header className="hk-header">
 					<div className="hk-brand">
 						<h2>حکم</h2>

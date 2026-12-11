@@ -72,7 +72,11 @@ let timer;
 let dealAnimation=null;
 let teamDraw=null;
 const cardTravelMs=255,cardSpacingMs=90;
-let atTable=Boolean(state);
+// Bordino (2026-12-11, the owner): a match that is over opens on the first page (lengths to pick), never
+// on its old table and without «دیدن نتیجهٔ بازی» (its result was shown when it ended); one still going
+// opens at its table as before.
+if(state?.phase==='finished')state.resultSeen=true;
+let atTable=Boolean(state)&&state.phase!=='finished';
 let resultWaiting=false;
 let replacing=false;
 const turnLimit=15000,remindAfter=5000;
@@ -661,7 +665,8 @@ function showView(){
 }
 function render(newPlay=false){
   const s=state;
-  if(!atTable&&s?.phase==='finished')resultWaiting=true;
+  // (a match that ends while you are on the first page offers its result; one reopened from the save does not)
+  if(!atTable&&s?.phase==='finished'&&!s.resultSeen)resultWaiting=true;
   showView();
   if(!s||!atTable){schedule();return;}
   const ended=s.phase==='handOver'||s.phase==='finished';
