@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useBdStyle } from "../appearance";
 import { LANDING_GAMES, landingShot } from "./games";
+import Shot from "./Shot";
 
 /**
  * The games carousel (the café menu site's template swiper, caffemenu apps/web ThemeSwiper, 2026-12-10):
@@ -14,12 +15,40 @@ import { LANDING_GAMES, landingShot } from "./games";
  * is the biggest. Cards are rendered three times; when the scroll leaves the middle copy it jumps back by
  * one copy (the copies are identical, so the jump is invisible). Only the middle copy is reachable by
  * keyboard and screen readers. Each card opens its game's own page (/games/<id>, 2026-12-10).
+ *
+ * Pictures (2026-12-11, image-loading review): a lazy picture in a sideways row only starts loading when
+ * its card is about to slide in, so every card the carousel brought in was an empty dark phone for a
+ * moment. Now, once the row is near the screen, the look's 12 pictures (16–33 KB each; the three
+ * copies share them) are fetched at once, and each frame shows a placeholder in the look's colour until
+ * its picture is in. The name sits under the phone, not on a black plate over the picture.
  */
 const LOOP = [0, 1, 2].flatMap((copy) => LANDING_GAMES.map((game) => ({ game, copy })));
 
 function GameSwiper() {
 	const style = useBdStyle();
 	const ref = useRef<HTMLDivElement>(null);
+	// Near the screen (or right away without IntersectionObserver): fetch every card's picture now.
+	const [warm, setWarm] = useState(false);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el || warm) return undefined;
+		if (typeof IntersectionObserver === "undefined") {
+			setWarm(true);
+			return undefined;
+		}
+		const near = new IntersectionObserver(
+			([entry]) => {
+				if (entry.isIntersecting) setWarm(true);
+			},
+			{ rootMargin: "900px 0px" },
+		);
+		near.observe(el);
+		return () => near.disconnect();
+	}, [warm]);
+	useEffect(() => {
+		if (!warm) return;
+		for (const g of LANDING_GAMES) new Image().src = landingShot(style, g.shot);
+	}, [warm, style]);
 	useEffect(() => {
 		const el = ref.current;
 		if (!el) return;
@@ -127,11 +156,11 @@ function GameSwiper() {
 					>
 						<span className="ld-phone">
 							<span className="ld-notch" aria-hidden="true" />
-							<img src={landingShot(style, game.shot)} alt="" width={405} height={720} loading="lazy" decoding="async" />
-							<span className="ld-plate">
-								<b>{game.name}</b>
-								<small>{game.tag}</small>
-							</span>
+							<Shot look={style} shot={game.shot} eager={warm} />
+						</span>
+						<span className="ld-cap">
+							<b>{game.name}</b>
+							<small>{game.tag}</small>
 						</span>
 					</Link>
 				);

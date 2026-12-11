@@ -7,10 +7,12 @@ import Link from "next/link";
 import Icon from "../Icon";
 import { rememberDestination } from "../afterLogin";
 import { styleClass, useBdStyle } from "../appearance";
+import { fa } from "../format";
 import { GAMES } from "../games";
 import { priceLines, useGamePrices } from "../gamePrices";
 import { Brand, R } from "../ui";
-import { LANDING_GAMES, type LandingGame, landingShot } from "./games";
+import { LANDING_GAMES, type LandingGame } from "./games";
+import Shot from "./Shot";
 import { GAME_RULES } from "./rules";
 
 import useAuthStore from "@/libs/stores/authStore";
@@ -22,6 +24,11 @@ import useThemeModeStore, { type BdStyle } from "@libs/uiHooks/useThemeModeStore
  * «بازی کن». Playing needs an account: a signed-out visitor gets a choice of signing up on the site
  * (then straight into the game) or installing the Android app. Drawn on the server for search engines
  * (Layout serverDrawn); hidden until the client draws it when another look is stored (landing.css).
+ *
+ * 2026-12-11 (design review): one themed page — the hero is a panel tinted with the look's accent, the
+ * short how-to and the rules are the look's own cards, each look is one card that is picked by a tap
+ * anywhere on it, a closing band repeats «بازی کن», and the other games are a row of pictures. Every
+ * picture has a placeholder until it arrives (Shot). A tap on «بازی کن» shows that the game is opening.
  */
 
 const LOOKS: [BdStyle, string, string][] = [
@@ -103,11 +110,28 @@ function SignUpSheet({ game, onClose }: { game: LandingGame; onClose: () => void
 
 function PlayButton({ game, isLoggedIn }: { game: LandingGame; isLoggedIn: boolean }) {
 	const [asking, setAsking] = useState(false);
+	// The game's page can take a moment on a slow line: the button says so at once.
+	const [opening, setOpening] = useState(false);
 	const label = game.id === "gamemaster" ? "ساخت بازی" : "بازی کن";
 	if (isLoggedIn)
 		return (
-			<Link className="bd-action" href={game.href}>
-				{label} <Icon name="arrow-right" />
+			<Link
+				className="bd-action ld-play"
+				href={game.href}
+				aria-busy={opening || undefined}
+				onClick={(e) => {
+					if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) setOpening(true);
+				}}
+			>
+				{opening ? (
+					<>
+						<Icon name="loader-circle" className="ld-spin" /> در حال باز شدن…
+					</>
+				) : (
+					<>
+						{label} <Icon name="arrow-right" />
+					</>
+				)}
 			</Link>
 		);
 	return (
@@ -127,37 +151,46 @@ function LivePrice({ game }: { game: LandingGame }) {
 	return <>{lines ? `${lines.cost} · ${lines.pays}` : game.cost}</>;
 }
 
-/** The three looks side by side; the chosen one is marked, «همین را انتخاب کن» sets it (app too). */
+/** The three looks side by side; the chosen one is marked. A tap anywhere on a look's card picks it
+ * (the app's look too). */
 function LookPicker({ game }: { game: LandingGame }) {
 	const style = useBdStyle();
 	const setStyle = useThemeModeStore((s) => s.setStyle);
 	return (
 		<section className="ld-looks" aria-labelledby="ld-looks-title">
-			<h2 id="ld-looks-title">طرح دلخواهت را انتخاب کن</h2>
-			<p className="ld-sub">{game.name} در هر سه طرح بردینو. طرحی که انتخاب کنی، در کل برنامه هم همان می‌شود.</p>
-			<div className="ld-look-row">
+			<h2 id="ld-looks-title">
+				<Icon name="palette" /> طرح دلخواهت را انتخاب کن
+			</h2>
+			<p className="ld-sub">{game.name} در هر سه طرح بردینو. روی هر طرح بزن؛ کل برنامه هم همان طرح می‌شود.</p>
+			<div className="ld-look-row" role="group" aria-label="طرح‌های بردینو">
 				{LOOKS.map(([value, name, note]) => {
 					const chosen = value === style;
 					return (
-						<figure key={value} className={`ld-look${chosen ? " is-chosen" : ""}`}>
+						<button
+							key={value}
+							type="button"
+							className={`bd-step ld-look${chosen ? " is-chosen" : ""}`}
+							aria-pressed={chosen}
+							aria-label={`طرح ${name}${chosen ? "، طرح فعلی" : ""}`}
+							onClick={() => setStyle(value)}
+						>
 							<span className="ld-phone ld-look-phone">
 								<span className="ld-notch" aria-hidden="true" />
-								<img src={landingShot(value, game.shot)} alt={`${game.name} در طرح ${name}`} width={405} height={720} loading="lazy" decoding="async" />
+								<Shot look={value} shot={game.shot} alt={`${game.name} در طرح ${name}`} />
+								{chosen ? (
+									<span className="ld-look-badge" aria-hidden="true">
+										<Icon name="check" />
+									</span>
+								) : null}
 							</span>
-							<figcaption>
+							<span className="ld-look-name">
 								<b>{name}</b>
 								<small>{note}</small>
-							</figcaption>
-							<button type="button" className={chosen ? "bd-secondary" : "bd-action"} aria-pressed={chosen} onClick={() => setStyle(value)}>
-								{chosen ? (
-									<>
-										<Icon name="check" /> طرح فعلی
-									</>
-								) : (
-									"همین را انتخاب کن"
-								)}
-							</button>
-						</figure>
+							</span>
+							<span className="ld-look-state" aria-hidden="true">
+								{chosen ? "طرح فعلی" : "انتخاب این طرح"}
+							</span>
+						</button>
 					);
 				})}
 			</div>
@@ -195,27 +228,33 @@ export function GamePage({ id }: { id: string }) {
 					<span aria-hidden="true">/</span>
 					<span aria-current="page">{game.name}</span>
 				</nav>
-				<section className="ld-game-hero">
+				<section className="bd-panel ld-game-hero">
 					<div className="ld-game-hero-copy">
-						<p className="bd-overline">
+						<p className="ld-pill">
 							<Icon name="sparkles" /> {game.tag}
 						</p>
 						<h1>{game.name}</h1>
 						<p className="ld-game-lead">{game.intro}</p>
-						<dl className="ld-game-facts">
-							<div>
-								<dt>بازیکن</dt>
-								<dd>{game.players}</dd>
-							</div>
-							<div>
-								<dt>هزینه</dt>
-								<dd>{isLoggedIn && game.game ? <LivePrice game={game} /> : game.cost}</dd>
-							</div>
-						</dl>
+						<ul className="ld-facts">
+							<li>
+								<Icon name="users" />
+								<span>
+									<small>بازیکن</small>
+									{game.players}
+								</span>
+							</li>
+							<li>
+								<Icon name="coins" />
+								<span>
+									<small>هزینه</small>
+									{isLoggedIn && game.game ? <LivePrice game={game} /> : game.cost}
+								</span>
+							</li>
+						</ul>
 						<div className="bd-actions">
 							<PlayButton game={game} isLoggedIn={isLoggedIn} />
 							<a className="bd-secondary" href="#rules">
-								قوانین بازی
+								<Icon name="book-open" /> قوانین بازی
 							</a>
 						</div>
 						{isLoggedIn ? null : (
@@ -224,45 +263,73 @@ export function GamePage({ id }: { id: string }) {
 							</p>
 						)}
 					</div>
-					<span className="ld-phone ld-hero-phone">
-						<span className="ld-notch" aria-hidden="true" />
-						<img src={landingShot(style, game.shot)} alt={`صفحهٔ بازی ${game.name}`} width={405} height={720} decoding="async" fetchPriority="high" />
-					</span>
+					<div className="ld-hero-stage">
+						<span className="ld-phone ld-hero-phone">
+							<span className="ld-notch" aria-hidden="true" />
+							<Shot look={style} shot={game.shot} alt={`صفحهٔ بازی ${game.name}`} priority />
+						</span>
+					</div>
 				</section>
 				<section className="ld-quick" aria-labelledby="ld-quick-title">
-					<h2 id="ld-quick-title">به زبان ساده</h2>
-					<ol className="ld-game-steps">
-						{game.steps.map((step) => (
-							<li key={step}>{step}</li>
+					<h2 id="ld-quick-title">
+						<Icon name="list" /> به زبان ساده
+					</h2>
+					<ol className="ld-steps">
+						{game.steps.map((step, i) => (
+							<li key={step} className="bd-step ld-step">
+								<span className="bd-step-num" aria-hidden="true">
+									{fa(i + 1)}
+								</span>
+								<p>{step}</p>
+							</li>
 						))}
 					</ol>
 				</section>
 				<LookPicker game={game} />
 				<section className="ld-rules" id="rules" aria-labelledby="ld-rules-title">
-					<h2 id="ld-rules-title">قوانین کامل {game.name}</h2>
+					<h2 id="ld-rules-title">
+						<Icon name="book-open" /> قوانین کامل {game.name}
+					</h2>
 					<div className="ld-rule-list">
-						{rules.map((block) => (
+						{rules.map((block, i) => (
 							<div key={block.title} className="bd-step ld-rule">
-								<h3>{block.title}</h3>
+								<h3>
+									<span className="ld-rule-num" aria-hidden="true">
+										{fa(i + 1)}
+									</span>
+									{block.title}
+								</h3>
 								{block.paragraphs.map((p) => (
 									<p key={p}>{p}</p>
 								))}
 							</div>
 						))}
 					</div>
-					<div className="bd-actions">
-						<PlayButton game={game} isLoggedIn={isLoggedIn} />
+				</section>
+				<section className="bd-feature-band ld-cta" aria-label={`شروع ${game.name}`}>
+					<div>
+						<h3>{game.id === "gamemaster" ? "بازی خودت را بساز." : `آماده‌ای؟ ${game.name} منتظر توست.`}</h3>
+						<p>{isLoggedIn ? "یک ضربه تا شروع بازی." : "با ثبت‌نام در سایت یا اپ بردینو، همین حالا شروع کن."}</p>
 					</div>
+					<PlayButton game={game} isLoggedIn={isLoggedIn} />
 				</section>
 				<section className="ld-others" aria-labelledby="ld-others-title">
-					<h2 id="ld-others-title">بازی‌های دیگر</h2>
-					<div className="ld-chip-row">
+					<h2 id="ld-others-title">
+						<Icon name="gamepad-2" /> بازی‌های دیگر
+					</h2>
+					<ul className="ld-other-row">
 						{others.map((g) => (
-							<Link key={g.id} className="ld-chip" href={`/games/${g.id}`}>
-								{g.name}
-							</Link>
+							<li key={g.id}>
+								<Link className="ld-other" href={`/games/${g.id}`}>
+									<span className="ld-phone ld-other-phone">
+										<Shot look={style} shot={g.shot} />
+									</span>
+									<b>{g.name}</b>
+									<small>{g.tag}</small>
+								</Link>
+							</li>
 						))}
-					</div>
+					</ul>
 				</section>
 			</main>
 			<Footer />
@@ -302,7 +369,9 @@ export function GameCards() {
 			{LANDING_GAMES.map((g) => (
 				<li key={g.id}>
 					<Link className="ld-mini bd-step" href={`/games/${g.id}`}>
-						<img src={landingShot(style, g.shot)} alt="" width={405} height={720} loading="lazy" decoding="async" />
+						<span className="ld-phone ld-mini-phone">
+							<Shot look={style} shot={g.shot} />
+						</span>
 						<span>
 							<b>{g.name}</b>
 							<small>{g.tag}</small>

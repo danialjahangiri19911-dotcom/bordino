@@ -23,63 +23,130 @@
 	position: relative; display: block; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 26px;
 	border: 6px solid #1d1b29; background: #1d1b29; box-shadow: 0 14px 30px rgba(20, 16, 40, .22);
 }
-#bordino-directions .ld-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+/* A phone screenshot and its placeholder (Shot.tsx, 2026-12-11): until the picture is in, the frame shows
+   the look's own screen colour with a slow sheen (never a black or empty box). The picture is never
+   hidden waiting for the script: a picture not yet loaded is simply transparent over the placeholder. */
+#bordino-directions .ld-shot {
+	position: absolute; inset: 0; display: block; overflow: hidden;
+	--shot-a: #e9e7f2; --shot-b: #f6f5fb;
+	background: linear-gradient(110deg, var(--shot-a) 35%, var(--shot-b) 50%, var(--shot-a) 65%) 0 0 / 260% 100%;
+	animation: ld-sheen 1.4s linear infinite;
+}
+#bordino-directions .ld-shot[data-look="brutal"] { --shot-a: #f5e4d8; --shot-b: #fff4ea; }
+#bordino-directions .ld-shot[data-look="neon"] { --shot-a: #241c3a; --shot-b: #362a57; }
+#bordino-directions .ld-shot[data-ok] { animation: none; }
+#bordino-directions .ld-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+@keyframes ld-sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@media (prefers-reduced-motion: reduce) { #bordino-directions .ld-shot { animation: none; background-position: 50% 0; } }
 #bordino-directions .ld-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 54px; height: 12px; background: #1d1b29; border-radius: 0 0 12px 12px; z-index: 2; }
-/* the name plate is solid: a see-through one put white text on the light screenshots */
-#bordino-directions .ld-plate { position: absolute; inset-inline: 0; bottom: 0; z-index: 2; display: grid; gap: 1px; padding: 8px 12px 10px; background: #12101c; color: #fff; text-align: start; }
-#bordino-directions .ld-plate::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: 26px; background: linear-gradient(to top, #12101c, transparent); }
-#bordino-directions .ld-plate b { font-size: 14px; }
-#bordino-directions .ld-plate small { font-size: 10.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the carousel's names sit under the phones in the page's own type (no plate over the picture) */
+#bordino-directions .ld-cap { display: grid; gap: 1px; margin-top: 12px; text-align: center; }
+#bordino-directions .ld-cap b { font-size: 15px; color: var(--bd-fg); }
+#bordino-directions .ld-cap small { font-size: 11.5px; color: var(--bd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bordino-directions .st-brutal .ld-card { border-radius: 4px; }
 #bordino-directions .st-brutal .ld-phone { border-radius: 4px; border-color: var(--bd-fg); box-shadow: 5px 5px 0 var(--bd-fg); }
 #bordino-directions .bd-night .ld-phone { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 34px color-mix(in srgb, var(--bd-accent) 38%, transparent); }
 
-/* facts and steps (game pages) */
-#bordino-directions .ld-game-facts { display: grid; gap: 6px; margin: 2px 0; width: 100%; }
-#bordino-directions .ld-game-facts div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 13px; }
-#bordino-directions .ld-game-facts dt { color: var(--bd-muted); }
-#bordino-directions .ld-game-facts dd { margin: 0; }
-#bordino-directions .ld-game-steps { margin: 0; padding-inline-start: 20px; list-style-type: persian; display: grid; gap: 4px; font-size: 13px; color: var(--bd-muted); line-height: 1.85; }
-
-/* the short game list (landing page, /games): a link card per game */
-#bordino-directions .ld-cards { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-#bordino-directions .bd-step.ld-mini { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; align-items: start; height: 100%; color: inherit; text-decoration: none; }
+/* the game list (/games): a link card per game, the whole card is the link */
+#bordino-directions .ld-cards { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#bordino-directions .bd-step.ld-mini { display: grid; grid-template-columns: 70px minmax(0, 1fr); column-gap: 14px; align-items: start; height: 100%; color: inherit; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+#bordino-directions .ld-mini:hover { transform: translateY(-2px); }
 #bordino-directions .ld-mini:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
-#bordino-directions .ld-mini img { width: 64px; height: auto; aspect-ratio: 9 / 16; object-fit: cover; object-position: top; border-radius: 9px; border: 2px solid #1d1b29; background: #1d1b29; }
-#bordino-directions .ld-mini > span { display: grid; gap: 3px; min-width: 0; }
-#bordino-directions .ld-mini b { font-size: 15px; }
-#bordino-directions .ld-mini small { font-size: 11px; color: var(--bd-accent); }
-#bordino-directions .ld-mini em { font-style: normal; font-size: 12px; color: var(--bd-muted); line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#bordino-directions .ld-more { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--bd-accent); margin-top: 2px; }
+#bordino-directions .ld-phone.ld-mini-phone { width: 70px; border-width: 3px; border-radius: 12px; box-shadow: none; }
+#bordino-directions .ld-mini > span:not(.ld-phone) { display: grid; gap: 3px; min-width: 0; }
+#bordino-directions .ld-mini b { font-size: 15.5px; }
+#bordino-directions .ld-mini small { justify-self: start; font-size: 11px; color: var(--bd-accent-ink, var(--bd-accent)); background: var(--bd-tint); border-radius: 99px; padding: 1px 9px; }
+#bordino-directions .ld-mini em { font-style: normal; font-size: 12.5px; color: var(--bd-muted); line-height: 1.8; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#bordino-directions .ld-more { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--bd-accent); margin-top: 2px; font-weight: 700; }
 #bordino-directions .ld-more svg { width: 14px; height: 14px; }
-#bordino-directions .st-brutal .ld-mini img { border-radius: 2px; border-color: var(--bd-fg); }
+#bordino-directions .st-brutal .ld-phone.ld-mini-phone, #bordino-directions .st-brutal .ld-phone.ld-other-phone { border-radius: 2px; box-shadow: 3px 3px 0 var(--bd-fg); }
+#bordino-directions .st-brutal .ld-mini small, #bordino-directions .st-brutal .ld-pill { border-radius: 0; }
 
-/* a game's page (/games/<id>) and the list (/games) */
-#bordino-directions .ld-page main { padding: 0 38px 30px; display: grid; gap: 34px; }
+/* a game's page (/games/<id>) and the list (/games): one themed page (2026-12-11) */
+#bordino-directions .ld-page main { padding: 0 38px 34px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 38px; }
+/* (minmax(0, 1fr): the sideways row of other games scrolls inside the page instead of widening it) */
+#bordino-directions .ld-page main > * { min-width: 0; }
 #bordino-directions .ld-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--bd-muted); padding-top: 16px; }
 #bordino-directions .ld-crumbs a { color: inherit; }
-#bordino-directions .ld-page h1 { font-size: 40px; margin: 0; }
-#bordino-directions .ld-page h2 { font-size: 22px; margin: 0 0 6px; }
-#bordino-directions .ld-game-lead { font-size: 15px; line-height: 1.95; color: var(--bd-fg); max-width: 560px; margin: 10px 0 14px; }
-#bordino-directions .ld-sub { color: var(--bd-muted); font-size: 13px; margin: 0 0 14px; }
-#bordino-directions .ld-game-hero { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; align-items: center; }
-#bordino-directions .ld-game-hero .bd-actions { margin-top: 16px; }
-#bordino-directions .ld-hero-phone { width: 240px; }
-#bordino-directions .ld-look-row { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 18px; justify-content: start; }
-#bordino-directions .ld-look { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; }
-#bordino-directions .ld-look-phone { width: 100%; transition: transform .2s; }
-#bordino-directions .ld-look.is-chosen .ld-look-phone { outline: 3px solid var(--bd-accent); outline-offset: 4px; }
-#bordino-directions .ld-look figcaption { display: grid; gap: 1px; }
-#bordino-directions .ld-look figcaption small { color: var(--bd-muted); font-size: 11px; }
-#bordino-directions .ld-look button { width: 100%; justify-content: center; }
-#bordino-directions .ld-rule-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+#bordino-directions .ld-page h1 { font-size: 44px; margin: 6px 0 0; line-height: 1.25; }
+#bordino-directions .ld-page h2 { display: flex; align-items: center; gap: 9px; font-size: 22px; margin: 0 0 6px; }
+#bordino-directions .ld-page h2 > svg { width: 22px; height: 22px; color: var(--bd-accent); flex: none; }
+#bordino-directions .ld-game-lead { font-size: 15px; line-height: 1.95; color: var(--bd-fg); max-width: 560px; margin: 10px 0 16px; }
+#bordino-directions .ld-sub { color: var(--bd-muted); font-size: 13px; margin: 0 0 16px; }
+#bordino-directions .ld-pill { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px; border-radius: 99px; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); font-size: 12px; font-weight: 700; }
+#bordino-directions .ld-pill svg { width: 15px; height: 15px; }
+
+/* the hero: a panel lit by the look's accent, the game's screen on a soft disc */
+#bordino-directions .bd-panel.ld-game-hero {
+	display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 34px; align-items: center; padding: 30px 32px; overflow: hidden;
+	background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--bd-accent) 16%, transparent), transparent 60%), var(--bd-surface);
+}
+#bordino-directions .ld-game-hero .bd-actions { margin-top: 18px; }
+#bordino-directions .ld-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+#bordino-directions .ld-facts li { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; background: var(--bd-bg); border-radius: calc(var(--bd-radius) * .6); font-size: 13px; line-height: 1.75; }
+#bordino-directions .ld-facts li > svg { width: 19px; height: 19px; flex: none; margin-top: 3px; color: var(--bd-accent); }
+#bordino-directions .ld-facts small { display: block; font-size: 11px; color: var(--bd-muted); }
+#bordino-directions .st-brutal .ld-facts li { border: 2px solid var(--bd-fg); }
+#bordino-directions .ld-hero-stage { position: relative; display: grid; place-items: center; }
+#bordino-directions .ld-hero-stage::before { content: ""; position: absolute; width: 112%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--bd-accent) 24%, transparent), transparent 68%); }
+#bordino-directions .st-brutal .ld-hero-stage::before { border-radius: 0; width: 88%; aspect-ratio: auto; height: 82%; background: var(--bd-tint); transform: rotate(-4deg); }
+#bordino-directions .ld-hero-phone { position: relative; width: 240px; }
+#bordino-directions .ld-play[aria-busy] { pointer-events: none; opacity: .85; }
+#bordino-directions .ld-spin { animation: ld-spin .8s linear infinite; }
+@keyframes ld-spin { to { transform: rotate(360deg); } }
+
+/* the short how-to: numbered cards */
+#bordino-directions .ld-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+#bordino-directions .bd-step.ld-step p { margin: 0; font-size: 13.5px; line-height: 1.9; color: var(--bd-fg); }
+
+/* the looks: each one a card, picked by a tap anywhere on it */
+#bordino-directions .ld-look-row { display: grid; grid-template-columns: repeat(3, minmax(0, 230px)); gap: 18px; justify-content: start; padding-top: 10px; /* (room for the chosen card's outline) */ }
+#bordino-directions .bd-step.ld-look {
+	display: grid; gap: 10px; justify-items: center; align-content: start; width: 100%; padding: 14px 14px 16px; margin: 0;
+	font: inherit; color: inherit; text-align: center; cursor: pointer; transition: transform .18s ease;
+	-webkit-tap-highlight-color: transparent;
+}
+#bordino-directions .ld-look:hover { transform: translateY(-3px); }
+#bordino-directions .ld-look:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
+#bordino-directions .ld-look.is-chosen { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
+#bordino-directions .ld-look-phone { width: 100%; }
+#bordino-directions .ld-look-badge { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 3; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--bd-accent); color: var(--bd-on); box-shadow: 0 4px 12px rgba(0, 0, 0, .25); }
+#bordino-directions .ld-look-badge svg { width: 17px; height: 17px; }
+#bordino-directions .ld-look-name { display: grid; gap: 1px; }
+#bordino-directions .ld-look-name b { font-size: 15px; }
+#bordino-directions .ld-look-name small { color: var(--bd-muted); font-size: 11.5px; }
+#bordino-directions .ld-look-state { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .ld-look.is-chosen .ld-look-state { background: var(--bd-accent); color: var(--bd-on); }
+#bordino-directions .st-brutal .ld-look-state, #bordino-directions .st-brutal .ld-look-badge { border-radius: 0; }
+
+/* the rules */
+#bordino-directions .ld-rule-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 #bordino-directions .bd-step.ld-rule { display: block; }
-#bordino-directions .ld-rule h3 { font-size: 16px; margin: 0 0 6px; }
-#bordino-directions .bd-step.ld-rule p { font-size: 13px; line-height: 1.95; color: var(--bd-fg); margin: 0 0 6px; }
-#bordino-directions .ld-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
-#bordino-directions .ld-chip { border: 1px solid var(--bd-border); border-radius: 99px; padding: 6px 14px; font-size: 13px; color: inherit; text-decoration: none; background: var(--bd-surface); }
-#bordino-directions .st-brutal .ld-chip { border-radius: 0; border: 2px solid var(--bd-fg); }
+#bordino-directions .ld-rule h3 { display: flex; align-items: center; gap: 9px; font-size: 16px; margin: 0 0 8px; }
+#bordino-directions .ld-rule-num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); font-size: 12px; }
+#bordino-directions .bd-step.ld-rule p { font-size: 13.5px; line-height: 2; color: var(--bd-fg); margin: 0 0 6px; }
+
+/* the closing band repeats «بازی کن» */
+#bordino-directions .bd-feature-band.ld-cta { margin: 0; padding: 22px 26px; }
+#bordino-directions .ld-cta h3 { font-size: 17px; margin: 0 0 2px; }
+#bordino-directions .ld-cta p { margin: 0; font-size: 13px; }
+#bordino-directions .st-brutal .bd-feature-band.ld-cta { border: 2px solid var(--bd-fg); box-shadow: 5px 5px 0 var(--bd-fg); }
+
+/* the other games: a row of pictures */
+#bordino-directions .ld-other-row { list-style: none; margin: 6px 0 0; padding: 4px 2px 10px; display: grid; grid-auto-flow: column; grid-auto-columns: 104px; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+#bordino-directions .ld-other { display: grid; gap: 3px; justify-items: center; text-align: center; color: inherit; text-decoration: none; scroll-snap-align: start; transition: transform .18s ease; }
+#bordino-directions .ld-other:hover { transform: translateY(-3px); }
+#bordino-directions .ld-other:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; border-radius: 14px; }
+#bordino-directions .ld-phone.ld-other-phone { width: 100%; border-width: 3px; border-radius: 15px; box-shadow: 0 8px 18px rgba(20, 16, 40, .16); margin-bottom: 4px; }
+#bordino-directions .ld-other b { font-size: 13.5px; }
+#bordino-directions .ld-other small { font-size: 10.5px; color: var(--bd-muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bordino-directions .ld-index-head { padding-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+	#bordino-directions :is(.ld-mini, .ld-look, .ld-other) { transition: none; }
+	#bordino-directions :is(.ld-mini, .ld-look, .ld-other):hover { transform: none; }
+	#bordino-directions .ld-spin { animation: none; }
+}
 
 /* sign-up sheet for a signed-out «بازی کن» */
 #bordino-directions .ld-signup { padding-top: 14px; }
@@ -93,21 +160,30 @@
 }
 @media (max-width: 750px) {
 	#bordino-directions .ld-swiper { padding-inline: 24px; margin-inline: -24px; }
-	#bordino-directions .ld-page main { padding: 0 24px 26px; gap: 28px; }
-	#bordino-directions .ld-game-hero { grid-template-columns: 1fr; }
-	#bordino-directions .ld-hero-phone { width: min(62vw, 230px); justify-self: center; }
+	#bordino-directions .ld-page main { padding: 0 24px 28px; gap: 30px; }
+	#bordino-directions .bd-panel.ld-game-hero { grid-template-columns: 1fr; padding: 24px 20px; gap: 26px; }
+	#bordino-directions .ld-hero-phone { width: min(60vw, 230px); }
 	#bordino-directions .ld-cards { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
 	#bordino-directions .ld-swiper { padding-inline: 20px; margin-inline: -20px; }
-	#bordino-directions .ld-page main { padding: 0 20px 24px; }
-	#bordino-directions .ld-page h1 { font-size: 32px; }
-	#bordino-directions .ld-look-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-	#bordino-directions .ld-look button { font-size: 11.5px; padding-inline: 6px; min-height: 38px; }
-	#bordino-directions .ld-look .ld-phone { border-width: 4px; border-radius: 16px; }
+	#bordino-directions .ld-page main { padding: 0 16px 24px; }
+	#bordino-directions .ld-page h1 { font-size: 34px; }
+	#bordino-directions .ld-page h2 { font-size: 20px; }
+	#bordino-directions .bd-panel.ld-game-hero { padding: 22px 16px; }
+	#bordino-directions .ld-facts { grid-template-columns: 1fr; }
+	#bordino-directions .ld-look-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+	#bordino-directions .bd-step.ld-look { display: grid; grid-template-columns: 1fr; padding: 8px 6px 10px; gap: 7px; }
+	#bordino-directions .ld-look .ld-phone { border-width: 4px; border-radius: 14px; }
 	#bordino-directions .ld-look .ld-notch { width: 30px; height: 7px; }
-	#bordino-directions .bd-step.ld-mini { grid-template-columns: 56px minmax(0, 1fr); padding: 12px; }
-	#bordino-directions .ld-mini img { width: 56px; }
+	#bordino-directions .ld-look-badge { top: 6px; inset-inline-end: 6px; width: 24px; height: 24px; }
+	#bordino-directions .ld-look-badge svg { width: 14px; height: 14px; }
+	#bordino-directions .ld-look-name b { font-size: 13px; }
+	#bordino-directions .ld-look-name small { font-size: 10px; line-height: 1.6; }
+	#bordino-directions .ld-look-state { min-height: 30px; padding: 3px 8px; font-size: 11px; }
+	#bordino-directions .bd-step.ld-mini { grid-template-columns: 60px minmax(0, 1fr); padding: 12px; }
+	#bordino-directions .ld-phone.ld-mini-phone { width: 60px; }
+	#bordino-directions .bd-feature-band.ld-cta { padding: 18px; }
 }
 
 /* The landing page comes drawn from the server in the default look (2026-12-10, for search engines).
