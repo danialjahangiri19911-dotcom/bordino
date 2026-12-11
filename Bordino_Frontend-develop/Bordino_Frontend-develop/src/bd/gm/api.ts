@@ -130,6 +130,9 @@ export interface Definition {
 	stages: Stage[];
 	presentation?: Presentation;
 	first_meeting?: FirstMeetingChoices;
+	/** (2026-12-11) a personal game with nothing to win: its player may skip a question or choice
+	 * stage once they have opened a hint (never a puzzle). */
+	skip_after_hint?: boolean;
 }
 
 /** When the game stops taking players, and what those already playing may still do. */
@@ -318,7 +321,7 @@ export interface ShareInfo {
 export const useShare = (id: string) => useQuery<ResponseApiData<ShareInfo>>({ url: `${GM}games/${id}/share/`, headers: true });
 
 export const useTemplateSample = (key: string) =>
-	useQuery<ResponseApiData<{ template: string; definition: Definition; catalog?: FirstMeetingCatalog }>>({ url: `${GM}templates/${key}/sample/`, headers: true });
+	useQuery<ResponseApiData<{ template: string; definition: Definition; catalog?: FirstMeetingCatalog }>>({ url: `${GM}templates/${key}/sample/`, headers: true, retry: false }); // (a template without a sample says so at once)
 /** «از نگاه بازیکن ببین»: the «اولین دیدار» game from these choices (nothing is saved). */
 export const buildFirstMeeting = (choices: FirstMeetingChoices, title: string) =>
 	call<{ definition: Definition; problems: Record<string, string> }>("post", `${GM}templates/first_meeting/build/`, { choices, title });

@@ -23,6 +23,8 @@ A reveal stage's "reveal": {"mode": "same"|"each", "head", "text", "items": [{"h
 "quiet": [option indexes not echoed back]}; any stage's "continue": its next button's words.
 "presentation": {"kind": ""|"envelopes", "start": the start button's words, "remix": a template key};
 "first_meeting": the «اولین دیدار» template's choices (first_meeting.py builds the stages from them).
+"skip_after_hint" (2026-12-11): a personal game with nothing to win lets its player skip a question or
+choice stage once they have opened a hint (services.problems allows it only there; puzzles never).
 """
 
 import json
@@ -224,6 +226,7 @@ def clean(definition) -> dict:
         "availability": availability(definition.get("availability"), definition.get("ends_at")),
         "leaderboard": boards.clean(definition.get("leaderboard")),
         "presentation": _presentation(definition.get("presentation")),
+        "skip_after_hint": bool(definition.get("skip_after_hint")),
         "stages": [],
     }
     if isinstance(definition.get("first_meeting"), dict):

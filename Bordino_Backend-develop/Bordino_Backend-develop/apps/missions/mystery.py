@@ -278,6 +278,56 @@ def start_by_invite(customer: Customer, token: str) -> MysteryRun:
     return start(customer, mystery.pk, invite=token)
 
 
+def invite_summary(token: str, customer: Customer | None = None) -> dict:
+    """What a private game's invite link shows before anyone signs in (2026-12-11): enough to decide
+    to play — its name, who sends it, how long, what the phone will be asked for — never a stage's
+    text, answer, place or code. `customer` (signed in): whether they already play it."""
+    from django.apps import apps  # pylint: disable=import-outside-toplevel
+
+    Game = apps.get_model("gamemaster", "Game")
+    m = Mystery.objects.select_related("owner__user").filter(invite_token=token, access=Mystery.Access.PRIVATE).first() if token else None
+    if m is None:
+        game = Game.objects.filter(invite_token=token).only("status").first() if token else None
+        if game is None:
+            return {"state": "invalid"}
+        return {"state": "archived" if game.status == Game.Status.ARCHIVED else "not_published"}
+    steps = steps_of(m)
+    status = Game.objects.filter(versions__pk=m.source_version_id).values_list("status", flat=True).first() if m.source_version_id else None
+    if status == Game.Status.ARCHIVED:
+        state = "archived"
+    elif status == Game.Status.PAUSED:
+        state = "paused"
+    else:
+        reason = unavailable(m, steps=len(steps))
+        state = {"inactive": "paused"}.get(reason, reason) or "open"
+    needs = set()
+    for step in steps:
+        if step.proof == Proof.GPS or step.check_location:
+            needs.add("location")
+        if step.proof == Proof.QR:
+            needs.add("camera")
+        if step.is_place:
+            needs.add("place")
+    owner = m.owner.user if m.owner_id else None
+    playing = bool(customer and (MysteryRun.objects.filter(customer=customer, mystery=m).exists() or edition_run(customer, m)))
+    if playing and state in ("full", "expired") and (state == "full" or in_grace(m)):
+        state = "open"  # (its own players go on)
+    return {
+        "state": state,
+        "title": m.title,
+        "summary": m.summary,
+        "from": m.presenter or (getattr(owner, "first_name", "") or "").strip(),
+        "cover": m.cover.url if m.cover else None,
+        "steps": len(steps),
+        "duration_minutes": m.duration_minutes,
+        "starts_at": m.starts_at.isoformat() if m.starts_at else None,
+        "ends_at": m.ends_at.isoformat() if m.ends_at else None,
+        "needs": sorted(needs),
+        "coins": max_run_points(m) > 0,
+        "playing": playing,
+    }
+
+
 @dataclass
 class Result:
     run: MysteryRun
@@ -474,18 +524,66 @@ def reveal_hint(customer: Customer, mystery_id, step_id) -> MysteryRun:
         return run
 
 
-def _pay(run: MysteryRun, step: MysteryStep, method: str, distance=None, accuracy=None, choice: str = "") -> Result:
+def skippable(step: MysteryStep, mystery: Mystery) -> bool:
+    """May this stage be passed without solving it, once a hint is open (2026-12-11)? Only in a creator's
+    game whose version allows it, a question or a choice (never a puzzle, a place or a code), and only
+    while nothing can be won by it: checked again here, whatever the version says."""
+    if step.proof not in (Proof.ANSWER, Proof.CHOICE) or not hint_levels(step) or any_option(step):
+        return False
+    if not mystery.source_version_id or step.points or mystery.finish_points or mystery.budget_points:
+        return False
+    from apps.missions import leaderboard as boards  # pylint: disable=import-outside-toplevel
+
+    if boards.enabled(mystery.leaderboard):
+        return False
+    from django.apps import apps  # pylint: disable=import-outside-toplevel
+
+    GameVersion = apps.get_model("gamemaster", "GameVersion")
+    definition = GameVersion.objects.filter(pk=mystery.source_version_id).values_list("definition", flat=True).first() or {}
+    if not definition.get("skip_after_hint"):
+        return False
+    stages = definition.get("stages") or []
+    stage = stages[step.order - 1] if 0 < step.order <= len(stages) else {}
+    return stage.get("type") in ("question", "choice")
+
+
+def skip(customer: Customer, mystery_id, step_id) -> Result:
+    """Passes the current stage without its answer (no points), after at least one hint was opened."""
+    with transaction.atomic():
+        _lock(customer)
+        mystery = Mystery.objects.select_for_update().filter(pk=mystery_id).first()
+        if mystery is None:
+            raise not_found()
+        run = _locked_run(customer, mystery)
+        if run is None:
+            raise MissionError("اول معما را شروع کن.", "not_started")
+        steps = steps_of(mystery)
+        step = next((s for s in steps if str(s.pk) == str(step_id)), None)
+        if step is None:
+            raise NotFound("این مرحله پیدا نشد.")
+        solved = _step_for(run, step, steps)
+        if solved:
+            return solved
+        _check_open(mystery)
+        if not skippable(step, mystery):
+            raise MissionError("از این مرحله نمی‌شود رد شد.", "no_skip")
+        if run.hints_used < 1:
+            raise MissionError("اول یک راهنمایی را باز کن؛ بعد اگر خواستی رد شو.", "hint_first")
+        return _pay(run, step, step.proof, skipped=True)
+
+
+def _pay(run: MysteryRun, step: MysteryStep, method: str, distance=None, accuracy=None, choice: str = "", skipped: bool = False) -> Result:
     """Records the visit, pays the step (less its help) and the finish bonus after the last step."""
     mystery = run.mystery
     now = timezone.now()
-    points = step_points(step, mystery, run.hints_used)
+    points = 0 if skipped else step_points(step, mystery, run.hints_used)
     if step.time_limit_s and run.step_started_at and (now - run.step_started_at).total_seconds() > step.time_limit_s:
         points = 0  # solved, but after its time: no points
     if step.proof == Proof.CHOICE and (run.wrong_tries or run.locked_until):
         points = 0  # a choice is one guess: trying every option must not pay (the stage still opens the next)
     checkin = MysteryCheckin.objects.create(
         run=run, step=step, customer=run.customer, method=method, points=points, hints_used=run.hints_used,
-        distance_m=distance, accuracy_m=accuracy, choice=choice[:120],
+        distance_m=distance, accuracy_m=accuracy, choice=choice[:120], skipped=skipped,
     )
     if points:
         # The points reach the points wallet through the ActivityTransaction post_save signal.

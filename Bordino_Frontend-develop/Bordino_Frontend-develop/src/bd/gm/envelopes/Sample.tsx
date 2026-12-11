@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import Icon from "../../Icon";
 import { LoadState, Notice } from "../../ui";
 import CreatorShell, { GM } from "../CreatorShell";
-import { type Definition, createGame, useTemplateSample } from "../api";
+import { type Definition, useTemplateSample } from "../api";
+import { createPersonalOnce } from "../builder/TemplatePicker";
 import { LocalEnvelopes } from "./adapters";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -25,8 +26,8 @@ export function TemplateSample({ templateKey }: { templateKey: string }) {
 		setBusy(true);
 		setProblem(null);
 		try {
-			const { game } = await createGame("personal", templateKey);
-			router.replace(GM.game(game.id));
+			// (the same one-draft guard as the template cards: a second tap or a lost answer makes no second game)
+			router.replace(GM.game(await createPersonalOnce(templateKey)));
 		} catch (e) {
 			setProblem(gameErrorMessage(e));
 			setBusy(false);
@@ -42,14 +43,14 @@ export function TemplateSample({ templateKey }: { templateKey: string }) {
 								<Icon name="eye" />
 								<span>این یه نمونه‌ست؛ چیزی ساخته یا ذخیره نمی‌شه.</span>
 								<button type="button" className="bd-action" disabled={busy} onClick={() => void make()}>
-									<Icon name="pencil" /> برای خودمون بساز
+									{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="pencil" />} شخصی‌سازی این قالب
 								</button>
 							</div>
 						);
 						return d.stages.every((s) => s.type === "reveal" || s.type === "media") && d.stages.some((s) => s.type === "reveal") ? (
 							<LocalEnvelopes definition={d} remix={null} banner={banner} />
 						) : (
-							<LocalQuestions definition={d} banner={banner} />
+							<LocalQuestions definition={d} banner={banner} endAction={banner} />
 						);
 					})()
 				: null}
@@ -74,7 +75,7 @@ const plain = (s: string) =>
 
 /** A sample of a question game («شاید ندونی چقدر دوستت دارم», 2026-12-06): its story, each question in
  * turn (checked here; the sample's answer is shown, since nobody else could know it), then its ending. */
-function LocalQuestions({ definition, banner }: { definition: Definition; banner: React.ReactNode }) {
+function LocalQuestions({ definition, banner, endAction }: { definition: Definition; banner: React.ReactNode; endAction?: React.ReactNode }) {
 	const stages = definition.stages;
 	const [at, setAt] = useState(-1); // -1: the story; stages.length: the ending
 	const [typed, setTyped] = useState("");
@@ -148,6 +149,12 @@ function LocalQuestions({ definition, banner }: { definition: Definition; banner
 					<p className="env-note-text">{definition.completion_message || "تمام!"}</p>
 				</section>
 			)}
+			{at >= stages.length && endAction ? (
+				<>
+					<p className="bd-muted env-sample-end">نمونه تمام شد. می‌خواهی همین را برای دوستت شخصی کنی؟</p>
+					{endAction}
+				</>
+			) : null}
 		</div>
 	);
 }

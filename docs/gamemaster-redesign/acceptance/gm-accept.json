@@ -1,0 +1,87 @@
+{
+  "T1": {
+    "status": "Passed",
+    "detail": "dashboard start links [\"/pwa/gm/new?category=personal\",\"/pwa/gm/new?category=business\",\"/pwa/gm/new?category=pro\"]; ?template=maybe_you_dont_know highlights «maybe_you_dont_know»; step bar «۱ مرحلهٔ ۱ از ۴: انتخاب تجربه ۲ مرحلهٔ ۲ از ۴: شخصی‌سازی ۳ مرحلهٔ ۳ از ۴: امتحان ۴ مرحلهٔ ۴ از ۴: آماده‌سازی برای ارسال»; sample opens «شاید ندونی چقدر دوستت دارم» with the sample banner",
+    "at": "2026-12-11T22:14:26.389Z"
+  },
+  "T2": {
+    "status": "Passed",
+    "detail": "games before 40, after playing all 1 sample stages 40 (end «پیدا کردی! همون‌جایی که اولین بار دیدمت؛ هنوزم عزیزترین جای », prompt «نمونه تمام شد. می‌خواهی همین را برای دوستت شخصی کنی؟»); «شخصی‌سازی این قالب» clicked 3× (2 buttons) → 1 new draft, opened /pwa/gm/games/38f672eb-bdd3-4267-bb5c-cdd5e3929c82",
+    "at": "2026-12-11T22:14:38.033Z"
+  },
+  "T7-create": {
+    "status": "Passed",
+    "detail": "create answer cut after the server made it (1 cut, click ok); games 41→42; opened /pwa/gm/games/cd0a34e0-37d0-4e16-b614-01489483440b (newest birthday draft cd0a34e0-37d0-4e16-b614-01489483440b)",
+    "at": "2026-12-11T22:14:50.077Z"
+  },
+  "T6": {
+    "status": "Passed",
+    "detail": "3 clickable errors, each opened its place and focused the field: «مرحلهٔ ۱ · جواب…»→gmf-stages-0-answers (stage opened); «مرحلهٔ ۳ · متن…»→gmf-stages-2-text (stage opened); «مرحلهٔ ۴ · متن…»→gmf-stages-3-text (stage opened)",
+    "at": "2026-12-11T22:15:27.589Z"
+  },
+  "T3": {
+    "status": "Passed",
+    "detail": "birthday personalized from step 4 without a playthrough and without opening «تنظیمات بیشتر» (0 opened); 3 template blanks fixed; double-clicked send → status submitted, versions [\"submitted\"]",
+    "at": "2026-12-11T22:15:37.963Z"
+  },
+  "T10": {
+    "status": "Passed",
+    "detail": "sent → «در حال بررسی»; reviewer asked for changes → «بردینو چند اصلاح خواسته» with «پیام بردینو: لطفاً پیام پایانی را گرم‌تر بنویس.» (track at «کامل کردن (همین حالا)»), «برگرد به شخصی‌سازی» → «۲ مرحلهٔ ۲ از ۴: شخصی‌سازی», edited the ending and sent again → submitted; approved → «تأیید شد؛ هر وقت آماده بودی فعالش کن» with [\"فعال کردن بازی\",\"کپی لینک دعوت\"]; summary [\"عنوان: یک معما برای تولدت\",\"مرحله‌ها: ۴ مرحله\",\"دسترسی: خصوصی؛ فقط با لینک دعوت\",\"زمان: از لحظهٔ فعال شدن، ۳۰ روز باز می‌ماند\",\"هزینهٔ انتشار: رایگان\",\"بودجهٔ جایزه: بدون جایزهٔ سکه‌ای\"]; activate double-clicked → status published, 1 compiled game(s); share step now «فعال است؛ لینک را بفرست». Fee: personal games are free on the test stack (no payment step).",
+    "at": "2026-12-11T22:16:44.252Z"
+  },
+  "T11": {
+    "status": "Passed",
+    "detail": "player2 (own browser session): before activation not_published «هنوز آماده نیست», after open «یک معما برای تولدت» + «شروع بازی»; link unchanged true (https://lottery.bordino.co/pwa/play/wS6l1XEYXYINrIi3FlNYrFnXUnq_atXS); the QR encodes exactly that link true",
+    "at": "2026-12-11T22:16:49.663Z"
+  },
+  "T12": {
+    "status": "Passed (finished-player part under T14)",
+    "detail": "guest sees «یک معما برای تولدت» and «برای بازی کردن به یک حساب بردینو نیاز داری: با شمارهٔ موبایلت وارد شو (اگر حساب نداری، هما…», no answers on the page; «ورود و شروع بازی» → /pwa/register (invite kept: true); after sign-in → /pwa/earn/mystery/5f19099a-519d-4ca6-a9b6-53474df7e9d2 («۰ از ۴ مرحله»); opening the invitation again → /pwa/earn/mystery/5f19099a-519d-4ca6-a9b6-53474df7e9d2",
+    "at": "2026-12-11T22:17:15.369Z"
+  },
+  "T14": {
+    "status": "Passed",
+    "detail": "played 4 stages (مرحلهٔ ۱ از ۴ / مرحلهٔ ۲ از ۴ / مرحلهٔ ۳ از ۴ / مرحلهٔ ۴ از ۴); ending «تولدت مبارک سارا! هدیه‌ات زیر بالش است. دوستت دارم.» shown first (before the step list true, before the link true); «تو هم برای دوستت بساز» is a text link to /pwa/gm/new?category=personal — only the public template key, nothing of this game; a finished player opening the invitation again → /pwa/earn/mystery/5f19099a-519d-4ca6-a9b6-53474df7e9d2 (ending shown true)",
+    "at": "2026-12-11T22:17:33.919Z"
+  },
+  "T4": {
+    "status": "Passed",
+    "detail": "quick: پرسش، چندگزینه‌ای، متن یا تصویر; «انواع دیگر»: معما، اسکن QR محل، موقعیت گوشی، کد کارکنان، جایزه / کد تخفیف; added all → saved types question,choice,media,puzzle,qr,location,staff,reward; type list offers question,choice,media,puzzle,qr,location,staff,reward; copy of stage 1 got its own id (smxjjr7l vs smxjjrcs) and the same question/answers, selected after copy #2, after move #3 (focus gmb-down-smxjjrcss0); delete asked «مرحلهٔ ۴ حذف شود؟ حذف نه» → 8 stages, ids unique true",
+    "at": "2026-12-11T22:17:59.667Z"
+  },
+  "T5": {
+    "status": "Passed",
+    "detail": "390×844 phone emulation: preview dialog ({\"label\":\"پیش‌نمایش\",\"story\":true}) shows the new story; focus inside «BUTTON.bd-secondary gmb-sheet-close بستن پیش‌نمایش»; Escape → scroll 302→302, focus back on «gmf-story»; «بستن» → scroll 302; text kept and the continued text saved («…امه‌اش را بعداً می‌نویسم.»)",
+    "at": "2026-12-11T22:18:17.361Z"
+  },
+  "T7-saves": {
+    "status": "Passed",
+    "detail": "typing → «تغییرات ذخیره‌نشده»; connection cut → «ذخیره نشد: ارتباط با سرور برقرار نشد.» (retry: ok), field kept «عنوان در حالت آفلاین»; back online + retry → «ذخیره شد (۲۳:۱۸)», server has «عنوان در حالت آفلاین»; first save held while typing more, then released → field «نسخهٔ دوم که بعداً تایپ شد», server «نسخهٔ دوم که بعداً تایپ شد»; upload with the connection cut (sent) → [\"ذخیره نشد: ارتباط با سرور برقرار نشد. دوباره امتحان کن\",\"این جای خالیِ قالب هنوز پر نشده: «(پیام خودتان را بنویسید)»\",\"ارتباط با سرور برقرار نشد.\"], summary kept «خلاصه‌ای که نباید گم شود»",
+    "at": "2026-12-11T22:18:47.872Z"
+  },
+  "T8": {
+    "status": "Passed",
+    "detail": "tested the live birthday game from the start with «نشان دادن جواب» and «رد شدن (امتحانی)» on every stage (خاطرهٔ اول / answer shown: جواب: کافه نادری / یک انتخاب / یک پیام / هدیه); ending «پایان تولدت مبارک سارا! هدیه‌ات زیر بالش است. دوست»; check-ins/runs/coin transactions {\"checkins\":49,\"runs\":20,\"tx\":21} → {\"checkins\":49,\"runs\":20,\"tx\":21}; analytics unchanged true; a player's view of the game carries no answer (true)",
+    "at": "2026-12-11T22:19:26.094Z"
+  },
+  "T9": {
+    "status": "Passed",
+    "detail": "old personal game with audience, capacity, leaderboard, end + grace, a location-checked question with separate title/clue/question and a phone-location stage; folded sections say [\"رقابت و جدول جدول رده‌بندی روشن است\",\"زمان‌بندی از لحظهٔ فعال شدن، ۳ روز باز می‌ماند، حداکثر ۱۲ نفر\",\"مخاطب خصوصی؛ فقط با لینک، سن ۱۸ تا ۴۰، خانم‌ها\",\"جایزه و بودجه بدون سکه؛ یک هدیه است\"]; after editing the title only «title» changed on the server",
+    "at": "2026-12-11T22:19:43.616Z"
+  },
+  "T13": {
+    "status": "Passed",
+    "detail": "gift with «رد شدن بعد از راهنما»: no skip before the hint (note «اگر گیر کردی، بعد از دیدن یک راهنمایی می‌توانی از این سؤال رد شوی.»), after «راهنمایی ۱ رنگ آسمان» the skip shows → stage marked «رد شد», now at «مرحلهٔ ۲ از ۲», server check-in [{\"skipped\":true,\"points\":0}]; puzzle stage in a game with the switch on: skip after hint false; game without the switch: skip after hint false",
+    "at": "2026-12-11T22:20:28.357Z"
+  },
+  "T16": {
+    "status": "Passed",
+    "detail": "{\"business\":{\"stepbar\":false,\"cards\":2,\"h\":\"ساخت چالش\"},\"pro\":{\"stepbar\":false,\"cards\":4,\"h\":\"ساخت چالش\"},\"list\":48,\"biz\":{\"stepbar\":false,\"sections\":1,\"title\":\"مسابقهٔ آزمایشی\"},\"full\":{\"stepbar\":false,\"back\":\"حالت قدم‌به‌قدم\"},\"analytics\":200,\"responses\":200,\"board\":200}",
+    "at": "2026-12-11T22:21:00.009Z"
+  },
+  "T15": {
+    "status": "Passed",
+    "detail": "8 screens × 3 looks × phone (390×844, emulated) + desktop (1280×900) shot under shots/look-*; preview sheet in each look; 320 px pass on 7 screens; keyboard only: Tab reached «شروع بازی» true, Enter started it, Tab reached the answer true, typed + Enter → now «مرحلهٔ ۲ از ۴» (focus outline «none»). Problems: none",
+    "at": "2026-12-11T22:29:20.357Z"
+  }
+}

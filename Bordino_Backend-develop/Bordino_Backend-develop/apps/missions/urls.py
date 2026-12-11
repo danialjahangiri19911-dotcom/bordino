@@ -15,7 +15,9 @@ from apps.missions.views import (
     MysteryBoardView,
     MysteryIdentityView,
     MysteryCodeView,
+    MysteryInviteAboutView,
     MysteryInviteView,
+    MysterySkipView,
     MysteryStartView,
     VenueDisplayView,
 )
@@ -30,6 +32,7 @@ urlpatterns = [
     path("api/v1/missions/qr/<str:token>/hold/", MissionQrHoldView.as_view(), name="mission_qr_hold"),
     path("api/v1/missions/venue/<str:key>/", VenueDisplayView.as_view(), name="mission_venue"),
     path("api/v1/missions/mysteries/invite/<str:token>/", MysteryInviteView.as_view(), name="mystery_invite"),
+    path("api/v1/missions/mysteries/invite/<str:token>/about/", MysteryInviteAboutView.as_view(), name="mystery_invite_about"),
     path("api/v1/missions/mysteries/code/", MysteryCodeView.as_view(), name="mystery_code"),
     path("api/v1/missions/mysteries/<uuid:mystery_id>/", MysteryDetailView.as_view(), name="mystery"),
     path("api/v1/missions/mysteries/<uuid:mystery_id>/start/", MysteryStartView.as_view(), name="mystery_start"),
@@ -39,6 +42,11 @@ urlpatterns = [
         "api/v1/missions/mysteries/<uuid:mystery_id>/steps/<uuid:step_id>/checkin/",
         MysteryCheckinView.as_view(),
         name="mystery_checkin",
+    ),
+    path(
+        "api/v1/missions/mysteries/<uuid:mystery_id>/steps/<uuid:step_id>/skip/",
+        MysterySkipView.as_view(),
+        name="mystery_skip",
     ),
     path(
         "api/v1/missions/mysteries/<uuid:mystery_id>/steps/<uuid:step_id>/hint/",

@@ -20,6 +20,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { gameErrorMessage } from "@/api/games/request";
 
+import "./builder/builder.css";
+
 export const GM = {
 	home: "/pwa/gm",
 	games: "/pwa/gm/games",

@@ -618,6 +618,8 @@ class MysteryCheckin(AbstractBaseModel):
     accuracy_m = models.PositiveIntegerField(null=True, blank=True, verbose_name=_("دقت موقعیت (متر)"))
     # The option a «reveal» step was opened with (what the player picked; its note is shown again later).
     choice = models.CharField(max_length=120, blank=True, default="", verbose_name=_("انتخاب بازیکن"))
+    # (2026-12-11) passed without solving, after a hint (a personal game that allows it): never paid
+    skipped = models.BooleanField(default=False, verbose_name=_("رد شده"))
     activity_transaction = models.OneToOneField(
         "wallet.ActivityTransaction", on_delete=models.PROTECT, null=True, blank=True, related_name="mystery_checkin"
     )

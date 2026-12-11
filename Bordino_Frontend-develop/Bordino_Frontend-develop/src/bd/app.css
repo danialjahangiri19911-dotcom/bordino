@@ -431,6 +431,15 @@ body { margin: 0; }
 #bordino-directions .my-win div { display: flex; flex-direction: column; gap: 2px; }
 #bordino-directions .my-win small { font-size: 12px; }
 #bordino-directions .my-win-final > svg { color: #e3a21a; }
+/* (2026-12-11) a creator game's ending: the creator's message first, «تو هم برای دوستت بساز» after it */
+#bordino-directions .my-ending { display: grid; justify-items: center; gap: 10px; padding: 22px 18px; text-align: center; }
+#bordino-directions .my-ending > svg { width: 40px; height: 40px; color: var(--bd-accent); }
+#bordino-directions .my-ending-text { margin: 0; font-size: 17px; line-height: 2.1; white-space: pre-line; }
+#bordino-directions .my-ending-make { font-size: 13px; margin-top: 6px; }
+#bordino-directions .my-skip { margin: 4px 0 8px; }
+#bordino-directions .my-skip-note { opacity: .85; }
+#bordino-directions .my-skipped { margin-inline-start: auto; }
+#bordino-directions .my-progress-text { display: block; color: var(--bd-muted); font-size: 12px; margin-bottom: 4px; }
 #bordino-directions .my-problem { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 14px; padding: 10px 12px; font-size: 13px; line-height: 1.8; border: 2px solid var(--bd-outline); background: color-mix(in srgb, var(--bd-accent) 16%, var(--bd-surface)); }
 #bordino-directions .my-problem svg { flex: none; width: 17px; height: 17px; margin-top: 3px; }
 

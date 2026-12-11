@@ -1,6 +1,7 @@
 """The four starting points of a new game. Each is a complete, valid definition (tests check it) the
 creator then edits: names, places and answers in brackets are theirs to fill in."""
 
+import re
 from copy import deepcopy
 
 from apps.gamemaster import first_meeting
@@ -215,3 +216,67 @@ def sample(key: str) -> dict | None:
     if template.get("sample_completion"):
         d["completion_message"] = template["sample_completion"]
     return d
+
+
+# ── a template's blanks (2026-12-11) ──
+# A template marks what the creator fills in with brackets: «(جواب را اینجا بنویسید)», «(جای هدیه)». A
+# game that still has one of them would ask its player for the bracket itself: it is not finished.
+
+_BLANK = re.compile(r"\([^()\n]{2,80}\)")
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+
+
+def _blanks() -> frozenset:
+    found = set()
+    for key, t in TEMPLATES.items():
+        if key == first_meeting.KEY:
+            continue
+        for text in _strings(t["definition"]):
+            found.update(_BLANK.findall(text))
+    return frozenset(found)
+
+
+BLANKS = _blanks()
+
+
+def unfilled(text: str) -> str:
+    """The first template blank left in `text` («(نشانی)»), or ""."""
+    if not text or "(" not in text:
+        return ""
+    return next((b for b in _BLANK.findall(text) if b in BLANKS), "")
+
+
+def blank_problems(definition: dict) -> dict:
+    """{path: message} for every field still holding a template's blank."""
+    out = {}
+
+    def note(path, text):
+        b = unfilled(text)
+        if b and path not in out:
+            out[path] = f"این جای خالیِ قالب هنوز پر نشده: «{b}»"
+
+    for field in ("title", "summary", "story", "completion_message"):
+        note(field, definition.get(field) or "")
+    for i, s in enumerate(definition.get("stages") or []):
+        p = f"stages.{i}"
+        for field in ("title", "text", "question", "coupon"):
+            note(f"{p}.{field}", s.get(field) or "")
+        for x in s.get("answers") or []:
+            note(f"{p}.answers", x)
+        for x in s.get("options") or []:
+            note(f"{p}.options", x)
+        for x in s.get("hints") or []:
+            note(f"{p}.hints", x)
+        for field in ("name", "address", "about", "offer"):
+            note(f"{p}.place.{field}", (s.get("place") or {}).get(field) or "")
+    return out

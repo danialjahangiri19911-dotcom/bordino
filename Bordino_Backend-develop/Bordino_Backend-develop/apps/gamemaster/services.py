@@ -308,7 +308,26 @@ def problems(game: Game, definition: dict, now=None) -> dict:
         errors["availability.grace_hours"] = f"مهلت تمام کردن حداکثر {schema.fa(int(setting('GM_MAX_GRACE_HOURS') or 0))} ساعت است."
     if boards.enabled(d["leaderboard"]) and not leaderboard_allowed(game.category):
         errors["leaderboard.preset"] = "جدول رده‌بندی برای این نوع بازی فعال نیست."
+    if d.get("skip_after_hint"):
+        why = skip_refusal(game, d)
+        if why:
+            errors["skip_after_hint"] = why
+    for path, message in starters.blank_problems(d).items():
+        errors.setdefault(path, message)
     return errors
+
+
+def skip_refusal(game: Game, d: dict) -> str:
+    """Why this game may not let its players skip a stage after a hint (2026-12-11), or "": only a
+    personal game where nothing is won — no coins for a stage or the finish, no budget, no
+    leaderboard — so a skip never changes anyone's coins or rank."""
+    if game.category != Game.Category.PERSONAL:
+        return "رد شدن از مرحله فقط در بازی‌های شخصی ممکن است."
+    if any(s.get("points") for s in d["stages"]) or d.get("finish_points") or d.get("budget_points"):
+        return "وقتی بازی سکه جایزه می‌دهد، رد شدن از مرحله ممکن نیست؛ یکی را خاموش کن."
+    if boards.enabled(d["leaderboard"]):
+        return "وقتی بازی جدول رده‌بندی دارد، رد شدن از مرحله ممکن نیست؛ یکی را خاموش کن."
+    return ""
 
 
 def first_meeting_key() -> str:

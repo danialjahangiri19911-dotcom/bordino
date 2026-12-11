@@ -77,6 +77,8 @@ export type MysteryStep =
 			continue_label?: string;
 			/** A private creator game: this step's answer was kept for its creator. */
 			answered?: boolean;
+			/** Passed without solving, after a hint (a personal game that allows it, 2026-12-11). */
+			skipped?: boolean;
 			/** A «reveal» step: its question, options and what the player's pick opened. */
 			question?: string;
 			options?: string[];
@@ -115,6 +117,9 @@ export type MysteryStep =
 			asks_answer?: boolean;
 			/** A choice where every option goes on (a reply, banter): nothing is right or wrong. */
 			any_option?: boolean;
+			/** (2026-12-11) this stage may be skipped once a hint is open; can_skip: one is open now. */
+			skip_after_hint?: boolean;
+			can_skip?: boolean;
 	  }
 	| { id: string; number: number; points: number; state: "locked" };
 
@@ -185,6 +190,32 @@ export const startMystery = (id: string) => call<{ mystery: MysteryDetail }>("po
 /** Opens the current step's next help level (its points go down). */
 export const revealHint = (id: string, stepId: string) =>
 	call<{ mystery: MysteryDetail }>("post", `${MYSTERIES}${id}/steps/${stepId}/hint/`, {});
+
+/** Passes the current stage without its answer (no points), once a hint is open — only where the game allows it. */
+export const skipStep = (id: string, stepId: string) =>
+	call<{ mystery: MysteryDetail }>("post", `${MYSTERIES}${id}/steps/${stepId}/skip/`, {});
+
+/** A private game's invitation as its link shows it, signed in or not (2026-12-11): never its stages. */
+export interface InviteAbout {
+	state: "open" | "not_published" | "upcoming" | "expired" | "full" | "paused" | "archived" | "empty" | "invalid";
+	title?: string;
+	summary?: string;
+	/** Who sends it: the creator's presenter name, or their first name. */
+	from?: string;
+	cover?: string | null;
+	steps?: number;
+	duration_minutes?: number | null;
+	starts_at?: string | null;
+	ends_at?: string | null;
+	/** What the phone will be asked for: its location, its camera (a QR), going to a place. */
+	needs?: ("location" | "camera" | "place")[];
+	coins?: boolean;
+	/** (signed in) already playing it. */
+	playing?: boolean;
+}
+export function useInviteAbout(token: string) {
+	return useQuery<ResponseApiData<{ invite: InviteAbout }>>({ url: `${MYSTERIES}invite/${encodeURIComponent(token)}/about/`, headers: true, retry: false });
+}
 
 export interface Proof {
 	answer?: string;

@@ -438,7 +438,7 @@ def mystery_detail(view: mystery.View) -> dict:
         cont = (step.reveal or {}).get("continue", "") if isinstance(step.reveal, dict) else ""
         if step.pk in visits:
             item.update(state="done", clue=step.clue, place=_place(step), visited_at=visits[step.pk].create_time.isoformat(), proof=step.proof, continue_label=cont,
-                        answered=invites.asks_answer(step) and bool(visits[step.pk].choice))
+                        answered=invites.asks_answer(step) and bool(visits[step.pk].choice), skipped=visits[step.pk].skipped)
             if step.proof == MysteryStep.Proof.REVEAL:
                 # the creator's note for what this player picked (the same note again on every visit)
                 item.update(question=step.question, options=list(step.options or []), reveal=mystery.revealed(step, visits[step.pk].choice))
@@ -449,8 +449,12 @@ def mystery_detail(view: mystery.View) -> dict:
             limit_left = None
             if step.time_limit_s and run.step_started_at:
                 limit_left = max(0, int(step.time_limit_s - (now - run.step_started_at).total_seconds()))
+            skip_ok = mystery.skippable(step, m)
             item.update(
                 state="current",
+                # (2026-12-11) a personal game may let its player pass this stage once a hint is open
+                skip_after_hint=skip_ok,
+                can_skip=skip_ok and run.hints_used >= 1,
                 clue=step.clue,
                 clue_image=_media(step.clue_image),
                 answer_type=step.answer_type if step.proof == MysteryStep.Proof.ANSWER else "text",
@@ -529,6 +533,44 @@ class MysteryHintView(APIView):
         except services.MissionError as exc:
             return _error(exc)
         return Response({"mystery": mystery_detail(view)})
+
+
+class MysterySkipView(APIView):
+    """Passes the current stage without its answer, once a hint is open (only a game that allows it)."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (MissionThrottle,)
+
+    @extend_schema(tags=["missions"], summary="Skip the current step after a hint (where allowed)")
+    def post(self, request, mystery_id, step_id):
+        try:
+            customer = _customer(request)
+            mystery.skip(customer, mystery_id, step_id)
+            view = mystery.view_of(customer, mystery_id)
+        except services.MissionError as exc:
+            return _error(exc)
+        return Response({"mystery": mystery_detail(view)})
+
+
+class InviteAboutThrottle(AnonRateThrottle):
+    scope = "mystery_invite_about"
+    rate = "60/min"
+
+
+class MysteryInviteAboutView(APIView):
+    """A private game's invitation as anyone holding its link sees it, signed in or not (2026-12-11):
+    its name, who sends it, how long and what it needs — nothing of its stages."""
+
+    permission_classes = (AllowAny,)
+    throttle_classes = (InviteAboutThrottle,)
+
+    @extend_schema(tags=["missions"], summary="What a private game's invite link is (no sign-in needed)")
+    def get(self, request, token):
+        customer = getattr(request.user, "customer", None) if request.user and request.user.is_authenticated else None
+        body = mystery.invite_summary(token, customer)
+        response = Response({"invite": body}, status=404 if body["state"] == "invalid" else 200)
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class CodeThrottle(UserRateThrottle):

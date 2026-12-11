@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import {
 	codeFromScan,
 	currentPosition,
 	revealHint,
+	skipStep,
 	SHARED_ANSWERS_NOTE,
 	sharesNextAnswer,
 	startMystery,
@@ -273,6 +274,7 @@ function CurrentStep({
 	onProve,
 	onScan,
 	onHint,
+	onSkip,
 }: {
 	step: Current;
 	lockedIn: number;
@@ -280,7 +282,10 @@ function CurrentStep({
 	onProve: (proof: Proof) => void;
 	onScan: () => void;
 	onHint: () => void;
+	onSkip: () => void;
 }) {
+	const [skipAsk, setSkipAsk] = useState(false);
+	useEffect(() => setSkipAsk(false), [step.id]);
 	const [text, setText] = useState("");
 	const [scanHere, setScanHere] = useState(false);
 	const oldApp = appTooOld();
@@ -303,6 +308,27 @@ function CurrentStep({
 				<img className="my-clue-image" src={step.clue_image} alt="تصویر سرنخ" />
 			) : null}
 			<Hints step={step} busy={busy} onHint={onHint} />
+			{step.can_skip ? (
+				skipAsk ? (
+					<div className="my-hint-ask" role="group" aria-label="رد شدن از این مرحله">
+						<span>بدون جواب می‌روی سراغ مرحلهٔ بعد. مطمئنی؟</span>
+						<button type="button" className="bd-action" disabled={busy} onClick={onSkip}>
+							رد شو
+						</button>
+						<button type="button" className="bd-secondary" disabled={busy} onClick={() => setSkipAsk(false)}>
+							نه، ادامه می‌دهم
+						</button>
+					</div>
+				) : (
+					<button type="button" className="bd-secondary my-skip" disabled={busy} onClick={() => setSkipAsk(true)}>
+						<Icon name="skip-forward" /> رد شدن از این سؤال
+					</button>
+				)
+			) : step.skip_after_hint && step.next_hint ? (
+				<p className="my-proof-help my-skip-note">
+					<Icon name="info" /> اگر گیر کردی، بعد از دیدن یک راهنمایی می‌توانی از این سؤال رد شوی.
+				</p>
+			) : null}
 			<p className="my-proof-help">
 				<Icon name="info" />{" "}
 				{step.proof === "answer" && !step.check_location
@@ -473,6 +499,13 @@ export default function Mystery({ id }: { id: string }) {
 
 	const current =
 		m?.step_list.find((s): s is Current => s.state === "current") ?? null;
+	// Finishing a creator's game here: its ending (the creator's message) is brought into view.
+	const done = m?.run?.status === "completed";
+	const wasDone = useRef<boolean | null>(null);
+	useEffect(() => {
+		if (wasDone.current === false && done) window.setTimeout(() => document.getElementById("my-ending-h")?.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+		if (m) wasDone.current = !!done;
+	}, [done, m]);
 
 	const refreshAll = () => void queryClient.invalidateQueries();
 
@@ -522,6 +555,21 @@ export default function Mystery({ id }: { id: string }) {
 		setProblem(null);
 		try {
 			setLive((await revealHint(id, current.id)).mystery);
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const skip = async () => {
+		if (!current) return;
+		setBusy(true);
+		setProblem(null);
+		setWin(null);
+		try {
+			setLive((await skipStep(id, current.id)).mystery);
+			refreshAll();
 		} catch (e) {
 			setProblem(gameErrorMessage(e));
 		} finally {
@@ -676,6 +724,11 @@ export default function Mystery({ id }: { id: string }) {
 						/>
 					</div>
 				) : null}
+				{m.run && !finished ? (
+					<small className="my-progress-text">
+						{fa(solved)} از {fa(m.steps)} مرحله
+					</small>
+				) : null}
 				{!m.run ? (
 					blocked ? (
 						<p className="my-note">{blocked}</p>
@@ -692,7 +745,25 @@ export default function Mystery({ id }: { id: string }) {
 				) : null}
 			</section>
 
-			{win ? (
+			{finished && m.creator ? (
+				<section className="bd-panel my-ending" aria-labelledby="my-ending-h">
+					<Icon name="party-popper" />
+					<h2 id="my-ending-h" className={m.completion_message ? "gmb-sr" : undefined}>
+						تمام شد!
+					</h2>
+					{m.completion_message ? <p className="my-ending-text">{m.completion_message}</p> : null}
+					{m.run?.points_earned ? <small className="bd-muted">{fa(m.run.points_earned)} سکه از این بازی گرفتی.</small> : null}
+					{m.private ? (
+						<Link
+							className="bd-text-btn my-ending-make"
+							href={`/pwa/gm/new?category=personal${m.presentation?.remix ? `&template=${encodeURIComponent(m.presentation.remix)}` : ""}`}
+						>
+							<Icon name="sparkles" /> تو هم برای دوستت بساز
+						</Link>
+					) : null}
+				</section>
+			) : null}
+			{win && !(win.finished && m.creator) ? (
 				<div
 					className={`bd-panel my-win ${win.finished ? "my-win-final" : ""}`}
 					role="status"
@@ -738,8 +809,11 @@ export default function Mystery({ id }: { id: string }) {
 								<b>
 									{step.state === "done"
 										? step.place.name
-										: `مرحلهٔ ${fa(step.number)}`}
+										: step.state === "current"
+											? `مرحلهٔ ${fa(step.number)} از ${fa(m.steps)}`
+											: `مرحلهٔ ${fa(step.number)}`}
 								</b>
+								{step.state === "done" && step.skipped ? <span className="bd-tag my-skipped">رد شد</span> : null}
 								{step.points ? (
 									<span className="my-step-points">
 										{step.state === "current" &&
@@ -772,6 +846,7 @@ export default function Mystery({ id }: { id: string }) {
 											onProve={(p) => void prove(p)}
 											onScan={() => setScanning(true)}
 											onHint={() => void hint()}
+											onSkip={() => void skip()}
 										/>
 									</>
 								) : (
@@ -792,7 +867,7 @@ export default function Mystery({ id }: { id: string }) {
 				</ol>
 			) : null}
 
-			{finished ? (
+			{finished && !m.creator ? (
 				<EmptyState
 					icon="trophy"
 					title="همهٔ مرحله‌ها را حل کردی"

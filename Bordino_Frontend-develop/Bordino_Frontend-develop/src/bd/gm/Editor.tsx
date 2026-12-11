@@ -1,8 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -37,7 +36,6 @@ import {
 	payFee,
 	previewStage,
 	saveDraft,
-	uploadImage,
 	useAnalytics,
 	type ShareInfo,
 	useGame,
@@ -47,6 +45,12 @@ import {
 	useShare,
 } from "./api";
 import AvailabilitySetup from "./AvailabilitySetup";
+import { Field, ImagePick, PointField, lines } from "./fields";
+import Personalize, { type ExtraSection } from "./builder/Personalize";
+import ShareStep from "./builder/ShareStep";
+import StepBar from "./builder/StepBar";
+import TestStep from "./builder/TestStep";
+import { type BuilderStep, type Section, fieldId, isStep, spotOf } from "./builder/flow";
 import BoardSetup from "./BoardSetup";
 import NumberInput from "./NumberInput";
 import FirstMeetingEditor from "./envelopes/FirstMeetingEditor";
@@ -107,228 +111,6 @@ const STAGE_HELP: Record<StageType, string> = {
 	reward: "یک کد تخفیف یا پیام هدیه نشان داده می‌شود.",
 	reveal: "بازیکن یک گزینه را انتخاب می‌کند و بعد جواب سازنده باز می‌شود (درست و غلط ندارد).",
 };
-
-// The map (Leaflet) only in the browser, and only once a stage's place is edited.
-const MapPicker = dynamic(() => import("./MapPicker"), {
-	ssr: false,
-	loading: () => (
-		<div className="gm-map gm-map-loading">در حال باز کردن نقشه…</div>
-	),
-});
-
-const DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const toLatin = (s: string) =>
-	s
-		.replace(/[۰-۹]/g, (d) => String(DIGITS.indexOf(d)))
-		.replace(/٫/g, ".")
-		.replace(/،/g, ",");
-
-/** «35.7001, 51.3912» (as copied from Google Maps or Neshan) → [lat, lng]. */
-function parsePoint(text: string): [number, number] | null {
-	const numbers = toLatin(text).match(/-?\d+(?:\.\d+)?/g);
-	return numbers && numbers.length === 2
-		? [Number(numbers[0]), Number(numbers[1])]
-		: null;
-}
-
-const lines = (s: string) =>
-	s
-		.split("\n")
-		.map((x) => x.trim())
-		.filter(Boolean);
-
-function Field({
-	label,
-	hint,
-	children,
-}: {
-	label: string;
-	hint?: string;
-	children: ReactNode;
-}) {
-	return (
-		<label className="rt-field gm-field">
-			<span>{label}</span>
-			{children}
-			{hint ? <small className="bd-muted">{hint}</small> : null}
-		</label>
-	);
-}
-
-function ImagePick({
-	value,
-	onChange,
-	disabled,
-}: {
-	value: string | null;
-	onChange: (name: string | null) => void;
-	disabled: boolean;
-}) {
-	const input = useRef<HTMLInputElement>(null);
-	const [busy, setBusy] = useState(false);
-	const [problem, setProblem] = useState<string | null>(null);
-	return (
-		<div className="gm-image">
-			{value ? <img src={`/media/${value}`} alt="" /> : null}
-			<input
-				ref={input}
-				type="file"
-				accept="image/jpeg,image/png,image/webp"
-				hidden
-				onChange={async (e) => {
-					const file = e.target.files?.[0];
-					e.target.value = "";
-					if (!file) return;
-					setBusy(true);
-					setProblem(null);
-					try {
-						onChange((await uploadImage(file)).name);
-					} catch (err) {
-						setProblem(gameErrorMessage(err));
-					} finally {
-						setBusy(false);
-					}
-				}}
-			/>
-			<div className="bd-actions">
-				<button
-					type="button"
-					className="bd-secondary"
-					disabled={disabled || busy}
-					onClick={() => input.current?.click()}
-				>
-					<Icon
-						name={busy ? "loader-circle" : "image"}
-						className={busy ? "bd-spin" : undefined}
-					/>{" "}
-					{value ? "عوض کردن تصویر" : "افزودن تصویر"}
-				</button>
-				{value ? (
-					<button
-						type="button"
-						className="bd-text-btn"
-						disabled={disabled}
-						onClick={() => onChange(null)}
-					>
-						حذف تصویر
-					</button>
-				) : null}
-			</div>
-			<small className="bd-muted gm-copyright">
-				فقط تصویری که خودت گرفته‌ای یا اجازهٔ استفاده‌اش را داری؛ حق نشر دیگران
-				را رعایت کن.
-			</small>
-			{problem ? <Notice>{problem}</Notice> : null}
-		</div>
-	);
-}
-
-function PointField({
-	stage,
-	set,
-	disabled,
-}: {
-	stage: Stage;
-	set: (patch: Partial<Stage>) => void;
-	disabled: boolean;
-}) {
-	const [text, setText] = useState(
-		stage.lat !== null && stage.lng !== null
-			? `${stage.lat}, ${stage.lng}`
-			: "",
-	);
-	const [problem, setProblem] = useState<string | null>(null);
-	useEffect(
-		() =>
-			setText(
-				stage.lat !== null && stage.lng !== null
-					? `${stage.lat}, ${stage.lng}`
-					: "",
-			),
-		[stage.id],
-	); // eslint-disable-line react-hooks/exhaustive-deps
-	const here = async () => {
-		setProblem(null);
-		try {
-			const p = await currentPosition();
-			const lat = Math.round(p.lat * 1e6) / 1e6;
-			const lng = Math.round(p.lng * 1e6) / 1e6;
-			setText(`${lat}, ${lng}`);
-			set({ lat, lng });
-		} catch (e) {
-			setProblem(e instanceof LocationError ? e.message : "موقعیت پیدا نشد.");
-		}
-	};
-	return (
-		<div className="gm-point">
-			<div className="gm-field">
-				<span>محل روی نقشه</span>
-				<MapPicker
-					lat={stage.lat}
-					lng={stage.lng}
-					radius={stage.radius_m}
-					disabled={disabled}
-					onPick={(lat, lng) => {
-						setText(`${lat}, ${lng}`);
-						set({ lat, lng });
-					}}
-				/>
-				<small className="bd-muted">
-					روی نقشه بزن تا نشانگر آنجا برود، یا نشانگر را بکش. دایره، شعاعی است
-					که بازیکن باید در آن باشد.
-				</small>
-			</div>
-			<Field
-				label="مختصات محل"
-				hint="یا عددها را از گوگل‌مپ یا نشان اینجا بچسبان، یا وقتی آنجایی «موقعیت فعلی من» را بزن."
-			>
-				<input
-					dir="ltr"
-					value={text}
-					disabled={disabled}
-					placeholder="35.700100, 51.391200"
-					onChange={(e) => {
-						setText(e.target.value);
-						const p = parsePoint(e.target.value);
-						if (p) set({ lat: p[0], lng: p[1] });
-						if (!e.target.value.trim()) set({ lat: null, lng: null });
-					}}
-				/>
-			</Field>
-			<div className="bd-actions">
-				<button
-					type="button"
-					className="bd-secondary"
-					disabled={disabled}
-					onClick={() => void here()}
-				>
-					<Icon name="map-pin" /> موقعیت فعلی من
-				</button>
-				{stage.lat !== null && stage.lng !== null ? (
-					<a
-						className="bd-text-btn"
-						href={`https://neshan.org/maps/@${stage.lat},${stage.lng},17z`}
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						دیدن روی نقشه →
-					</a>
-				) : null}
-			</div>
-			<Field label="شعاع پذیرش (متر)" hint="وسط شهر ۸۰ تا ۱۵۰ متر مناسب است.">
-				<NumberInput
-					min={20}
-					max={2000}
-					fallback={100}
-					value={stage.radius_m}
-					disabled={disabled}
-					onValue={(n) => set({ radius_m: n ?? 100 })}
-				/>
-			</Field>
-			{problem ? <Notice>{problem}</Notice> : null}
-		</div>
-	);
-}
 
 /** One stage, editable: what the player reads, how it is solved, and what it shows or gives after. */
 function StageCard({
@@ -1112,6 +894,13 @@ export default function Editor({ id }: { id: string }) {
 		ok?: boolean;
 	}>({ busy: null, message: null });
 	const [asking, setAsking] = useState<GameAction | null>(null);
+	// The personal builder (2026-12-11): its step, the one stage being tested alone, the open section,
+	// and «ویرایشگر کامل» (the tabs, for what the builder does not show).
+	const [step, setStepState] = useState<Exclude<BuilderStep, "choose">>("personalize");
+	const [testOnly, setTestOnly] = useState<string | null>(null);
+	const [openSection, setOpenSection] = useState<Section | null>(null);
+	const [fullView, setFullView] = useState(false);
+	const [stepProblem, setStepProblem] = useState<string | null>(null);
 	const timer = useRef<number>(0);
 	const latest = useRef<Definition | null>(null);
 
@@ -1120,6 +909,11 @@ export default function Editor({ id }: { id: string }) {
 			setDraft(server.draft);
 			setProblems(server.problems);
 			if (server.template === FIRST_MEETING) setTab("meeting");
+			const q = new URLSearchParams(window.location.search);
+			setFullView(q.get("view") === "full");
+			const asked = q.get("step");
+			const fresh = server.status === "draft" && server.latest_version?.status !== "approved";
+			setStepState(isStep(asked) && asked !== "test" ? asked : fresh || server.status === "changes_requested" ? "personalize" : "share");
 		}
 	}, [server, draft]);
 
@@ -1193,6 +987,14 @@ export default function Editor({ id }: { id: string }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	useBackHandler(!!asking, () => setAsking(null));
+	// While Bordino reviews it (automatic approval takes about a minute), the game is read again now and
+	// then: its approval shows without reloading the page.
+	const inReview = server?.status === "submitted" || server?.latest_version?.status === "submitted";
+	useEffect(() => {
+		if (!inReview) return undefined;
+		const t = window.setInterval(() => void refetch(), 15_000);
+		return () => window.clearInterval(t);
+	}, [inReview, refetch]);
 
 	const stageProblems = useMemo(() => {
 		const out: Record<number, string[]> = {};
@@ -1273,15 +1075,519 @@ export default function Editor({ id }: { id: string }) {
 	// The approved version is what «انتشار» publishes; the draft was changed after it was approved.
 	const editedAfterApproval = v?.status === "approved" && server.status === "draft";
 	const saveText =
-		save.state === "pending" || save.state === "saving"
-			? "در حال ذخیره…"
+		save.state === "pending"
+			? "تغییرات ذخیره‌نشده"
+			: save.state === "saving"
+				? "در حال ذخیره…"
 			: save.state === "saved"
-				? `ذخیره شد · ${new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit" }).format(new Date(save.at!))}`
+				? `ذخیره شد (${new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit" }).format(new Date(save.at!))})`
 				: save.state === "failed"
 					? `ذخیره نشد: ${save.error}`
 					: server.draft_saved_at
 						? "همه چیز ذخیره است"
 						: "";
+
+	const boardBody = (
+		<>
+					<BoardSetup
+						value={d.leaderboard ?? { preset: "none" }}
+						options={options.data?.result}
+						category={server.category}
+						stages={d.stages.length}
+						disabled={locked}
+						onChange={(leaderboard) => set({ leaderboard })}
+					/>
+		</>
+	);
+	const audienceBody = (
+		<>
+					<Field
+						label="دسترسی"
+						hint={
+							server.public_allowed
+								? "بردینو اجازه داده این بازی برای همه نمایش داده شود؛ می‌توانی خصوصی هم نگهش داری."
+								: "بازی‌ها خصوصی‌اند: فقط کسی که لینک دعوت را دارد بازی می‌کند. برای نمایش در گیمنت برای همه، از پشتیبانی بردینو بخواه."
+						}
+					>
+						<select
+							value={d.access}
+							disabled={locked || !server.public_allowed}
+							onChange={(e) =>
+								set({ access: e.target.value as "public" | "private" })
+							}
+						>
+							{server.public_allowed ? <option value="public">عمومی (در گیمنت و دریافت سکه)</option> : null}
+							<option value="private">خصوصی (فقط با لینک دعوت)</option>
+						</select>
+					</Field>
+					<div className="gm-row-2">
+						<Field label="حداقل سن (اختیاری)">
+							<NumberInput
+								min={7}
+								max={120}
+								id={fieldId("audience.age_min")}
+								value={d.audience.age_min}
+								disabled={locked}
+								onValue={(n) => set({ audience: { ...d.audience, age_min: n } })}
+							/>
+						</Field>
+						<Field label="حداکثر سن (اختیاری)">
+							<NumberInput
+								min={7}
+								max={120}
+								id={fieldId("audience.age_max")}
+								value={d.audience.age_max}
+								disabled={locked}
+								onValue={(n) => set({ audience: { ...d.audience, age_max: n } })}
+							/>
+						</Field>
+					</div>
+					<Field
+						label="مخاطب"
+						hint="بر اساس اطلاعاتی که خود بازیکن در پروفایلش وارد کرده؛ بازیکن بدون آن اطلاعات، بازی‌های محدودشده را نمی‌بیند."
+					>
+						<select
+							id={fieldId("audience.gender")}
+								value={d.audience.gender}
+							disabled={locked}
+							onChange={(e) =>
+								set({
+									audience: {
+										...d.audience,
+										gender: e.target.value as "" | "M" | "F",
+									},
+								})
+							}
+						>
+							<option value="">همه</option>
+							<option value="F">خانم‌ها</option>
+							<option value="M">آقایان</option>
+						</select>
+					</Field>
+		</>
+	);
+	const scheduleBody = (
+		<>
+					<AvailabilitySetup
+						d={d}
+						options={options.data?.result}
+						category={server.category}
+						disabled={locked}
+						set={set}
+					/>
+		</>
+	);
+	const rewardsTop = (
+		<>
+					<div className="gm-row-2">
+						<Field label="جایزهٔ پایان (سکه)">
+							<NumberInput
+								min={0}
+								max={500}
+								fallback={0}
+								id={fieldId("finish_points")}
+								value={d.finish_points}
+								disabled={locked}
+								onValue={(n) => set({ finish_points: n ?? 0 })}
+							/>
+						</Field>
+						<Field label="هزینهٔ هر راهنمایی (درصد)">
+							<NumberInput
+								min={0}
+								max={100}
+								fallback={0}
+								id={fieldId("hint_penalty")}
+								value={d.hint_penalty}
+								disabled={locked}
+								onValue={(n) => set({ hint_penalty: n ?? 0 })}
+							/>
+						</Field>
+					</div>
+		</>
+	);
+	const completionField = (
+		<>
+					<Field
+						label="پیام پایان"
+						hint="بعد از آخرین مرحله به بازیکن نشان داده می‌شود."
+					>
+						<textarea
+							rows={2}
+							maxLength={1000}
+							value={d.completion_message}
+							disabled={locked}
+							onChange={(e) => set({ completion_message: e.target.value })}
+						/>
+					</Field>
+		</>
+	);
+	const rewardsBottom = (
+		<>
+					<Field
+						label="بودجهٔ سکهٔ جایزه‌ها"
+						hint="هنگام انتشار از کیف تو کنار گذاشته می‌شود؛ باقی‌مانده در پایان بازی برمی‌گردد."
+					>
+						<NumberInput
+							min={0}
+							max={10000000}
+							fallback={0}
+							id={fieldId("budget_points")}
+								value={d.budget_points}
+							disabled={locked}
+							onValue={(n) => set({ budget_points: n ?? 0 })}
+						/>
+					</Field>
+					<ul className="gm-budget-facts">
+						<li>
+							بیشترین جایزهٔ یک بازیکن: <b>{fa(run)}</b> سکه
+						</li>
+						<li>
+							{funded === null ? (
+								"این بازی سکه‌ای نمی‌دهد؛ بودجه لازم نیست."
+							) : (
+								<>
+									این بودجه جایزهٔ کامل <b>{fa(funded)}</b> بازیکن را می‌پردازد.
+								</>
+							)}
+						</li>
+						<li>
+							موجودی سکهٔ تو: <b>{fa(points.points ?? 0)}</b>
+						</li>
+					</ul>
+					{run > 0 && (d.budget_points || 0) < run ? (
+						<Notice>
+							بودجه دست‌کم باید به اندازهٔ جایزهٔ یک بازیکن ({fa(run)}) باشد.
+						</Notice>
+					) : null}
+		</>
+	);
+	// (the personal steps call it «فعال کردن»: the creator turns the approved game on; same action)
+	const stepsView = server.category === "personal" && !fullView;
+	const publishWord = stepsView ? "فعال کردن بازی" : "انتشار بازی";
+	const publishBlock = v?.status === "approved" ? (
+		<div className="gm-publish">
+							<p>
+								بردینو این نسخه را تأیید کرده است.
+								{v.fee_toman
+									? ` هزینهٔ انتشار: ${fa(v.fee_toman)} تومان${v.fee_paid ? " (پرداخت شد)" : ""}.`
+									: " انتشار هزینه‌ای ندارد."}
+								{v.budget_points
+									? ` با انتشار، ${fa(v.budget_points)} سکه برای جایزه‌ها از کیفت کنار گذاشته می‌شود.`
+									: ""}
+							</p>
+							{editedAfterApproval ? (
+								<Notice tone="warn">
+									بعد از تأیید، بازی را تغییر داده‌ای. «انتشار» همان نسخهٔ تأییدشده (نسخهٔ {fa(v.number)}) را منتشر
+									می‌کند، نه تغییرات تازه را؛ برای انتشار تغییرات، اول آن‌ها را برای بررسی بفرست.
+								</Notice>
+							) : null}
+							{server.next_publish === "continue" ? (
+								<div className="gm-choice-grid" role="radiogroup" aria-label="دورهٔ بازی">
+									<button type="button" role="radio" aria-checked={edition === "continue"} className="gm-choice" onClick={() => setEdition("continue")}>
+										<b>ادامهٔ همین دوره</b>
+										<small>تمدید یا اصلاح: بازیکنان و جدول همین دوره ادامه پیدا می‌کنند؛ کسی دوباره از اول بازی نمی‌کند.</small>
+									</button>
+									<button type="button" role="radio" aria-checked={edition === "new"} className="gm-choice" onClick={() => setEdition("new")}>
+										<b>دورهٔ تازه</b>
+										<small>همه می‌توانند دوباره بازی کنند و جدول تازه شروع می‌شود؛ نتیجهٔ دورهٔ {fa(server.edition)} همان‌طور می‌ماند.</small>
+									</button>
+								</div>
+							) : server.next_publish === "new_only" ? (
+								<Notice tone="info">
+									دورهٔ {fa(server.edition)} تمام شده و نتیجه‌اش ثبت شده است؛ این انتشار دورهٔ {fa(server.edition + 1)} را شروع می‌کند (بازیکنان و جدول تازه).
+								</Notice>
+							) : null}
+							{v.fee_toman && !v.fee_paid ? (
+								<button
+									type="button"
+									className="bd-action"
+									disabled={!!action.busy}
+									onClick={() => void pay()}
+								>
+									<Icon name="banknote" /> پرداخت هزینهٔ انتشار (
+									{fa(v.fee_toman)} تومان)
+								</button>
+							) : asking === "publish" ? (
+								<div className="my-hint-ask">
+									<span>
+										مطمئنی؟ بازی برای بازیکنان باز می‌شود (لینک دعوت از همین لحظه کار می‌کند)
+										{v.budget_points
+											? ` و ${fa(v.budget_points)} سکه کنار گذاشته می‌شود`
+											: ""}
+										.
+									</span>
+									<button
+										type="button"
+										className="bd-action"
+										disabled={!!action.busy}
+										onClick={() => void act("publish")}
+									>
+										{stepsView ? "فعالش کن" : "انتشار"}
+									</button>
+									<button
+										type="button"
+										className="bd-secondary"
+										onClick={() => setAsking(null)}
+									>
+										نه
+									</button>
+								</div>
+							) : (
+								<button
+									type="button"
+									className="bd-action"
+									disabled={!!action.busy}
+									onClick={() => setAsking("publish")}
+								>
+									<Icon name="rocket" /> {publishWord}
+								</button>
+							)}
+						</div>
+	) : null;
+	const secondaryActions = (
+		<>
+					<div className="gm-secondary-actions">
+						<button
+							type="button"
+							className="bd-text-btn"
+							disabled={!!action.busy}
+							onClick={() => void act("duplicate")}
+						>
+							<Icon name="copy" /> کپی این بازی
+						</button>
+						{server.status !== "archived" ? (
+							asking === "archive" ? (
+								<div className="my-hint-ask">
+									<span>
+										بایگانی یعنی پایان بازی برای همه؛ باقی‌ماندهٔ بودجه
+										برمی‌گردد. ادامه؟
+									</span>
+									<button
+										type="button"
+										className="bd-action"
+										onClick={() => void act("archive")}
+									>
+										بایگانی
+									</button>
+									<button
+										type="button"
+										className="bd-secondary"
+										onClick={() => setAsking(null)}
+									>
+										نه
+									</button>
+								</div>
+							) : (
+								<button
+									type="button"
+									className="bd-text-btn"
+									disabled={!!action.busy}
+									onClick={() => setAsking("archive")}
+								>
+									<Icon name="inbox" /> بایگانی
+								</button>
+							)
+						) : null}
+					</div>
+		</>
+	);
+	// ── the personal builder (2026-12-11): four steps instead of the tabs ──
+	if (server.category === "personal" && !fullView) {
+		const toUrl = (next: string) => window.history.replaceState(window.history.state, "", `${window.location.pathname}?step=${next}`);
+		const goStep = async (next: BuilderStep, only: string | null = null) => {
+			if (next === "choose") return;
+			setStepProblem(null);
+			if (next === "test" && !(await saveAll())) {
+				setStepProblem("آخرین تغییرها ذخیره نشد؛ اول ذخیره را درست کن، بعد امتحان کن.");
+				return;
+			}
+			setTestOnly(next === "test" ? only : null);
+			setStepState(next);
+			toUrl(next);
+			window.scrollTo({ top: 0 });
+		};
+		/** A problem's link: the field itself, opened and focused (its stage, or its section). */
+		const goTo = (path: string) => {
+			const spot = spotOf(path, d);
+			setStepState("personalize");
+			toUrl("personalize");
+			if (spot.kind === "stage") setOpen(spot.stage);
+			if (spot.kind === "section") setOpenSection(spot.section);
+			const target = spot.kind === "section" && !spot.id ? `gmb-sec-${spot.section}` : spot.id;
+			window.setTimeout(() => {
+				const el = document.getElementById(target ?? "") ?? (spot.kind === "stage" ? document.getElementById(`gm-stage-${spot.stage}`) : null);
+				el?.scrollIntoView({ block: "center" });
+				el?.focus({ preventScroll: true });
+			}, 150);
+		};
+		const lb = d.leaderboard?.preset ?? "none";
+		const a = d.availability;
+		const skipReason =
+			d.stages.some((x) => x.points) || d.finish_points || d.budget_points
+				? "تا وقتی بازی سکه جایزه می‌دهد، رد شدن ممکن نیست."
+				: lb !== "none"
+					? "تا وقتی بازی جدول رده‌بندی دارد، رد شدن ممکن نیست."
+					: "";
+		const sections: ExtraSection[] = [
+			{ key: "board", title: "رقابت و جدول", summary: lb === "none" ? "بدون جدول رده‌بندی" : "جدول رده‌بندی روشن است", body: boardBody },
+			{
+				key: "schedule",
+				title: "زمان‌بندی",
+				summary: [
+					d.starts_at ? `شروع ${dateTimeText(d.starts_at)}` : "از لحظهٔ فعال شدن",
+					a.expiry === "none" ? "بدون پایان خودکار" : a.expiry === "date" && d.ends_at ? `تا ${dateTimeText(d.ends_at)}` : a.duration_value ? `${fa(a.duration_value)} ${a.duration_unit === "months" ? "ماه" : "روز"} باز می‌ماند` : "",
+					d.capacity ? `حداکثر ${fa(d.capacity)} نفر` : "",
+				]
+					.filter(Boolean)
+					.join("، "),
+				body: scheduleBody,
+			},
+			{
+				key: "audience",
+				title: "مخاطب",
+				summary: [
+					d.access === "private" ? "خصوصی؛ فقط با لینک" : "عمومی",
+					d.audience.age_min || d.audience.age_max ? `سن ${fa(d.audience.age_min ?? 7)} تا ${d.audience.age_max ? fa(d.audience.age_max) : "…"}` : "",
+					d.audience.gender ? (d.audience.gender === "F" ? "خانم‌ها" : "آقایان") : "",
+				]
+					.filter(Boolean)
+					.join("، "),
+				body: audienceBody,
+			},
+			{
+				key: "rewards",
+				title: "جایزه و بودجه",
+				summary: run > 0 ? `تا ${fa(run)} سکه برای هر نفر، بودجه ${fa(d.budget_points || 0)}` : "بدون سکه؛ یک هدیه است",
+				body: (
+					<>
+						{rewardsTop}
+						{rewardsBottom}
+					</>
+				),
+			},
+		];
+		const saveLine = (
+			<span className={`gm-save gm-save-${save.state}`} role="status">
+				{saveText}
+			</span>
+		);
+		return (
+			<CreatorShell nav="games" title={d.title || "بازی بی‌نام"} actions={<span className={`bd-tag gm-st-${server.status}`}>{STATUS_LABEL[server.status]}</span>}>
+				<div className="gmb-top">
+					<Link href={GM.games} className="my-back">
+						<Icon name="arrow-left" /> بازی‌های من
+					</Link>
+					{saveLine}
+					<a className="bd-text-btn gmb-full" href={`${GM.game(server.id)}?view=full`}>
+						<Icon name="sliders-horizontal" /> ویرایشگر کامل
+					</a>
+				</div>
+				<StepBar current={step} reachable={["choose", "personalize", "test", "share"]} onGo={(x) => void goStep(x)} chooseHref={`${GM.create}?category=personal`} />
+				{stepProblem ? <Notice>{stepProblem}</Notice> : null}
+				{save.state === "failed" ? (
+					<Notice>
+						{saveText}{" "}
+						<button type="button" className="bd-text-btn" onClick={() => void saveAll()}>
+							دوباره امتحان کن
+						</button>
+					</Notice>
+				) : null}
+				{locked && step === "personalize" && server.status !== "archived" ? <Notice tone="info">این چالش در بررسی بردینو است و تا پایان بررسی ویرایش نمی‌شود.</Notice> : null}
+				{step === "personalize" ? (
+					fm && d.first_meeting ? (
+						<FirstMeetingEditor
+							choices={d.first_meeting}
+							title={d.title}
+							locked={locked}
+							problems={shownProblems}
+							onChange={(first_meeting) => set({ first_meeting })}
+							onTitle={(title) => set({ title })}
+							onNext={() => void goStep("test")}
+						/>
+					) : (
+						<Personalize
+							template={server.template}
+							d={d}
+							update={update}
+							locked={locked}
+							problems={shownProblems}
+							open={open}
+							setOpen={setOpen}
+							openSection={openSection}
+							setOpenSection={setOpenSection}
+							sections={sections}
+							skipReason={skipReason}
+							onTestStage={(stageId) => void goStep("test", stageId)}
+							onNext={() => void goStep("test")}
+							saveLine={saveLine}
+						/>
+					)
+				) : null}
+				{step === "test" ? (
+					<TestStep
+						gameId={server.id}
+						d={d}
+						only={testOnly}
+						onEdit={(stageId) => {
+							if (stageId) setOpen(stageId);
+							void goStep("personalize");
+							if (stageId) window.setTimeout(() => document.getElementById(`gm-stage-${stageId}`)?.scrollIntoView({ block: "start" }), 150);
+						}}
+						onWhole={() => void goStep("test")}
+						onNext={() => void goStep("share")}
+					/>
+				) : null}
+				{step === "share" ? (
+					<ShareStep
+						game={server}
+						d={d}
+						summary={[
+							["عنوان", d.title || "بی‌نام"],
+							["مرحله‌ها", `${fa(d.stages.length)} مرحله`],
+							["دسترسی", d.access === "private" ? "خصوصی؛ فقط با لینک دعوت" : "عمومی"],
+							["زمان", sections.find((x) => x.key === "schedule")?.summary || "از لحظهٔ فعال شدن"],
+							[
+								"هزینهٔ انتشار",
+								v && (v.status === "approved" || v.status === "published")
+									? v.fee_toman
+										? `${fa(v.fee_toman)} تومان${v.fee_paid ? " (پرداخت شد)" : ""}`
+										: "رایگان"
+									: "بعد از تأیید بردینو معلوم می‌شود؛ پیش از فعال کردن آن را می‌بینی",
+							],
+							[
+								"بودجهٔ جایزه",
+								(v && (v.status === "approved" || v.status === "published") ? (v.budget_points ?? d.budget_points) : d.budget_points)
+									? `${fa((v && (v.status === "approved" || v.status === "published") ? (v.budget_points ?? d.budget_points) : d.budget_points) || 0)} سکه از کیفت کنار گذاشته می‌شود`
+									: "بدون جایزهٔ سکه‌ای",
+							],
+						]}
+						problems={shownProblems}
+						locked={locked}
+						busy={!!action.busy}
+						message={action.message ? <Notice tone={action.ok ? "ok" : "warn"}>{action.message}</Notice> : null}
+						onSubmit={() => void act("submit")}
+						onGo={goTo}
+						onEdit={() => void goStep("personalize")}
+						publish={publishBlock}
+						share={<ShareBox info={share.data?.result} title={d.title} gameId={server.id} copyLabel="کپی لینک دعوت" />}
+						live={
+							live ? (
+								<>
+									<LiveTools game={server} busy={action.busy} onAct={(x) => void act(x)} />
+									{d.access === "private" ? (
+										<section className="bd-panel gmb-status" aria-label="پاسخ‌های بازیکن‌ها">
+											<Responses gameId={server.id} />
+										</section>
+									) : null}
+								</>
+							) : null
+						}
+						more={secondaryActions}
+					/>
+				) : null}
+			</CreatorShell>
+		);
+	}
 
 	return (
 		<CreatorShell
@@ -1297,6 +1603,11 @@ export default function Editor({ id }: { id: string }) {
 				<Link href={GM.games} className="my-back">
 					<Icon name="arrow-left" /> بازی‌های من
 				</Link>
+				{server.category === "personal" ? (
+					<a className="bd-text-btn" href={`${GM.game(server.id)}?step=personalize`}>
+						<Icon name="list" /> حالت قدم‌به‌قدم
+					</a>
+				) : null}
 				<span className={`gm-save gm-save-${save.state}`} role="status">
 					{saveText}
 				</span>
@@ -1519,14 +1830,7 @@ export default function Editor({ id }: { id: string }) {
 
 			{tab === "board" ? (
 				<Panel title="رقابت و جدول رده‌بندی">
-					<BoardSetup
-						value={d.leaderboard ?? { preset: "none" }}
-						options={options.data?.result}
-						category={server.category}
-						stages={d.stages.length}
-						disabled={locked}
-						onChange={(leaderboard) => set({ leaderboard })}
-					/>
+					{boardBody}
 					<button
 						type="button"
 						className="bd-action"
@@ -1539,73 +1843,8 @@ export default function Editor({ id }: { id: string }) {
 
 			{tab === "audience" ? (
 				<Panel title="مخاطب و زمان">
-					<Field
-						label="دسترسی"
-						hint={
-							server.public_allowed
-								? "بردینو اجازه داده این بازی برای همه نمایش داده شود؛ می‌توانی خصوصی هم نگهش داری."
-								: "بازی‌ها خصوصی‌اند: فقط کسی که لینک دعوت را دارد بازی می‌کند. برای نمایش در گیمنت برای همه، از پشتیبانی بردینو بخواه."
-						}
-					>
-						<select
-							value={d.access}
-							disabled={locked || !server.public_allowed}
-							onChange={(e) =>
-								set({ access: e.target.value as "public" | "private" })
-							}
-						>
-							{server.public_allowed ? <option value="public">عمومی (در گیمنت و دریافت سکه)</option> : null}
-							<option value="private">خصوصی (فقط با لینک دعوت)</option>
-						</select>
-					</Field>
-					<div className="gm-row-2">
-						<Field label="حداقل سن (اختیاری)">
-							<NumberInput
-								min={7}
-								max={120}
-								value={d.audience.age_min}
-								disabled={locked}
-								onValue={(n) => set({ audience: { ...d.audience, age_min: n } })}
-							/>
-						</Field>
-						<Field label="حداکثر سن (اختیاری)">
-							<NumberInput
-								min={7}
-								max={120}
-								value={d.audience.age_max}
-								disabled={locked}
-								onValue={(n) => set({ audience: { ...d.audience, age_max: n } })}
-							/>
-						</Field>
-					</div>
-					<Field
-						label="مخاطب"
-						hint="بر اساس اطلاعاتی که خود بازیکن در پروفایلش وارد کرده؛ بازیکن بدون آن اطلاعات، بازی‌های محدودشده را نمی‌بیند."
-					>
-						<select
-							value={d.audience.gender}
-							disabled={locked}
-							onChange={(e) =>
-								set({
-									audience: {
-										...d.audience,
-										gender: e.target.value as "" | "M" | "F",
-									},
-								})
-							}
-						>
-							<option value="">همه</option>
-							<option value="F">خانم‌ها</option>
-							<option value="M">آقایان</option>
-						</select>
-					</Field>
-					<AvailabilitySetup
-						d={d}
-						options={options.data?.result}
-						category={server.category}
-						disabled={locked}
-						set={set}
-					/>
+					{audienceBody}
+					{scheduleBody}
 					<button
 						type="button"
 						className="bd-action"
@@ -1618,75 +1857,9 @@ export default function Editor({ id }: { id: string }) {
 
 			{tab === "rewards" ? (
 				<Panel title="جایزه و بودجه">
-					<div className="gm-row-2">
-						<Field label="جایزهٔ پایان (سکه)">
-							<NumberInput
-								min={0}
-								max={500}
-								fallback={0}
-								value={d.finish_points}
-								disabled={locked}
-								onValue={(n) => set({ finish_points: n ?? 0 })}
-							/>
-						</Field>
-						<Field label="هزینهٔ هر راهنمایی (درصد)">
-							<NumberInput
-								min={0}
-								max={100}
-								fallback={0}
-								value={d.hint_penalty}
-								disabled={locked}
-								onValue={(n) => set({ hint_penalty: n ?? 0 })}
-							/>
-						</Field>
-					</div>
-					<Field
-						label="پیام پایان"
-						hint="بعد از آخرین مرحله به بازیکن نشان داده می‌شود."
-					>
-						<textarea
-							rows={2}
-							maxLength={1000}
-							value={d.completion_message}
-							disabled={locked}
-							onChange={(e) => set({ completion_message: e.target.value })}
-						/>
-					</Field>
-					<Field
-						label="بودجهٔ سکهٔ جایزه‌ها"
-						hint="هنگام انتشار از کیف تو کنار گذاشته می‌شود؛ باقی‌مانده در پایان بازی برمی‌گردد."
-					>
-						<NumberInput
-							min={0}
-							max={10000000}
-							fallback={0}
-							value={d.budget_points}
-							disabled={locked}
-							onValue={(n) => set({ budget_points: n ?? 0 })}
-						/>
-					</Field>
-					<ul className="gm-budget-facts">
-						<li>
-							بیشترین جایزهٔ یک بازیکن: <b>{fa(run)}</b> سکه
-						</li>
-						<li>
-							{funded === null ? (
-								"این بازی سکه‌ای نمی‌دهد؛ بودجه لازم نیست."
-							) : (
-								<>
-									این بودجه جایزهٔ کامل <b>{fa(funded)}</b> بازیکن را می‌پردازد.
-								</>
-							)}
-						</li>
-						<li>
-							موجودی سکهٔ تو: <b>{fa(points.points ?? 0)}</b>
-						</li>
-					</ul>
-					{run > 0 && (d.budget_points || 0) < run ? (
-						<Notice>
-							بودجه دست‌کم باید به اندازهٔ جایزهٔ یک بازیکن ({fa(run)}) باشد.
-						</Notice>
-					) : null}
+					{rewardsTop}
+					{completionField}
+					{rewardsBottom}
 					<button
 						type="button"
 						className="bd-action"
@@ -1754,86 +1927,7 @@ export default function Editor({ id }: { id: string }) {
 									: "فرستادن برای بررسی بردینو"}
 						</button>
 					) : null}
-					{v?.status === "approved" ? (
-						<div className="gm-publish">
-							<p>
-								بردینو این نسخه را تأیید کرده است.
-								{v.fee_toman
-									? ` هزینهٔ انتشار: ${fa(v.fee_toman)} تومان${v.fee_paid ? " (پرداخت شد)" : ""}.`
-									: " انتشار هزینه‌ای ندارد."}
-								{v.budget_points
-									? ` با انتشار، ${fa(v.budget_points)} سکه برای جایزه‌ها از کیفت کنار گذاشته می‌شود.`
-									: ""}
-							</p>
-							{editedAfterApproval ? (
-								<Notice tone="warn">
-									بعد از تأیید، بازی را تغییر داده‌ای. «انتشار» همان نسخهٔ تأییدشده (نسخهٔ {fa(v.number)}) را منتشر
-									می‌کند، نه تغییرات تازه را؛ برای انتشار تغییرات، اول آن‌ها را برای بررسی بفرست.
-								</Notice>
-							) : null}
-							{server.next_publish === "continue" ? (
-								<div className="gm-choice-grid" role="radiogroup" aria-label="دورهٔ بازی">
-									<button type="button" role="radio" aria-checked={edition === "continue"} className="gm-choice" onClick={() => setEdition("continue")}>
-										<b>ادامهٔ همین دوره</b>
-										<small>تمدید یا اصلاح: بازیکنان و جدول همین دوره ادامه پیدا می‌کنند؛ کسی دوباره از اول بازی نمی‌کند.</small>
-									</button>
-									<button type="button" role="radio" aria-checked={edition === "new"} className="gm-choice" onClick={() => setEdition("new")}>
-										<b>دورهٔ تازه</b>
-										<small>همه می‌توانند دوباره بازی کنند و جدول تازه شروع می‌شود؛ نتیجهٔ دورهٔ {fa(server.edition)} همان‌طور می‌ماند.</small>
-									</button>
-								</div>
-							) : server.next_publish === "new_only" ? (
-								<Notice tone="info">
-									دورهٔ {fa(server.edition)} تمام شده و نتیجه‌اش ثبت شده است؛ این انتشار دورهٔ {fa(server.edition + 1)} را شروع می‌کند (بازیکنان و جدول تازه).
-								</Notice>
-							) : null}
-							{v.fee_toman && !v.fee_paid ? (
-								<button
-									type="button"
-									className="bd-action"
-									disabled={!!action.busy}
-									onClick={() => void pay()}
-								>
-									<Icon name="banknote" /> پرداخت هزینهٔ انتشار (
-									{fa(v.fee_toman)} تومان)
-								</button>
-							) : asking === "publish" ? (
-								<div className="my-hint-ask">
-									<span>
-										مطمئنی؟ بازی برای بازیکنان باز می‌شود
-										{v.budget_points
-											? ` و ${fa(v.budget_points)} سکه کنار گذاشته می‌شود`
-											: ""}
-										.
-									</span>
-									<button
-										type="button"
-										className="bd-action"
-										disabled={!!action.busy}
-										onClick={() => void act("publish")}
-									>
-										انتشار
-									</button>
-									<button
-										type="button"
-										className="bd-secondary"
-										onClick={() => setAsking(null)}
-									>
-										نه
-									</button>
-								</div>
-							) : (
-								<button
-									type="button"
-									className="bd-action"
-									disabled={!!action.busy}
-									onClick={() => setAsking("publish")}
-								>
-									<Icon name="rocket" /> انتشار بازی
-								</button>
-							)}
-						</div>
-					) : null}
+					{publishBlock}
 					<ShareBox info={share.data?.result} title={d.title} gameId={server.id} copyLabel={fm ? "لینک بازی رو کپی کن" : "کپی لینک"} />
 					{live ? (
 						<LiveTools
@@ -1845,49 +1939,7 @@ export default function Editor({ id }: { id: string }) {
 					{action.message ? (
 						<Notice tone={action.ok ? "ok" : "warn"}>{action.message}</Notice>
 					) : null}
-					<div className="gm-secondary-actions">
-						<button
-							type="button"
-							className="bd-text-btn"
-							disabled={!!action.busy}
-							onClick={() => void act("duplicate")}
-						>
-							<Icon name="copy" /> کپی این بازی
-						</button>
-						{server.status !== "archived" ? (
-							asking === "archive" ? (
-								<div className="my-hint-ask">
-									<span>
-										بایگانی یعنی پایان بازی برای همه؛ باقی‌ماندهٔ بودجه
-										برمی‌گردد. ادامه؟
-									</span>
-									<button
-										type="button"
-										className="bd-action"
-										onClick={() => void act("archive")}
-									>
-										بایگانی
-									</button>
-									<button
-										type="button"
-										className="bd-secondary"
-										onClick={() => setAsking(null)}
-									>
-										نه
-									</button>
-								</div>
-							) : (
-								<button
-									type="button"
-									className="bd-text-btn"
-									disabled={!!action.busy}
-									onClick={() => setAsking("archive")}
-								>
-									<Icon name="inbox" /> بایگانی
-								</button>
-							)
-						) : null}
-					</div>
+					{secondaryActions}
 				</Panel>
 			) : null}
 
@@ -1921,7 +1973,7 @@ function ShareBox({ info, title, copyLabel, gameId }: { info: ShareInfo | undefi
 				{invite
 					? info.active
 						? "فقط کسانی که این لینک یا QR را دارند وارد بازی می‌شوند. با نسخه‌های بعدی هم همین می‌ماند."
-						: "این لینک ثابت است و از همین حالا می‌توانی بفرستی یا چاپ کنی؛ بعد از انتشار بازی کار می‌کند."
+						: "این دعوت ثابت است و از همین حالا می‌توانی بفرستی یا چاپ کنی؛ بعد از فعال شدن بازی قابل بازی می‌شود (همین لینک و همین QR)."
 					: info.active
 						? "هر کسی با این لینک یا QR مستقیم به صفحهٔ بازی می‌رسد."
 						: "بازی الان باز نیست؛ این لینک وقتی بازی باز است کار می‌کند."}
