@@ -17,9 +17,6 @@ import useThemeModeStore, { type BdStyle } from "@libs/uiHooks/useThemeModeStore
 /** The Android app (Bordino_Mobile) only wraps this site, so website changes reach it without an update. */
 const APK_HREF = "/download/bordino.apk";
 
-/** How to make a birthday game with Game Master (a 90 s screen recording, 720×1280, in public/). */
-const MAKE_VIDEO = { src: "/bd/video/birthday-game.mp4", poster: "/bd/video/birthday-game.jpg" };
-
 /** Inside the Android app or an installed PWA there is nothing left to install. */
 function useInstalled() {
 	const [installed, setInstalled] = useState(false);
@@ -77,8 +74,6 @@ function useClientReady() {
 	);
 }
 
-/** The birthday template, ready to make (the public «ساخت بازی تولد» button). */
-const BIRTHDAY = "/pwa/gm/new?template=birthday";
 
 export default function Landing() {
 	const style = useBdStyle();
@@ -96,7 +91,6 @@ export default function Landing() {
 				<Brand href={R.landing} />
 				<nav className="bd-header-links" aria-label="بخش‌های صفحه">
 					<a href="#games">بازی‌ها</a>
-					<a href="#make">بازی خودت را بساز</a>
 					{!installed && <a href="#app">نصب برنامه</a>}
 					<Link href={R.rules}>راهنما</Link>
 				</nav>
@@ -133,79 +127,6 @@ export default function Landing() {
 					<Art name="hero" eager />
 				</section>
 				<GameShowcase />
-				<section className="bd-how" id="how">
-					<div className="bd-section-head">
-						<h2>
-							از یک بازی ساده
-							<br />
-							شروع می‌شود.
-						</h2>
-					</div>
-					<div className="bd-steps">
-						<div className="bd-step">
-							<span className="bd-step-num">۰۱</span>
-							<h3>بازی انتخاب کن</h3>
-							<p>دور، پانتومیم، جاسوس، حکم، سودوکو، ۲۰۴۸، انفجار، مرغ فراری، فال و معمای شهری.</p>
-						</div>
-						<div className="bd-step">
-							<span className="bd-step-num">۰۲</span>
-							<h3>سکه جمع کن</h3>
-							<p>با بازی و همراهی روزانه، سکه‌های تو بیشتر می‌شوند.</p>
-						</div>
-						<div className="bd-step">
-							<span className="bd-step-num">۰۳</span>
-							<h3>سکه‌ها را استفاده کن</h3>
-							<p>بلیت قرعه‌کشی یا فرصت گردونه را انتخاب کن.</p>
-						</div>
-					</div>
-				</section>
-				<section className="bd-how bd-make" id="make" aria-labelledby="make-title">
-					<div className="bd-section-head">
-						<h2 id="make-title">
-							بازی خودت را بساز؛
-							<br />
-							مثلاً برای تولد یک دوست
-						</h2>
-					</div>
-					<div className="bd-make-row">
-						{/* (downloaded only when played: preload none, a poster frame first) */}
-						<video
-							className="bd-make-video"
-							controls
-							playsInline
-							preload="none"
-							poster={MAKE_VIDEO.poster}
-							width={720}
-							height={1280}
-							aria-label="ویدیوی آموزش ساخت بازی تولد با گیم مستر"
-						>
-							<source src={MAKE_VIDEO.src} type="video/mp4" />
-						</video>
-						<div className="bd-make-copy">
-							<p>
-								با گیم مستر چند سرنخ می‌نویسی که آخرش به هدیهٔ تولد می‌رسد؛ بعد لینک دعوت یا QR آن را برای دوستت می‌فرستی. فقط کسی که لینک را دارد وارد بازی می‌شود.
-							</p>
-							<ol className="bd-make-steps">
-								<li>
-									<b>۱</b> «ساخت بازی تولد» را بزن؛ قالب «تولد معمایی» آماده است.
-								</li>
-								<li>
-									<b>۲</b> سرنخ‌ها، پیام خودت و جای هدیه را بنویس و امتحانش کن.
-								</li>
-								<li>
-									<b>۳</b> برای بررسی بردینو بفرست؛ بعد از تأیید، منتشرش کن.
-								</li>
-								<li>
-									<b>۴</b> لینک دعوت یا QR را برای دوستت بفرست.
-								</li>
-							</ol>
-							{/* Straight to the birthday template (after the sign-in, when needed): product review 2026-11-27. */}
-							<Link className="bd-action" href={isLoggedIn ? BIRTHDAY : R.login} onClick={() => !isLoggedIn && rememberDestination(BIRTHDAY)}>
-								ساخت بازی تولد <Icon name="gift" />
-							</Link>
-						</div>
-					</div>
-				</section>
 				{!installed && (
 					<section className="bd-how bd-get-app" id="app" aria-labelledby="get-app-title">
 						<div className="bd-section-head">
