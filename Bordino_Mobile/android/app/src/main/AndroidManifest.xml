@@ -65,6 +65,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- «کارت پستال» (app 1.9, 2026-12-12): a voice note recorded on the card's page (getUserMedia in the
+         WebView; Capacitor asks for both when the page asks for the microphone, and denies without them). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Pushe adds the advertising-id permission; notifications do not need it. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

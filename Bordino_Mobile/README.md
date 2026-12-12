@@ -48,6 +48,9 @@ to uninstall the app before they can install a new version. Keep a copy somewher
 - Full screen (app 1.8): the status bar is hidden on Android 11+ (swipe down shows it for a moment); older
   Android keeps it, because hiding it there stops the page resizing for the keyboard. Android 15+ opts out of
   forced edge-to-edge (`res/values-v35/styles.xml`), so a camera cutout gets a black strip, never page content.
+- Microphone (app 1.9): `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS`, asked only when a page records (the
+  «کارت پستال» voice note). Capacitor's WebChromeClient asks Android for both and denies the page without them,
+  so apps before 1.9 can only pick an audio file; the site tells them to update.
 - Offline: the app shows `www/offline.html` and reloads by itself when the connection is back.
 - iPhone: there is no iOS build (needs a Mac + Apple developer account); the landing page shows
   «Add to Home Screen» steps instead, which installs the PWA.

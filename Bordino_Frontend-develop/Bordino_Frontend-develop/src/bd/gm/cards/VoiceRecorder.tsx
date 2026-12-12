@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { updateUrl } from "../../BackButton";
 import Icon from "../../Icon";
 import { fa } from "../../format";
 import { Notice } from "../../ui";
@@ -23,6 +24,15 @@ function recordType(): { mime: string; ext: string } | null {
 	] as const)
 		if (MediaRecorder.isTypeSupported?.(mime)) return { mime, ext };
 	return { mime: "", ext: "webm" };
+}
+
+/** Inside the Bordino Android app: "old" before 1.9, which has no microphone permission (its page can
+ * only pick a file). null outside the app. */
+function bordinoApp(): "old" | "ok" | null {
+	if (typeof navigator === "undefined") return null;
+	const m = /BordinoApp\/(\d+)(?:\.(\d+))?/.exec(navigator.userAgent);
+	if (!m) return null;
+	return Number(m[1]) * 100 + Number(m[2] ?? 0) < 109 ? "old" : "ok";
 }
 
 /** How long a picked file plays (its metadata), or null when the phone cannot read it. */
@@ -68,7 +78,8 @@ export default function VoiceRecorder({
 	const started = useRef(0);
 	const timer = useRef<number | null>(null);
 	const picker = useRef<HTMLInputElement>(null);
-	const canRecord = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && !!recordType();
+	const app = bordinoApp();
+	const canRecord = app !== "old" && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && !!recordType();
 
 	const stopTracks = () => {
 		stream.current?.getTracks().forEach((t) => t.stop());
@@ -102,7 +113,11 @@ export default function VoiceRecorder({
 			stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
 		} catch {
 			setState("idle");
-			setProblem("اجازهٔ میکروفون داده نشد. از تنظیمات مرورگر اجازه بده، یا پایین «فایل صوتی» رو بزن و یه صدای ضبط‌شده انتخاب کن.");
+			setProblem(
+				app
+					? "اجازهٔ میکروفون داده نشد. از تنظیمات گوشی › برنامه‌ها › بردینو › مجوزها، میکروفون رو روشن کن؛ یا «فایل صوتی» رو بزن و یه صدای ضبط‌شده انتخاب کن."
+					: "اجازهٔ میکروفون داده نشد. از تنظیمات مرورگر اجازه بده، یا «فایل صوتی» رو بزن و یه صدای ضبط‌شده انتخاب کن.",
+			);
 			return;
 		}
 		const chunks: Blob[] = [];
@@ -187,7 +202,16 @@ export default function VoiceRecorder({
 					</button>
 				) : null}
 			</div>
-			<small className="bd-muted">{canRecord ? `تا ${fa(maxSeconds)} ثانیه؛ بعدش خودش تموم می‌شه.` : "این‌جا ضبط مستقیم نمی‌شه؛ یه صدای ضبط‌شده (تا یه دقیقه) انتخاب کن."}</small>
+			{app === "old" ? (
+				<small className="bd-muted">
+					برای ضبط صدا توی اپ، نسخهٔ جدید اپ بردینو رو بگیر؛ تا اون موقع یه صدای ضبط‌شده (تا یه دقیقه) انتخاب کن.{" "}
+					<a href={updateUrl()} target="_blank" rel="noopener noreferrer">
+						دریافت نسخهٔ جدید
+					</a>
+				</small>
+			) : (
+				<small className="bd-muted">{canRecord ? `تا ${fa(maxSeconds)} ثانیه؛ بعدش خودش تموم می‌شه.` : "این‌جا ضبط مستقیم نمی‌شه؛ یه صدای ضبط‌شده (تا یه دقیقه) انتخاب کن."}</small>
+			)}
 			<input
 				ref={picker}
 				type="file"
