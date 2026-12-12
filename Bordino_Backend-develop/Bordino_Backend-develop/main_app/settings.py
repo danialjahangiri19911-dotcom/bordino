@@ -368,6 +368,11 @@ PUSHE_APP_ID = get_env_value("PUSHE_APP_ID", default_value="")
 KAVENEGAR_API_KEY = get_env_value("KAVENEGAR_API_KEY")
 KAVENEGAR_OTP_TEMPLATE = get_env_value("KAVENEGAR_OTP_TEMPLATE", default_value="otp")
 
+# Game Master's AI text writer on the dev box, reached through the prod → dev tunnel (apps/gamemaster/ai_writer.py,
+# deploy/gm-writer). Unset: the option is not offered.
+GM_AI_WRITER_URL = get_env_value("GM_AI_WRITER_URL", default_value="")
+GM_AI_WRITER_SECRET = get_env_value("GM_AI_WRITER_SECRET", default_value="")
+
 # Admin login = SMS code to these numbers only (apps/user_management/admin_otp.py).
 # Empty list → nobody can log in to /admin/. ADMIN_PASSWORD_LOGIN=true restores the
 # stock password form (break-glass).

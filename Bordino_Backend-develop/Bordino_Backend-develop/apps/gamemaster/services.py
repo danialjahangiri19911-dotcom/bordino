@@ -47,6 +47,10 @@ DEFAULTS = {
     "GM_SMS_TEMPLATE_PUBLISHED": "gmPublished",
     # How many games a creator may have open (not archived) at once.
     "GM_MAX_OPEN_GAMES": 10,
+    # «متن‌ها رو هوش مصنوعی بنویسه» (2026-12-12, ai_writer.py): "on" offers it while the writer on the dev
+    # box answers (settings GM_AI_WRITER_URL/SECRET); "off" hides it. Writes per creator per day.
+    "GM_AI_WRITER": "on",
+    "GM_AI_PER_DAY": 10,
     # Image uploads per creator: per day and in all (each ≤5 MB).
     "GM_MAX_UPLOADS_PER_DAY": 60,
     "GM_MAX_UPLOADS_TOTAL": 500,
@@ -244,9 +248,10 @@ def owned(user, game_id, lock: bool = False) -> Game:
 # ── drafts ──
 
 
-def create_game(user, category: str, template: str | None = None, title: str = "", about=None, photos=None) -> Game:
+def create_game(user, category: str, template: str | None = None, title: str = "", about=None, photos=None, ai: bool = False) -> Game:
     """A new draft: empty, from a template, or (a personal template with «برای کیه؟» answers: `about`,
-    and up to three of the creator's uploaded `photos`) already written for that person (quick.py)."""
+    and up to three of the creator's uploaded `photos`) already written for that person (quick.py).
+    `ai`: its texts are then written again by Claude in the background (ai_writer.py)."""
     p = creator(user)
     if category not in Game.Category.values:
         raise GameMasterError("نوع بازی را انتخاب کن.")
@@ -275,6 +280,10 @@ def create_game(user, category: str, template: str | None = None, title: str = "
         owner=p, category=category, template=template or "", title=definition["title"], draft=definition, draft_saved_at=timezone.now()
     )
     audit(game, user, "create", template=template or "")
+    if about is not None and ai:
+        from apps.gamemaster import ai_writer, quick  # pylint: disable=import-outside-toplevel
+
+        ai_writer.start(game, quick.answers(template, about))
     return game
 
 

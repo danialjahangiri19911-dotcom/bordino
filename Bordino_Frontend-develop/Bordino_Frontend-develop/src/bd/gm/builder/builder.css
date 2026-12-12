@@ -407,3 +407,45 @@
 	#bordino-directions .gmq-pick-side > :is(.gmb-template-draft) { order: 3; }
 	#bordino-directions .gmq-pick-side > :is(.bd-notice, [role="alert"]) { order: 10; }
 }
+
+/* ── «متن‌ها رو هوش مصنوعی بنویسه» (2026-12-12, ai_writer.py) ── */
+#bordino-directions .gmq-ai { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--bd-border); background: var(--bd-bg); }
+#bordino-directions .gmq-ai-on { border-style: solid; border-color: color-mix(in srgb, var(--bd-accent) 55%, var(--bd-border)); background: var(--bd-tint); }
+#bordino-directions .gmq-ai small { line-height: 1.8; }
+#bordino-directions .gmq-ai-switch { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--bd-fg); font: inherit; font-weight: 700; text-align: start; cursor: pointer; }
+#bordino-directions .gmq-ai-switch:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 4px; border-radius: 10px; }
+#bordino-directions .gmq-ai-icon { display: grid; place-items: center; flex: none; inline-size: 34px; block-size: 34px; border-radius: 10px; background: var(--bd-surface); color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .gmq-ai-label { flex: 1; min-inline-size: 0; }
+#bordino-directions .gmq-ai-track { position: relative; flex: none; inline-size: 46px; block-size: 26px; border-radius: 999px; background: var(--bd-border); transition: background .2s; }
+#bordino-directions .gmq-ai-track > span { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: inset-inline-start .2s; }
+#bordino-directions .gmq-ai-switch[aria-checked="true"] .gmq-ai-track { background: var(--bd-accent); }
+#bordino-directions .gmq-ai-switch[aria-checked="true"] .gmq-ai-track > span { inset-inline-start: 23px; }
+#bordino-directions .st-brutal .gmq-ai-on { box-shadow: 3px 3px 0 var(--bd-fg); }
+#bordino-directions .st-brutal .gmq-ai-track { border: 2px solid var(--bd-fg); }
+#bordino-directions .st-brutal .gmq-ai-track > span { inset-block-start: 1px; inset-inline-start: 1px; }
+#bordino-directions .st-brutal .gmq-ai-switch[aria-checked="true"] .gmq-ai-track > span { inset-inline-start: 21px; }
+#bordino-directions .st-neon .gmq-ai-on { box-shadow: 0 0 14px color-mix(in srgb, var(--bd-accent) 30%, transparent); }
+#bordino-directions .st-neu .gmq-ai { border-color: transparent; box-shadow: inset 3px 3px 8px var(--bd-lo, #d5d7de), inset -3px -3px 8px var(--bd-hi, #fff); }
+
+#bordino-directions .gmq-writing { display: grid; justify-items: center; gap: 12px; max-inline-size: 460px; margin: 6vh auto 0; padding: 28px 20px; text-align: center; border-radius: var(--bd-radius, 16px); background: var(--bd-surface); border: 1px solid var(--bd-border); }
+#bordino-directions .gmq-writing h2 { margin: 0; font-size: 19px; }
+#bordino-directions .gmq-writing p { margin: 0; line-height: 1.9; }
+#bordino-directions .gmq-writing-icon { display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 20px; background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .gmq-writing-icon svg { inline-size: 30px; block-size: 30px; animation: gmq-glow 1.6s ease-in-out infinite; }
+#bordino-directions .gmq-writing-dots { display: flex; gap: 6px; }
+#bordino-directions .gmq-writing-dots span { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--bd-accent); animation: gmq-dot 1.2s ease-in-out infinite; }
+#bordino-directions .gmq-writing-dots span:nth-child(2) { animation-delay: .2s; }
+#bordino-directions .gmq-writing-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes gmq-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+@keyframes gmq-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+	#bordino-directions .gmq-writing-icon svg, #bordino-directions .gmq-writing-dots span { animation: none; }
+}
+#bordino-directions .st-neu .gmq-writing { border-color: transparent; box-shadow: 6px 6px 16px var(--bd-lo, #d5d7de), -6px -6px 16px var(--bd-hi, #fff); }
+#bordino-directions .st-brutal .gmq-writing { border: 2px solid var(--bd-fg); box-shadow: 4px 4px 0 var(--bd-fg); }
+
+#bordino-directions .gmq-ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-inline-size: 520px; margin: 0 auto 14px; padding: 10px 12px; border-radius: 12px; background: var(--bd-tint); color: var(--bd-fg); font-size: 14px; line-height: 1.8; }
+#bordino-directions .gmq-ai-bar > svg { flex: none; color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .gmq-ai-bar > span { flex: 1; min-inline-size: 12em; }
+#bordino-directions .gmq-ai-bar-off { background: var(--bd-bg); border: 1px solid var(--bd-border); }
+#bordino-directions .gmq-ai-again { margin-inline-start: auto; min-block-size: 40px; font-weight: 700; }

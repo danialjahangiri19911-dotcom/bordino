@@ -147,6 +147,11 @@ def _clean(template: str, about) -> dict:
     return out
 
 
+def answers(template: str, about) -> dict:
+    """The checked answers build() writes from (ai_writer.py writes from the same)."""
+    return _clean(template, about)
+
+
 def _greet(a: dict) -> str:
     """«سارا عزیزم», «سارا جان» or the name alone."""
     word = {"love": "عزیزم", "friend": "جان", "family": "جان"}.get(a.get("relation", ""), "")

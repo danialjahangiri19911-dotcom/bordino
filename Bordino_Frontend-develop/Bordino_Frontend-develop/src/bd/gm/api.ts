@@ -259,6 +259,7 @@ export interface GameFull extends GameSummary {
 	max_run_points: number;
 	budget?: { reserved: number; spent: number; released: number; left: number };
 	invite_url?: string;
+	ai?: AiState | null;
 	/** What publishing the approved version does: the first edition, the same edition goes on (or a
 	 * new one if chosen), or only a new edition (the last one is over for good). */
 	next_publish: "first" | "continue" | "new_only";
@@ -277,6 +278,19 @@ export interface Template {
 	editor?: string;
 	/** «برای کیه؟» (2026-12-12): the questions that write this template for one person. */
 	form?: QuickField[] | null;
+	/** «متن‌ها رو هوش مصنوعی بنویسه» can be offered now (the writer answers; apps/gamemaster/ai_writer.py). */
+	ai?: boolean;
+}
+
+/** The AI writing of a game's texts: in the background, after the game was made (ai_writer.py). */
+export interface AiState {
+	state: "writing" | "done" | "failed";
+	/** (failed) unavailable | limit | busy | refused | writer | edited | checks | nothing | timeout | gone */
+	reason?: string;
+	kept?: number;
+	total?: number;
+	/** «یه نسخهٔ دیگه بنویس» is possible now. */
+	again: boolean;
 }
 
 /** One question of «برای کیه؟» (apps/gamemaster/quick.py). */
@@ -321,7 +335,8 @@ export const useTemplates = () => useQuery<ResponseApiData<{ templates: Template
 export const useMyGames = () => useQuery<ResponseApiData<{ games: GameSummary[]; counts: Record<string, number> }>>({ url: `${GM}games/`, headers: true });
 export const useDashboard = () =>
 	useQuery<ResponseApiData<{ by_status: Record<string, number>; players: number; completed: number }>>({ url: `${GM}dashboard/`, headers: true });
-export const useGame = (id: string) => useQuery<ResponseApiData<{ game: GameFull }>>({ url: `${GM}games/${id}/`, headers: true });
+export const useGame = (id: string, refetchInterval?: number | false) =>
+	useQuery<ResponseApiData<{ game: GameFull }>>({ url: `${GM}games/${id}/`, headers: true, refetchInterval });
 export const useAnalytics = (id: string) => useQuery<ResponseApiData<{ analytics: Analytics | null }>>({ url: `${GM}games/${id}/analytics/`, headers: true });
 export const useGmOptions = () => useQuery<ResponseApiData<GmOptions>>({ url: `${GM}options/`, headers: true });
 export const useGameBoard = (id: string, enabled = true) => useQuery<ResponseApiData<{ board: Board | null }>>({ url: `${GM}games/${id}/leaderboard/`, headers: true, enabled });
@@ -345,10 +360,10 @@ export const buildFirstMeeting = (choices: FirstMeetingChoices, title: string) =
 	call<{ definition: Definition; problems: Record<string, string> }>("post", `${GM}templates/first_meeting/build/`, { choices, title });
 export const createGame = (category: Category, template: string | null) => call<{ game: GameFull }>("post", `${GM}games/`, { category, template });
 /** «برای کیه؟»: the game already written for that person from the answers (and up to three photos). */
-export const createQuickGame = (template: string, about: QuickAnswers, photos: string[]) =>
-	call<{ game: GameFull }>("post", `${GM}games/`, { category: "personal", template, about, photos });
+export const createQuickGame = (template: string, about: QuickAnswers, photos: string[], ai = false) =>
+	call<{ game: GameFull }>("post", `${GM}games/`, { category: "personal", template, about, photos, ai });
 export const saveDraft = (id: string, draft: Definition) => call<{ game: GameFull }>("patch", `${GM}games/${id}/`, { draft });
-export type GameAction = "submit" | "publish" | "pause" | "resume" | "archive" | "duplicate";
+export type GameAction = "submit" | "publish" | "pause" | "resume" | "archive" | "duplicate" | "ai-write";
 export const gameAction = (id: string, action: GameAction, data: { new_edition?: boolean } = {}) =>
 	call<{ game: GameFull | null }>("post", `${GM}games/${id}/${action}/`, data);
 export const previewStage = (id: string, data: { stage: string; answer?: string; code?: string; lat?: number; lng?: number; accuracy?: number; simulate_location?: boolean }) =>

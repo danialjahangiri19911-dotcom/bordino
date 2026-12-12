@@ -114,7 +114,7 @@ if (run('Q5')) {
   const end = await b.text('.gmq-full-body .env-note');
   const actions = await b.ev(`[...document.querySelectorAll('.gmq-full-end a')].map(a=>a.textContent.trim()+'>'+a.getAttribute('href')).join(' | ')`);
   await b.shot('q5-preview-end', true);
-  ok('Q5 «بساز و ببین» makes one written game and opens it full screen', path === `/pwa/gm/games/${gid}/preview` && d.stages?.[0]?.answers?.[0] === 'کافه نارنج' && /سالگردمون/.test(d.story) && d.presenter === 'علی' && d.cover && d.stages?.[0]?.image && String(focus).startsWith('H1') && /از طرف علی/.test(intro) && cover && bareNav === 0,
+  ok('Q5 «بساز و ببین» makes one written game and opens it full screen', path === `/pwa/gm/games/${gid}/preview?new=1` && d.stages?.[0]?.answers?.[0] === 'کافه نارنج' && /سالگردمون/.test(d.story) && d.presenter === 'علی' && d.cover && d.stages?.[0]?.image && String(focus).startsWith('H1') && /از طرف علی/.test(intro) && cover && bareNav === 0,
     `path=${path} answer=${d.stages?.[0]?.answers} story=«${d.story}» cover=${d.cover} img=${d.stages?.[0]?.image} focus=${focus} chrome=${bareNav}`);
   ok('Q5 play-through checks answers (Arabic letters/spaces too) and ends on edit / send', /نه، این نیست/.test(wrong || '') && /پیدا کردی/.test(end || '') && /عوض کن>.*step=personalize/.test(actions) && /بفرست>.*step=share/.test(actions), `wrong=${wrong} end=«${end}» actions=${actions}`);
   await b.click('.gmq-full-end a', 'بفرست'); await sleep(5000);

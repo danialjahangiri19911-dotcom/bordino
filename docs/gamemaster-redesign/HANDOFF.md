@@ -205,3 +205,37 @@ Screenshots: `shots/quick-*.jpg`.
 - Free personal games still go through the one-minute review.
 - Friends need an account to play.
 - No AI writing: the texts are pre-written variants.
+
+## 9. Phase 2: AI writing of the texts (2026-12-12)
+
+The owner chose only this from Phase 2 («only AI if it is available, put its option»). Sign-in before making a game, the review and player accounts are unchanged.
+
+### What the creator gets
+- **Switch:** «برای کیه؟» has a «متن‌ها رو هوش مصنوعی بنویسه» switch, on by default.
+  - It is offered only while the writer answers.
+  - It covers birthday, «شاید ندونی…» and «شاهد دوم», not «اولین دیدار», because that game rewrites its texts on every save.
+- **Preview:** the preview waits on «دارم متن‌ها رو برات می‌نویسم…», or shows our texts at once with «منتظر نمی‌مونم».
+  - After the writing, a line says the AI wrote the texts and offers «یه نسخهٔ دیگه بنویس».
+  - If the writing fails, a sentence says so and our pre-written texts stay.
+
+### How it works
+- **The game is never at risk.** The game is always made first with the pre-written texts. The background task `gamemaster_ai_write` then asks the writer.
+- **Every text is checked.** `ai_writer.check()` keeps our text whenever the new one:
+  - names an answer the player hasn't found yet,
+  - drops the gift's place or the café and time,
+  - is too long,
+  - or has brackets or links.
+- **Answers, options and hints are never touched.** A game changed meanwhile is left alone.
+
+### Where the writer runs
+The writer is `deploy/gm-writer/writer.py`, using Claude Haiku 5.5 on the dev box in France. Prod reaches it through the studio tunnel; setup is in `deploy/gm-writer/README.md`.
+
+### Limits and off switch
+- 10 writes per creator per day (`GM_AI_PER_DAY`).
+- 300 writes a day in total (the writer's own cap).
+- Turn it off with `GM_AI_WRITER` = off.
+
+### Tests
+- `apps/gamemaster/tests_ai.py`: 11 tests.
+- `deploy/gm-writer/test_writer.py`: 5 tests, run against `fake_claude.py`.
+- `acceptance/gm-ai.mjs`: 9 browser checks.

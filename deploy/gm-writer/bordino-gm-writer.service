@@ -1,0 +1,22 @@
+[Unit]
+Description=Bordino Game Master AI text writer (Claude; reached from prod over the studio tunnel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/bordino-gm-writer.env
+WorkingDirectory=/opt/bordino-gm-writer
+ExecStart=/opt/bordino-gm-writer/.venv/bin/python /opt/bordino-gm-writer/writer.py
+Restart=on-failure
+RestartSec=5
+DynamicUser=no
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/bordino-gm-writer
+ProtectHome=yes
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

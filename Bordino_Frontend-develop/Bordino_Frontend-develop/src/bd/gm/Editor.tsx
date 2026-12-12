@@ -1051,6 +1051,7 @@ export default function Editor({ id }: { id: string }) {
 				resume: "دوباره باز شد.",
 				archive: "بایگانی شد؛ باقی‌ماندهٔ بودجه به کیفت برگشت.",
 				duplicate: "",
+				"ai-write": "",
 			};
 			setAction({ busy: null, message: done[a], ok: true });
 			void queryClient.invalidateQueries();

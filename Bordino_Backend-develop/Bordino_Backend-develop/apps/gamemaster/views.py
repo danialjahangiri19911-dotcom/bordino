@@ -13,7 +13,7 @@ from rest_framework.views import APIView
 
 from drf_spectacular.utils import extend_schema
 
-from apps.gamemaster import budget, first_meeting, invites, schema, services, starters
+from apps.gamemaster import ai_writer, budget, first_meeting, invites, schema, services, starters
 from apps.gamemaster.models import CreatorProfile, Game, GameAsset, GameVersion
 from apps.missions import leaderboard as boards
 from apps.missions import mystery as engine
@@ -105,6 +105,7 @@ def game_payload(game: Game, full: bool = False) -> dict:
         if live is not None and getattr(live, "mystery", None) is not None:
             body["budget"] = budget.summary(live)
         body["share"] = services.share(game)
+        body["ai"] = ai_writer.state(game)
         if body["share"]["kind"] == "invite":
             body["invite_url"] = body["share"]["url"]
     return body
@@ -236,7 +237,8 @@ class TemplatesView(APIView):
 
     @extend_schema(tags=TAGS, summary="Starting templates")
     def get(self, request):
-        return Response({"templates": starters.listing()})
+        ai = ai_writer.available()
+        return Response({"templates": [{**t, "ai": ai and ai_writer.offered(t["id"])} for t in starters.listing()]})
 
 
 class TemplateSampleView(APIView):
@@ -294,7 +296,7 @@ class GamesView(APIView):
         try:
             game = services.create_game(
                 request.user, str(data.get("category") or ""), data.get("template") or None, str(data.get("title") or ""),
-                about=data.get("about"), photos=data.get("photos"),
+                about=data.get("about"), photos=data.get("photos"), ai=data.get("ai") is True,
             )
         except services.GameMasterError as exc:
             return _error(exc)
@@ -331,6 +333,8 @@ ACTIONS = {
     "resume": lambda user, gid, data: services.set_paused(user, gid, False),
     "archive": lambda user, gid, data: services.archive(user, gid),
     "duplicate": lambda user, gid, data: services.duplicate(user, gid),
+    # «یه نسخهٔ دیگه بنویس» (ai_writer.py)
+    "ai-write": lambda user, gid, data: ai_writer.again(user, gid),
 }
 
 

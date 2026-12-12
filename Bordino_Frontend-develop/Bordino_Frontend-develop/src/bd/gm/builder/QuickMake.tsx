@@ -22,25 +22,26 @@ type Photo = { name: string; url: string };
 const saved = (template: string) => `gmq-${template}`;
 
 /** The answers so far, kept in this tab (a reload or «قبلی» loses nothing; never sent until «بساز»). */
-function load(template: string): { answers: QuickAnswers; photos: Photo[] } {
+function load(template: string): { answers: QuickAnswers; photos: Photo[]; ai: boolean } {
 	try {
 		const raw = JSON.parse(sessionStorage.getItem(saved(template)) || "null");
-		if (raw && typeof raw === "object") return { answers: raw.answers ?? {}, photos: Array.isArray(raw.photos) ? raw.photos.slice(0, MAX_PHOTOS) : [] };
+		if (raw && typeof raw === "object")
+			return { answers: raw.answers ?? {}, photos: Array.isArray(raw.photos) ? raw.photos.slice(0, MAX_PHOTOS) : [], ai: raw.ai !== false };
 	} catch {
 		// (nothing kept)
 	}
-	return { answers: {}, photos: [] };
+	return { answers: {}, photos: [], ai: true };
 }
 
 /** One «بساز» = one game: a second tap gets the same answer; a lost answer looks for the game first. */
 const inflight = new Map<string, Promise<string>>();
-function createOnce(template: string, answers: QuickAnswers, photos: string[]): Promise<string> {
+function createOnce(template: string, answers: QuickAnswers, photos: string[], ai: boolean): Promise<string> {
 	const running = inflight.get(template);
 	if (running) return running;
 	const started = Date.now();
 	const job = (async () => {
 		try {
-			return (await createQuickGame(template, answers, photos)).game.id;
+			return (await createQuickGame(template, answers, photos, ai)).game.id;
 		} catch (e) {
 			if (!axios.isAxiosError(e) || e.response) throw e;
 			const { games } = await call<{ games: GameSummary[] }>("get", "gm/games/");
@@ -80,6 +81,7 @@ export default function QuickMake() {
 	const [step, setStepState] = useState<Step>("about");
 	const [answers, setAnswers] = useState<QuickAnswers>({});
 	const [photos, setPhotos] = useState<Photo[]>([]);
+	const [ai, setAi] = useState(true);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [problem, setProblem] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -92,6 +94,7 @@ export default function QuickMake() {
 			const kept = load(key);
 			setAnswers(kept.answers);
 			setPhotos(kept.photos);
+			setAi(kept.ai);
 		}
 		ready.current = true;
 		// The browser's Back goes from the photos to the questions (not out of the page).
@@ -100,8 +103,8 @@ export default function QuickMake() {
 		return () => window.removeEventListener("popstate", back);
 	}, []);
 	useEffect(() => {
-		if (ready.current && template) sessionStorage.setItem(saved(template), JSON.stringify({ answers, photos }));
-	}, [template, answers, photos]);
+		if (ready.current && template) sessionStorage.setItem(saved(template), JSON.stringify({ answers, photos, ai }));
+	}, [template, answers, photos, ai]);
 	useEffect(() => {
 		heading.current?.focus();
 		window.scrollTo({ top: 0 });
@@ -141,9 +144,10 @@ export default function QuickMake() {
 		setBusy(true);
 		setProblem(null);
 		try {
-			const id = await createOnce(template, answers, photos.map((p) => p.name));
+			const id = await createOnce(template, answers, photos.map((p) => p.name), !!t?.ai && ai);
 			sessionStorage.removeItem(saved(template));
-			router.replace(GM.preview(id));
+			// (?new: the preview says how the AI writing went even when it was over before the page opened)
+			router.replace(`${GM.preview(id)}?new=1`);
 		} catch (e) {
 			const fields = fieldsOf(e);
 			// (a field's problem, or «about»: one for the answers as a whole) → back to the questions
@@ -200,6 +204,7 @@ export default function QuickMake() {
 						{form.map((f) => (
 							<QuickInput key={f.id} f={f} value={answers[f.id]} answers={answers} error={errors[f.id]} onChange={(v) => set(f.id, v)} />
 						))}
+						{t.ai ? <AiSwitch on={ai} onChange={setAi} name={typeof answers.to === "string" ? answers.to.trim() : ""} /> : null}
 						{errors.about ? <Notice>{errors.about}</Notice> : null}
 						{problem ? <Notice>{problem}</Notice> : null}
 						<div className="gmq-cta">
@@ -229,6 +234,28 @@ export default function QuickMake() {
 				) : null}
 			</div>
 		</CreatorShell>
+	);
+}
+
+/** «متن‌ها رو هوش مصنوعی بنویسه» (only while the writer is there; on unless turned off). */
+function AiSwitch({ on, onChange, name }: { on: boolean; onChange: (v: boolean) => void; name: string }) {
+	return (
+		<div className={`gmq-ai${on ? " gmq-ai-on" : ""}`}>
+			<button type="button" role="switch" aria-checked={on} aria-describedby="gmq-ai-note" className="gmq-ai-switch" onClick={() => onChange(!on)}>
+				<span className="gmq-ai-icon" aria-hidden="true">
+					<Icon name="sparkles" />
+				</span>
+				<span className="gmq-ai-label">متن‌ها رو هوش مصنوعی بنویسه</span>
+				<span className="gmq-ai-track" aria-hidden="true">
+					<span />
+				</span>
+			</button>
+			<small id="gmq-ai-note" className="bd-muted">
+				{on
+					? `از روی همین جواب‌ها، مخصوص ${name || "اون"}. جواب سؤال‌ها، گزینه‌ها و جای هدیه همون می‌مونه که گفتی؛ بعداً هم هر متنی رو بخوای عوض می‌کنی. جواب‌هات فقط برای همین نوشتن به سرویس هوش مصنوعی فرستاده می‌شه.`
+					: "خاموشه: متن‌های آمادهٔ ما رو می‌ذاریم، با همین جواب‌ها."}
+			</small>
+		</div>
 	);
 }
 
