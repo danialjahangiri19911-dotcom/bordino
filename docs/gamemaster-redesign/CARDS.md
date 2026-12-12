@@ -71,3 +71,21 @@ looks (اسمورفی / ماجراجویانه / نئونی).
 - Reinstall `writer.py` on the dev box (`/opt/bordino-gm-writer/`) and restart `bordino-gm-writer`.
 - Android app 1.5 may not have the RECORD_AUDIO permission. «فایل صوتی» covers that case;
   recording inside the app may need a new APK.
+
+## Openings, round 2 (2026-12-12)
+
+14 drawn openings in `src/bd/gm/cards/openings/` (the kinds of joygram.io's classic-card openings, with our own
+pictures, Persian words and sounds): دارواش, گوی برفی, آدم‌برفی, کیک گل رز, عکس فوری, بیدارباش پنگوئن,
+پنگوئن‌های عاشق, قلقلک هاپو, کیک تولد, جعبهٔ شگفتانه, جعبهٔ کادو, ماشین شانس, قلب تپنده, شکوفه.
+gift / cake / heart keep their ids (old cards open with the new versions); 11 ids are new (server `TEMPLATES`, `ORDER`).
+
+- Input: drag (the sprig), swirl (the globe's snow), rub or tap (the puppy), pull (the lever), blow into the
+  microphone or tap (the candles), taps. Every one also opens from the keyboard / a screen reader.
+- Sound: `openings/sound.ts`, Web Audio only (no files); off in the picker's demo; 🔊/🔇 in the card's corner,
+  kept on the phone (`bd-card-sound`).
+- Pictures: `public/bd/cards/<code>.webp`, listed in `ART` (`openings/kit.tsx`); a code not listed draws its
+  stand-in. Codes and prompts: `OPENINGS-ART.md`. Make the files with `deploy/cards-art/prep.py <in> <out>`
+  (cuts a flat background, trims, 768 px WebP; F1–F3 and B1/B2 share one frame).
+- Night mode paints disabled buttons with `!important`; `openings.css` overrides it inside `.gmc-opening`.
+- Test: `acceptance/openings.mjs <look>` opens all 14 with real pointer input and checks greeting, sounds,
+  overflow and JS errors.

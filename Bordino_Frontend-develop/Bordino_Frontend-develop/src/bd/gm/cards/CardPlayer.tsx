@@ -5,6 +5,9 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import Icon from "../../Icon";
 import { fa } from "../../format";
 import type { CardView } from "./api";
+import { HOW, OPENINGS } from "./openings";
+import { Confetti, type OpeningProps, OpeningFrame, reduced, useAuto, useFinish } from "./openings/kit";
+import { setSoundOn, soundOn } from "./openings/sound";
 
 import "./cards.css";
 
@@ -16,14 +19,10 @@ import "./cards.css";
 
 type Scene = "opening" | "title" | "letter" | "photos" | "voice" | "end";
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
 export const HOW_TO_OPEN: Record<string, string> = {
+	...HOW,
 	envelope: "مهر رو لمس کن",
-	gift: "سه بار روی جعبه بزن",
-	cake: "شمع‌ها رو فوت کن (لمسشون کن)",
 	cassette: "دکمهٔ پخش رو بزن",
-	heart: "قلب رو لمس کن",
 	scratch: "با انگشت روش رو بخراش",
 	yalda: "انار رو بشکن",
 };
@@ -59,6 +58,7 @@ export default function CardPlayer({ card, mode = "live", end }: { card: CardVie
 	return (
 		<div className={`gmc-player gmc-t-${card.template} gmc-${mode}`} data-scene={scene}>
 			<Backdrop template={card.template} />
+			{mode !== "demo" ? <SoundToggle /> : null}
 			{mode !== "demo" && scene !== "opening" ? (
 				<ol className="gmc-dots" aria-label={`بخش ${fa(at)} از ${fa(scenes.length - 1)}`}>
 					{scenes.slice(1).map((s, i) => (
@@ -99,6 +99,26 @@ export default function CardPlayer({ card, mode = "live", end }: { card: CardVie
 	);
 }
 
+/** The openings' sounds on or off (kept on this phone). */
+function SoundToggle() {
+	const [on, setOn] = useState(true);
+	useEffect(() => setOn(soundOn()), []);
+	return (
+		<button
+			type="button"
+			className="bd-text-btn gmc-sound"
+			aria-pressed={on}
+			aria-label={on ? "صدا روشنه؛ خاموشش کن" : "صدا خاموشه؛ روشنش کن"}
+			onClick={() => {
+				setSoundOn(!on);
+				setOn(!on);
+			}}
+		>
+			<span aria-hidden="true">{on ? "🔊" : "🔇"}</span>
+		</button>
+	);
+}
+
 /** Soft shapes behind every scene, by template. */
 function Backdrop({ template }: { template: string }) {
 	const shapes = useMemo(() => {
@@ -108,6 +128,17 @@ function Backdrop({ template }: { template: string }) {
 			heart: ["💗", "💕", "✨", "💗"],
 			yalda: ["✨", "🌙", "⭐", "✨"],
 			cassette: ["🎵", "🎶", "✨", "🎵"],
+			mistletoe: ["❄️", "💕", "✨", "❄️"],
+			snowglobe: ["❄️", "✨", "❄️", "⭐"],
+			snowman: ["❄️", "❄️", "✨", "⭐"],
+			wakeup: ["❄️", "💤", "✨", "❄️"],
+			penguins: ["💕", "❄️", "✨", "💐"],
+			rosecake: ["🌹", "✨", "🎈", "💗"],
+			camera: ["📸", "✨", "⭐", "💗"],
+			dog: ["🦴", "🐾", "✨", "💗"],
+			surprise: ["✨", "⭐", "🎈", "✨"],
+			slot: ["🪙", "⭐", "✨", "💎"],
+			bloom: ["🌸", "🌼", "✨", "🌷"],
 		};
 		const set = kinds[template] ?? ["✨", "💌", "⭐", "✨"];
 		return Array.from({ length: 10 }, (_, i) => ({ c: set[i % set.length], x: (i * 37) % 100, d: 9 + ((i * 7) % 8), delay: -((i * 13) % 17) }));
@@ -123,30 +154,15 @@ function Backdrop({ template }: { template: string }) {
 	);
 }
 
-function Confetti({ n = 36 }: { n?: number }) {
-	const bits = useMemo(() => Array.from({ length: n }, (_, i) => ({ x: (i * 53) % 100, d: 1.6 + ((i * 7) % 10) / 10, delay: ((i * 11) % 10) / 20, c: i % 5, r: (i * 47) % 360 })), [n]);
-	return (
-		<div className="gmc-confetti" aria-hidden="true">
-			{bits.map((b, i) => (
-				<i key={i} data-c={b.c} style={{ insetInlineStart: `${b.x}%`, animationDuration: `${b.d}s`, animationDelay: `${b.delay}s`, rotate: `${b.r}deg` }} />
-			))}
-		</div>
-	);
-}
-
 // ── openings ──
 
 function Opening({ card, auto, onOpen }: { card: CardView; auto: boolean; onOpen: () => void }) {
 	const props = { card, auto, onOpen };
+	const Drawn = OPENINGS[card.template];
+	if (Drawn) return <Drawn {...props} />;
 	switch (card.template) {
-		case "gift":
-			return <GiftOpening {...props} />;
-		case "cake":
-			return <CakeOpening {...props} />;
 		case "cassette":
 			return <CassetteOpening {...props} />;
-		case "heart":
-			return <HeartOpening {...props} />;
 		case "scratch":
 			return <ScratchOpening {...props} />;
 		case "yalda":
@@ -154,45 +170,6 @@ function Opening({ card, auto, onOpen }: { card: CardView; auto: boolean; onOpen
 		default:
 			return <EnvelopeOpening {...props} />;
 	}
-}
-
-type OpeningProps = { card: CardView; auto: boolean; onOpen: () => void };
-
-/** Calls `open` once after a moment when the opening plays by itself (the picker's demo). */
-function useAuto(auto: boolean, step: () => void, times = 1, every = 1300) {
-	const ref = useRef(step);
-	ref.current = step;
-	useEffect(() => {
-		if (!auto) return;
-		const timers = Array.from({ length: times }, (_, i) => window.setTimeout(() => ref.current(), 1200 + i * every));
-		return () => timers.forEach((t) => window.clearTimeout(t));
-	}, [auto, times, every]);
-}
-
-/** After the opening's own animation, the card moves on. */
-function useFinish(onOpen: () => void) {
-	const done = useRef(false);
-	const open = useRef(onOpen);
-	open.current = onOpen;
-	return useCallback((ms: number) => {
-		if (done.current) return;
-		done.current = true;
-		window.setTimeout(() => open.current(), reduced() ? 150 : ms);
-	}, []);
-}
-
-function OpeningFrame({ card, children, hint }: { card: CardView; children: ReactNode; hint: string }) {
-	return (
-		<div className="gmc-opening">
-			<p className="gmc-for">
-				برای <b>{card.to}</b>
-			</p>
-			{children}
-			<p className="gmc-hint" aria-hidden="true">
-				{hint}
-			</p>
-		</div>
-	);
 }
 
 function EnvelopeOpening({ card, auto, onOpen }: OpeningProps) {
@@ -216,69 +193,6 @@ function EnvelopeOpening({ card, auto, onOpen }: OpeningProps) {
 					<span aria-hidden="true">{(card.from || card.to || "♥").trim().charAt(0) || "♥"}</span>
 				</button>
 			</div>
-		</OpeningFrame>
-	);
-}
-
-function GiftOpening({ card, auto, onOpen }: OpeningProps) {
-	const [taps, setTaps] = useState(0);
-	const finish = useFinish(onOpen);
-	const tap = () =>
-		setTaps((n) => {
-			if (n >= 3) return n;
-			if (n + 1 === 3) finish(1300);
-			return n + 1;
-		});
-	useAuto(auto, tap, 3, 700);
-	const left = 3 - taps;
-	return (
-		<OpeningFrame card={card} hint={left > 0 && left < 3 ? `${fa(left)} بار دیگه!` : HOW_TO_OPEN.gift}>
-			<button type="button" className="gmc-gift" data-taps={taps} onClick={tap} aria-label={`جعبهٔ کادو؛ ${left > 0 ? `${fa(left)} ضربهٔ دیگر تا باز شدن` : "باز شد"}`}>
-				<span className="gmc-gift-lid" aria-hidden="true">
-					<span className="gmc-gift-bow" />
-				</span>
-				<span className="gmc-gift-box" aria-hidden="true" />
-			</button>
-			{taps >= 3 ? <Confetti /> : null}
-		</OpeningFrame>
-	);
-}
-
-function CakeOpening({ card, auto, onOpen }: OpeningProps) {
-	const [out, setOut] = useState([false, false, false]);
-	const finish = useFinish(onOpen);
-	const blow = (i: number) =>
-		setOut((o) => {
-			if (o[i]) return o;
-			const n = o.map((v, j) => (j === i ? true : v));
-			if (n.every(Boolean)) finish(1200);
-			return n;
-		});
-	useEffect(() => {
-		if (!auto) return;
-		const t = [window.setTimeout(() => blow(0), 1100), window.setTimeout(() => blow(1), 1600), window.setTimeout(() => blow(2), 2100)];
-		return () => t.forEach((x) => window.clearTimeout(x));
-	}, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
-	const left = out.filter((v) => !v).length;
-	return (
-		<OpeningFrame card={card} hint={left ? HOW_TO_OPEN.cake : "تولدت مبارک! 🎉"}>
-			<div className="gmc-cake">
-				<div className="gmc-candles">
-					{out.map((o, i) => (
-						<button key={i} type="button" className="gmc-candle" data-out={o || undefined} onClick={() => blow(i)} aria-label={`شمع ${fa(i + 1)}${o ? "، خاموش شد" : ""}`} disabled={o}>
-							<span className="gmc-flame" aria-hidden="true" />
-							<span className="gmc-smoke" aria-hidden="true" />
-						</button>
-					))}
-				</div>
-				<div className="gmc-cake-top" aria-hidden="true" />
-				<div className="gmc-cake-body" aria-hidden="true" />
-				<div className="gmc-cake-plate" aria-hidden="true" />
-			</div>
-			<p className="gmc-sr" aria-live="polite">
-				{left ? `${fa(left)} شمع روشن مانده` : "همهٔ شمع‌ها خاموش شد"}
-			</p>
-			{!left ? <Confetti /> : null}
 		</OpeningFrame>
 	);
 }
@@ -310,34 +224,6 @@ function CassetteOpening({ card, auto, onOpen }: OpeningProps) {
 			<button type="button" className="gmc-play-big" onClick={go} aria-label="پخش">
 				<Icon name="play" />
 			</button>
-		</OpeningFrame>
-	);
-}
-
-function HeartOpening({ card, auto, onOpen }: OpeningProps) {
-	const [beats, setBeats] = useState(0);
-	const finish = useFinish(onOpen);
-	const tap = () =>
-		setBeats((n) => {
-			if (n >= 4) return n;
-			if (n + 1 === 4) finish(1300);
-			return n + 1;
-		});
-	useAuto(auto, tap, 4, 500);
-	return (
-		<OpeningFrame card={card} hint={beats ? "بازم!" : HOW_TO_OPEN.heart}>
-			<button type="button" className="gmc-heart" data-beats={beats} onClick={tap} aria-label={`قلب؛ ${beats >= 4 ? "باز شد" : `${fa(4 - beats)} لمس دیگر`}`}>
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z" />
-				</svg>
-			</button>
-			{beats >= 4 ? (
-				<div className="gmc-petals" aria-hidden="true">
-					{Array.from({ length: 14 }, (_, i) => (
-						<i key={i} style={{ rotate: `${i * 26}deg` }} />
-					))}
-				</div>
-			) : null}
 		</OpeningFrame>
 	);
 }

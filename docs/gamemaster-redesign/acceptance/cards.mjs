@@ -92,10 +92,13 @@ if (run('C4')) {
   await photo(10); await b.waitFor('.gmq-photo img', 15000); await sleep(1200);
   await photo(210); await sleep(5000);
   const n = await b.count('.gmq-photo img');
-  await b.shot('c4-photos');
+  const boxes = await b.count('.gmc-captions input');
+  const empty = await b.ev(`[...document.querySelectorAll('.gmc-captions input')].map(x=>x.value).join('|')`);
+  await b.fill('.gmc-captions input', 'شمال، تابستون');
+  await b.shot('c4-photos', true);
   await b.click('.gmq-go'); await sleep(900);
   const h = await b.text('.gmq-title');
-  ok('C4 two photos added → voice step', n === 2 && /صدا/.test(h || ''), `photos=${n} next=«${h}»`);
+  ok('C4 two photos, a caption box under each (empty: none written for them) → voice step', n === 2 && boxes === 2 && empty === '|' && /صدا/.test(h || ''), `photos=${n} captionBoxes=${boxes} prefilled=«${empty}» next=«${h}»`);
 }
 
 if (run('C5')) {
@@ -128,11 +131,15 @@ if (run('C6') && token) {
   await g.click('.gmc-next'); await sleep(900);
   await g.click('.gmc-next', 'همه'); await sleep(400);
   const letter = await g.text('.gmc-letter');
+  const dear = await g.exists('.gmc-dear');
   await g.shot('c6-letter');
   await g.click('.gmc-next'); await sleep(900);
   const polaroids = await g.count('.gmc-polaroid');
+  const cap1 = await g.text('.gmc-polaroid[data-top] figcaption');
+  await g.click('.gmc-next', 'عکس بعدی'); await sleep(700);
+  const cap2 = await g.text('.gmc-polaroid[data-top] figcaption');
   await g.shot('c6-photos');
-  await g.click('.gmc-next'); await sleep(500); await g.click('.gmc-next'); await sleep(900);
+  await g.click('.gmc-next'); await sleep(900);
   const voice = await g.ev(`document.querySelector('.gmc-voice-scene audio')?.getAttribute('src')`);
   const label = await g.text('.gmc-voice-label');
   await g.shot('c6-voice');
@@ -141,8 +148,8 @@ if (run('C6') && token) {
   await g.shot('c6-end');
   const row = cardRow(cardId);
   ok('C6 the receiver opens it by link without signing in: seal → greeting → letter (own words kept) → polaroids → voice → sign-off; opening counted',
-    login === `/pwa/card/${token}` && /سارا/.test(forText || '') && title && /یه سال شد/.test(letter || '') && polaroids === 2 && /\.wav$/.test(voice || '') && label && /علی/.test(end || '') && /یه کارت بساز/.test(end || '') && row.opens === 1 && row.first,
-    `path=${login} for=${forText} title=${title} letter=${(letter || '').slice(0, 60)} polaroids=${polaroids} voice=${voice} label=${label} end=${end} opens=${row.opens} jsErrors=${g.errors.join(' / ')} overflow=${await g.ev('document.documentElement.scrollWidth - window.innerWidth')}`);
+    login === `/pwa/card/${token}` && /سارا/.test(forText || '') && title && /یه سال شد/.test(letter || '') && !dear && cap1 === 'شمال، تابستون' && cap2 === '' && polaroids === 2 && /\.wav$/.test(voice || '') && label && /علی/.test(end || '') && /یه کارت بساز/.test(end || '') && row.opens === 1 && row.first,
+    `path=${login} ourGreeting=${dear} captions=«${cap1}»/«${cap2}» for=${forText} title=${title} letter=${(letter || '').slice(0, 60)} polaroids=${polaroids} voice=${voice} label=${label} end=${end} opens=${row.opens} jsErrors=${g.errors.join(' / ')} overflow=${await g.ev('document.documentElement.scrollWidth - window.innerWidth')}`);
   await g.go(`/pwa/card/${token}`, 4000); await g.go(`/pwa/card/${token}`, 4000);
   await g.ev("window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))"); await sleep(1500);
   const again = cardRow(cardId);
@@ -234,8 +241,8 @@ if (run('C10')) {
       const [sel, times] = opens[t];
       if (t === 'cake') { for (let i = 0; i < 3; i++) { await g.ev(`document.querySelectorAll('.gmc-candle')[${i}]?.click()`); await sleep(250); } }
       else for (let i = 0; i < times; i++) { await g.click(sel); await sleep(250); }
-      await sleep(2600);
-      const title = await g.text('.gmc-big');
+      let title = null;
+      for (let i = 0; i < 28 && !title; i++) { await sleep(250); title = await g.text('.gmc-big'); }
       await g.shot(`c10-${look}-${t}-title`);
       res.push(`${look}/${t}:${title ? 'ok' : 'STUCK'}`);
     }

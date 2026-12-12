@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,6 +62,16 @@ export default function CardPicker() {
 	const p = purpose && data?.purposes.some((x) => x.id === purpose) ? purpose : data?.purposes[0]?.id ?? null;
 	const fits = useMemo(() => (data && p ? data.templates.filter((t) => t.purposes.includes(p)) : []), [data, p]);
 	const t = fits.find((x) => x.id === template) ?? fits[0] ?? null;
+	// the chosen template's chip in view (a phone shows a few of the row at a time)
+	const row = useRef<HTMLUListElement>(null);
+	useEffect(() => {
+		const chip = row.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+		const box = row.current;
+		if (!chip || !box || box.scrollWidth <= box.clientWidth) return;
+		const c = chip.getBoundingClientRect();
+		const r = box.getBoundingClientRect();
+		if (c.left < r.left || c.right > r.right) box.scrollBy({ left: c.left + c.width / 2 - (r.left + r.width / 2), behavior: "smooth" });
+	}, [t?.id, p]);
 	// (the choice stays in the address: Back and a reload come back to it)
 	useEffect(() => {
 		if (!p || !t) return;
@@ -108,7 +118,7 @@ export default function CardPicker() {
 						<p id="gmc-template-label" className="gmc-pick-label">
 							یه قالب انتخاب کن
 						</p>
-						<ul className="gmc-templates" role="radiogroup" aria-labelledby="gmc-template-label">
+						<ul ref={row} className="gmc-templates" role="radiogroup" aria-labelledby="gmc-template-label">
 							{fits.map((x) => (
 								<li key={x.id}>
 									<button type="button" role="radio" aria-checked={x.id === t?.id} className="gmc-template" onClick={() => setTemplate(x.id)}>
