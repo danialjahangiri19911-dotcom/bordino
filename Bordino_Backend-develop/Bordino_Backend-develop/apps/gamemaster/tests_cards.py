@@ -1,0 +1,213 @@
+"""«کارت پستال» (2026-12-12, cards.py). What must hold: a card is made at once from the occasion, the
+template and the answers (a template only for its occasions; «نوار صدا» only with a voice); photos and
+voices only the maker's own; no links in any text; anyone with the link opens it without signing in,
+nobody can open a closed one, and the maker's own looks are not counted; only the maker edits it; voice
+files are sniffed (a renamed file is refused); the AI writes only texts that pass the checks."""
+
+import tempfile
+from unittest import mock
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
+
+from apps.gamemaster import ai_writer, cards, services, tasks
+from apps.gamemaster.models import Card, CardVoice, GameAsset
+from apps.gamemaster.tests import OPEN, body
+from apps.gamemaster.tests_ai import WRITER, FakeWriter
+from apps.gamemaster.tests_builder import api_for
+from apps.missions.tests import make_player
+
+ABOUT = {"to": "سارا", "from": "علی", "relation": "friend", "tone": "warm"}
+WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 200
+MEDIA = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=MEDIA, **WRITER)
+class CardTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        OPEN.start()
+        self.addCleanup(OPEN.stop)
+        self.writer = FakeWriter()
+        self.writer.ready = False  # (on only in the AI tests)
+        patcher = mock.patch.object(ai_writer, "_call", self.writer)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        delay = mock.patch.object(tasks.gamemaster_card_ai_write, "delay", side_effect=lambda cid: cards.run_ai(cid))
+        delay.start()
+        self.addCleanup(delay.stop)
+        self.maker = make_player("9120009901")
+        self.api = self.onboard(self.maker)
+
+    def onboard(self, user):
+        api = api_for(user)
+        api.patch("/api/v1/gm/profile/", {"preferred_mode": "creator", "intent": "personal", "accept_terms": True}, format="json")
+        return api
+
+    def make(self, api=None, **over):
+        data = {"template": "envelope", "purpose": "birthday", "about": ABOUT, "photos": [], "look": "neon"}
+        data.update(over)
+        with self.captureOnCommitCallbacks(execute=True):
+            return (api or self.api).post("/api/v1/gm/cards/", data, format="json")
+
+    def voice(self, api=None, data=WEBM, name="v.webm", seconds=12):
+        f = SimpleUploadedFile(name, data, content_type="audio/webm")
+        return (api or self.api).post("/api/v1/gm/cards/voice/", {"audio": f, "seconds": seconds}, format="multipart")
+
+    def test_catalog_lists_occasions_templates_and_questions(self):
+        r = body(self.api.get("/api/v1/gm/cards/catalog/"))
+        self.assertIn("birthday", [p["id"] for p in r["purposes"]])
+        by = {t["id"]: t for t in r["templates"]}
+        self.assertEqual(by["cake"]["purposes"], ["birthday"])
+        self.assertEqual(by["cassette"]["voice"], "required")
+        self.assertFalse(r["ai"])
+        self.assertNotIn("mention", [f["id"] for f in r["form"]])  # (an AI-only question while there is no writer)
+
+    def test_made_at_once_with_written_texts(self):
+        r = self.make()
+        self.assertEqual(r.status_code, 201, r.content)
+        c = body(r)["card"]
+        self.assertEqual(c["card"]["title"], "تولدت مبارک سارا 🎂")
+        self.assertTrue(c["card"]["sign_off"].endswith("علی"))
+        self.assertEqual(c["look"], "neon")
+        self.assertGreaterEqual(len(c["token"]), 16)
+        self.assertIsNone(c["ai"])
+
+    def test_own_letter_is_kept_word_for_word(self):
+        c = body(self.make(about=dict(ABOUT, message="سلام سارا جان\nتولدت مبارک")))["card"]
+        self.assertEqual(c["card"]["letter"], "سلام سارا جان\nتولدت مبارک")
+
+    def test_template_must_fit_the_occasion(self):
+        r = self.make(template="cake", purpose="thanks")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("purpose", body(r)["fields"])
+
+    def test_romantic_only_for_a_partner(self):
+        c = body(self.make(purpose="thanks", about=dict(ABOUT, tone="romantic")))["card"]
+        self.assertEqual(c["about"]["tone"], "warm")
+
+    def test_missing_name_and_links_are_refused(self):
+        r = self.make(about=dict(ABOUT, to=""))
+        self.assertIn("about.to", body(r)["fields"])
+        r = self.make(about=dict(ABOUT, message="بیا اینجا: bit.ly/abc"))
+        self.assertIn("about.message", body(r)["fields"])
+        self.assertEqual(Card.objects.count(), 0)
+
+    def test_only_my_own_photos(self):
+        p = services.profile(self.maker)
+        mine = GameAsset.objects.create(owner=p, image="gm/" + "a" * 32 + ".jpg").image.name
+        theirs = GameAsset.objects.create(owner=services.profile(make_player("9120009902"), create=True), image="gm/" + "b" * 32 + ".jpg").image.name
+        self.assertEqual(self.make(photos=[mine, theirs]).status_code, 400)
+        c = body(self.make(photos=[mine]))["card"]
+        self.assertEqual([ph["name"] for ph in c["card"]["photos"]], [mine])
+        self.assertTrue(c["card"]["photos"][0]["caption"])
+
+    def test_voice_is_sniffed_and_cassette_needs_one(self):
+        self.assertEqual(self.make(template="cassette").status_code, 400)
+        self.assertEqual(self.voice(data=b"<html>not audio</html>", name="v.webm").status_code, 400)
+        self.assertEqual(self.voice(seconds=300).status_code, 400)
+        r = self.voice()
+        self.assertEqual(r.status_code, 201, r.content)
+        v = body(r)
+        self.assertTrue(v["url"].endswith(".webm"))
+        c = body(self.make(template="cassette", voice=v["id"]))["card"]
+        self.assertEqual(c["card"]["voice"]["seconds"], 12)
+        other = self.onboard(make_player("9120009903"))
+        self.assertEqual(self.make(api=other, template="cassette", voice=v["id"]).status_code, 400)  # (someone else's voice)
+
+    def test_open_by_link_without_sign_in(self):
+        c = body(self.make())["card"]
+        guest = APIClient()
+        r = guest.get(f"/api/v1/gm/cards/open/{c['token']}/")
+        self.assertEqual(r.status_code, 200, r.content)
+        seen = body(r)["card"]
+        self.assertEqual(seen["to"], "سارا")
+        self.assertNotIn("about", seen)
+        self.assertNotIn("token", seen)
+        guest.get(f"/api/v1/gm/cards/open/{c['token']}/")  # (the same person again: a reload)
+        self.assertEqual(Card.objects.get(pk=c["id"]).opens, 1)
+        APIClient(HTTP_USER_AGENT="another phone").get(f"/api/v1/gm/cards/open/{c['token']}/")
+        card = Card.objects.get(pk=c["id"])
+        self.assertEqual(card.opens, 2)
+        self.assertIsNotNone(card.first_opened_at)
+        self.api.get(f"/api/v1/gm/cards/open/{c['token']}/")  # (the maker's own look)
+        self.assertEqual(Card.objects.get(pk=c["id"]).opens, 2)
+        self.assertEqual(guest.get("/api/v1/gm/cards/open/nope-nope-nope/").status_code, 404)
+
+    def test_maker_is_told_once_when_it_is_first_opened(self):
+        from apps.notifications import services as notifications  # pylint: disable=import-outside-toplevel
+
+        c = body(self.make())["card"]
+        guest = APIClient()
+        with mock.patch.object(notifications, "queue") as queue:
+            self.api.get(f"/api/v1/gm/cards/open/{c['token']}/")  # (the maker's own look: not an opening)
+            queue.assert_not_called()
+            guest.get(f"/api/v1/gm/cards/open/{c['token']}/")
+            APIClient(HTTP_USER_AGENT="another phone").get(f"/api/v1/gm/cards/open/{c['token']}/")
+        self.assertEqual(queue.call_count, 1)
+        args, kwargs = queue.call_args
+        self.assertEqual(args[0], self.maker.customer)
+        self.assertIn("باز شد", args[2])
+        self.assertEqual(kwargs["url"], f"/pwa/gm/cards/{c['id']}")
+
+    def test_closed_card_does_not_open(self):
+        c = body(self.make())["card"]
+        self.assertEqual(self.api.delete(f"/api/v1/gm/cards/{c['id']}/").status_code, 204)
+        self.assertEqual(APIClient().get(f"/api/v1/gm/cards/open/{c['token']}/").status_code, 404)
+        self.assertEqual(body(self.api.get("/api/v1/gm/cards/"))["cards"], [])
+
+    def test_only_the_maker_edits(self):
+        c = body(self.make())["card"]
+        other = self.onboard(make_player("9120009904"))
+        self.assertEqual(other.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "x"}, format="json").status_code, 404)
+        r = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "سلام", "letter": "یه متن تازه", "look": "brutal"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(body(r)["card"]["card"]["title"], "سلام")
+        self.assertEqual(body(r)["card"]["look"], "brutal")
+        r = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"letter": "https://evil.example"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        r = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "‮abc"}, format="json")
+        self.assertEqual(body(r)["card"]["card"]["title"], "abc")  # (direction tricks are dropped)
+
+    def test_ai_writes_only_texts_that_pass(self):
+        self.writer.ready = True
+        cache.clear()
+        self.assertTrue(body(self.api.get("/api/v1/gm/cards/catalog/"))["ai"])
+        self.writer.change = {"sign_off": "بدون اسم"}  # (drops the maker's name: refused)
+        c = body(self.make(ai=True))["card"]
+        got = body(self.api.get(f"/api/v1/gm/cards/{c['id']}/"))["card"]
+        self.assertEqual(got["ai"]["state"], "done")
+        self.assertTrue(got["card"]["title"].startswith("✨ "))
+        self.assertTrue(got["card"]["letter"].startswith("✨ "))
+        self.assertTrue(got["card"]["sign_off"].endswith("علی"))
+        self.assertFalse(got["card"]["sign_off"].startswith("✨"))
+        sent = self.writer.writes()[0]
+        self.assertEqual(sent["template"], "card_envelope")
+        self.assertEqual(sent["secrets"], [])
+
+    def test_ai_never_rewrites_their_own_letter(self):
+        self.writer.ready = True
+        cache.clear()
+        c = body(self.make(ai=True, about=dict(ABOUT, message="نامهٔ خودم")))["card"]
+        got = body(self.api.get(f"/api/v1/gm/cards/{c['id']}/"))["card"]
+        self.assertEqual(got["card"]["letter"], "نامهٔ خودم")
+        self.assertNotIn("letter", [f["key"] for f in self.writer.writes()[0]["fields"]])
+
+    def test_ai_failure_keeps_the_written_texts(self):
+        self.writer.ready = True
+        cache.clear()
+        self.writer.status = 422
+        c = body(self.make(ai=True))["card"]
+        got = body(self.api.get(f"/api/v1/gm/cards/{c['id']}/"))["card"]
+        self.assertEqual(got["ai"]["state"], "failed")
+        self.assertEqual(got["card"]["title"], "تولدت مبارک سارا 🎂")
+
+    def test_sniffing(self):
+        self.assertEqual(cards.sniff_audio(b"OggS\x00\x02"), "ogg")
+        self.assertEqual(cards.sniff_audio(b"\x00\x00\x00\x20ftypM4A "), "mp4")
+        self.assertEqual(cards.sniff_audio(b"ID3\x04"), "mp3")
+        self.assertEqual(cards.sniff_audio(b"RIFF\x00\x00\x00\x00WAVEfmt "), "wav")
+        self.assertIsNone(cards.sniff_audio(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(CardVoice.objects.count(), 0)

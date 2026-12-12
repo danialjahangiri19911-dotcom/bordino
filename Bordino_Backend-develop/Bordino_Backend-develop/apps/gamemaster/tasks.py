@@ -23,3 +23,11 @@ def gamemaster_auto_review():
     """Every minute: creator games waiting for review whose automatic confirmation is due
     (GM_REVIEW_MODE «auto» after GM_AUTO_APPROVE_MINUTES, or «skip»)."""
     return services.auto_approve_due()
+
+
+@shared_task(soft_time_limit=150, time_limit=180)
+def gamemaster_card_ai_write(card_id: str):
+    """A card's texts from the same writer (cards.run_ai)."""
+    from apps.gamemaster import cards  # pylint: disable=import-outside-toplevel
+
+    return cards.run_ai(card_id)

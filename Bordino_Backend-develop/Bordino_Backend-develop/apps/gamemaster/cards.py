@@ -1,0 +1,636 @@
+"""«کارت پستال» (2026-12-12): a greeting card at a link, made in four steps like joygram.io's cards.
+
+1. The occasion («برای چه مناسبتی؟») and a template that fits it (each has its own opening to tap).
+2. Who it is for: a name, the maker's name, the relation, a tone, and optionally their own words.
+3. Up to six photos (the creator's GameAsset uploads, the same upload as a game's photos).
+4. A voice note (recorded in the browser or picked; required only by «نوار صدا»).
+
+The card is written at once from the wording below (or by the AI writer, ai_writer's relay, when the
+creator asks for it and it is there), shown full screen to its maker, and opened by anyone with its link —
+no sign-in, nothing reviewed: it is private to that link, like a message, and holds no links.
+"""
+
+import hashlib
+import json
+import re
+import secrets as _secrets
+
+from django.core.cache import cache
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from apps.gamemaster import ai_writer, services
+from apps.gamemaster.models import Card, CardVoice, GameAsset
+
+NAME_MAX = 40
+MESSAGE_MAX = 500
+MENTION_MAX = 200
+TITLE_MAX = 70
+SIGN_MAX = 60
+VOICE_LABEL_MAX = 40
+CAPTION_MAX = 40
+MAX_PHOTOS = 6
+VOICE_MAX_BYTES = 3 * 1024 * 1024
+VOICE_MAX_SECONDS = 60
+LOOKS = ("neu", "brutal", "neon")
+
+ACTIVE_MAX = 60  # a creator's open cards
+PER_DAY_MAX = 30  # cards made in a day
+VOICES_PER_DAY = 40
+VOICES_TOTAL = 400
+
+PURPOSES = [
+    {"id": "birthday", "label": "تولد", "emoji": "🎂"},
+    {"id": "love", "label": "عاشقانه", "emoji": "💕"},
+    {"id": "anniversary", "label": "سالگرد", "emoji": "💍"},
+    {"id": "miss", "label": "دلتنگی", "emoji": "✈️"},
+    {"id": "thanks", "label": "تشکر", "emoji": "🙏"},
+    {"id": "congrats", "label": "تبریک و موفقیت", "emoji": "🎓"},
+    {"id": "yalda", "label": "شب یلدا", "emoji": "🍉"},
+    {"id": "parents", "label": "مامان و بابا", "emoji": "💐"},
+    {"id": "friend", "label": "رفاقت", "emoji": "🫶"},
+    {"id": "sorry", "label": "آشتی", "emoji": "🕊️"},
+]
+PURPOSE_IDS = [p["id"] for p in PURPOSES]
+_ALL = PURPOSE_IDS
+
+# Each template is its own opening (drawn by the front, bd/gm/cards/openings); the scenes after it are shared.
+TEMPLATES = [
+    {
+        "id": "envelope",
+        "name": "پاکت نامه",
+        "emoji": "💌",
+        "about": "یه پاکت با مهر قرمز. با یه لمس مهرش می‌شکنه، نامه‌ت بیرون میاد و بعد عکس‌ها و صدات.",
+        "purposes": _ALL,
+        "voice": "optional",
+    },
+    {
+        "id": "gift",
+        "name": "جعبهٔ کادو",
+        "emoji": "🎁",
+        "about": "سه بار روی جعبه می‌زنه تا درش بپره و کاغذرنگی بباره؛ بعد پیامت، عکس‌ها و صدات.",
+        "purposes": ["birthday", "love", "anniversary", "thanks", "congrats", "yalda", "parents", "friend"],
+        "voice": "optional",
+    },
+    {
+        "id": "cake",
+        "name": "کیک تولد",
+        "emoji": "🎂",
+        "about": "شمع‌ها رو یکی‌یکی فوت می‌کنه (لمس می‌کنه)؛ آخرین شمع که خاموش شد، کارت باز می‌شه.",
+        "purposes": ["birthday"],
+        "voice": "optional",
+    },
+    {
+        "id": "cassette",
+        "name": "نوار صدا",
+        "emoji": "📼",
+        "about": "یه نوار کاست با صدای خودت. دکمهٔ پخش رو می‌زنه، صدات پخش می‌شه و عکس‌ها مثل پولاروید میان. سریع‌ترین کارت.",
+        "purposes": _ALL,
+        "voice": "required",
+    },
+    {
+        "id": "heart",
+        "name": "قلب تپنده",
+        "emoji": "💗",
+        "about": "یه قلب که با هر لمس تندتر می‌تپه، تا باز شه و پر از گلبرگ بشه.",
+        "purposes": ["love", "anniversary", "miss", "sorry", "parents", "friend", "thanks"],
+        "voice": "optional",
+    },
+    {
+        "id": "scratch",
+        "name": "کارت خراشی",
+        "emoji": "🪙",
+        "about": "روی کارت رو با انگشت می‌خراشه تا پیام اولت پیدا شه.",
+        "purposes": _ALL,
+        "voice": "optional",
+    },
+    {
+        "id": "yalda",
+        "name": "انار یلدا",
+        "emoji": "🍉",
+        "about": "یه انار درشت؛ با لمس نصف می‌شه و دونه‌هاش می‌ریزه، بعد پیام یلدات.",
+        "purposes": ["yalda"],
+        "voice": "optional",
+    },
+]
+BY_ID = {t["id"]: t for t in TEMPLATES}
+
+RELATIONS = {"love": "عشقم / همسرم", "friend": "دوست", "family": "خانواده", "work": "همکار"}
+TONES = {"warm": "احساسی", "fun": "شوخ", "romantic": "عاشقانه"}
+ROMANTIC_FOR = {"love"}
+
+# (title, letter, sign-off) per occasion and tone; {to} and {from} are the names. A tone missing here
+# falls back to «warm».
+WORDS = {
+    "birthday": {
+        "warm": ("تولدت مبارک {to} 🎂", "امروز روز توئه. یه سال دیگه گذشت و من هنوزم خوشحالم که هستی. امیدوارم امسال پر از روزای خوب باشه؛ پر از خنده، پر از آدمایی که دوستت دارن.", "با کلی دوست داشتن، {from}"),
+        "fun": ("تولدت مبارک {to}! 🎉", "یه سال دیگه بزرگ‌تر شدی، ولی نگران نباش، هنوز خوب موندی 😄 امروز هر چی دلت خواست بخور؛ رژیم از فردا. فقط کیکش رو تنهایی نخوری!", "رفیق همیشگیت، {from}"),
+        "romantic": ("تولدت مبارک، عشق من", "امروز روزیه که دنیا یه آدم قشنگ‌تر پیدا کرد. هر سال که می‌گذره بیشتر از قبل دوستت دارم. ممنونم که هستی.", "عاشقت، {from}"),
+    },
+    "love": {
+        "warm": ("{to}، تو خیلی برام عزیزی", "فقط خواستم یه جا بنویسم که چقدر حالم با تو خوبه. لازم نیست مناسبتی باشه؛ همین که هستی کافیه.", "{from}"),
+        "fun": ("یه اعتراف دارم {to} 😄", "اعتراف می‌کنم از وقتی اومدی، روزام قشنگ‌تر شده. اگه این کارت رو قاب نکنی ناراحت می‌شم!", "با عشق و یه کم خل‌بازی، {from}"),
+        "romantic": ("دوستت دارم {to}", "تو قشنگ‌ترین اتفاق زندگیمی. هر روز بیشتر از دیروز دوستت دارم و هنوزم وقتی می‌بینمت قلبم تند می‌زنه.", "تا همیشه مال تو، {from}"),
+    },
+    "anniversary": {
+        "warm": ("سالگردمون مبارک {to}", "یه سال دیگه کنار هم گذشت. ممنونم بابت همهٔ روزای خوب، و حتی روزای سخت که با هم ازشون رد شدیم. منتظر همهٔ سال‌های بعدیم.", "{from}"),
+        "fun": ("سالگردمون مبارک! 🎉", "یه سال دیگه منو تحمل کردی؛ واقعاً جایزه داری 😄 قول می‌دم امسالم کلی خاطرهٔ خوب و یه کم دیوونه‌بازی بسازیم.", "همون همیشگیت، {from}"),
+        "romantic": ("سالگردمون مبارک، عزیز دلم", "هنوزم یادمه اولین بار که دیدمت. از اون روز تا حالا، هر روزم با تو قشنگ‌تر شده. مرسی که کنارمی.", "عاشقت، {from}"),
+    },
+    "miss": {
+        "warm": ("دلم برات تنگ شده {to}", "فاصله زیاده ولی هر روز به یادتم. این کارت رو فرستادم که بدونی یه نفر این‌جا منتظره دوباره ببینتت.", "به امید دیدار، {from}"),
+        "fun": ("دلم برات تنگ شده؛ حتی برای غرغرهات 😄", "کسی نیست که سر انتخاب فیلم باهاش دعوا کنم! زودتر بیا که حوصله‌م سر رفته.", "{from}"),
+        "romantic": ("دلم برات یه ذره شده", "جای خالیت همه‌جا پیداست. هر شب به روزی فکر می‌کنم که دوباره دستت رو می‌گیرم.", "منتظرت، {from}"),
+    },
+    "thanks": {
+        "warm": ("ممنونم {to}", "می‌خواستم بدونی کاری که کردی چقدر برام مهم بود. همیشه وقتی لازم بود بودی، و من هیچ‌وقت یادم نمی‌ره.", "با کلی تشکر، {from}"),
+        "fun": ("مرسی که هستی {to}! 🙌", "واقعاً بدون تو چی کار می‌کردم؟ احتمالاً هنوز داشتم دنبال راهش می‌گشتم 😄 یه بستنی طلبت!", "{from}"),
+        "romantic": ("ممنونم که توی زندگیمی", "برای همهٔ مهربونی‌هات، برای صبرت، برای این‌که همیشه کنارمی. تو بهترین هدیهٔ زندگیمی.", "عاشقت، {from}"),
+    },
+    "congrats": {
+        "warm": ("تبریک می‌گم {to}! 🎓", "خیلی بهت افتخار می‌کنم. می‌دونم چقدر براش زحمت کشیدی و این موفقیت حقت بود. این تازه شروعشه.", "با افتخار، {from}"),
+        "fun": ("ایول {to}! ترکوندی 🎉", "دیدی گفتم از پسش برمیای؟ حالا وقت جشنه؛ شیرینیش یادت نره 😄", "طرفدار شمارهٔ یکت، {from}"),
+        "romantic": ("بهت افتخار می‌کنم عزیزم", "دیدن خوشحالیت بهترین چیز دنیاست. همیشه می‌دونستم می‌تونی. هر جا بری، من کنارتم.", "{from}"),
+    },
+    "yalda": {
+        "warm": ("یلدات مبارک {to} 🍉", "بلندترین شب سال رسید. امیدوارم امشب کنار آدمای عزیزت باشی، دلت گرم باشه و همهٔ روزای بعدش روشن.", "{from}"),
+        "fun": ("یلدات مبارک! سهم انار منو کنار بذار 😄", "امشب یه دقیقه بیشتر وقت داریم برای هندونه خوردن و فال حافظ. یه فال هم برای من بگیر!", "{from}"),
+        "romantic": ("یلدا با تو قشنگ‌تره", "بلندترین شب سال هم برای حرف زدن با تو کوتاهه. کاش امشب کنار هم باشیم؛ با انار و چای و کلی حرف.", "عاشقت، {from}"),
+    },
+    "parents": {
+        "warm": ("{to}، دوستت دارم 💐", "برای همهٔ سال‌هایی که بی‌منت کنارم بودی، برای همهٔ دلنگرانی‌ها و مهربونی‌هات ممنونم. هر چی دارم از توئه.", "{from}"),
+        "fun": ("{to}، تو بهترینی! 💐", "اعتراف می‌کنم همهٔ اون نصیحت‌ها درست بود 😄 ممنون که با همهٔ شیطنتام کنار اومدی.", "{from}"),
+    },
+    "friend": {
+        "warm": ("{to}، رفیق خوبم", "خوشحالم که توی زندگیمی. با تو روزای سخت راحت‌تر می‌گذره و روزای خوب، بهتر. همیشه هستم.", "رفیقت، {from}"),
+        "fun": ("{to}، تو بهترین رفیق دنیایی! 🫶", "یادته چقدر با هم خندیدیم؟ هنوزم بعضی وقتا یادش می‌افتم و تنهایی می‌خندم 😄 زود ببینمت!", "{from}"),
+        "romantic": ("{to}، خیلی دوستت دارم", "با تو همه‌چیز قشنگ‌تره. خوشحالم که هم رفیقمی، هم عشقم.", "{from}"),
+    },
+    "sorry": {
+        "warm": ("ببخشید {to}", "می‌دونم ناراحتت کردم و از ته دل متأسفم. برام خیلی مهمی و دلم می‌خواد دوباره مثل قبل باشیم.", "{from}"),
+        "fun": ("قهر بسه دیگه؛ آشتی؟ 🕊️", "قبول دارم، تقصیر من بود 😅 بیا آشتی کنیم؛ این دفعه من مهمونت می‌کنم.", "{from}"),
+        "romantic": ("ببخشید عزیز دلم", "بدون تو هیچی خوب نیست. ببخش که ناراحتت کردم؛ قول می‌دم بیشتر حواسم باشه.", "دلتنگت، {from}"),
+    },
+}
+CAPTIONS = ["یادته؟", "یکی از بهتریناش", "این یکی رو خیلی دوست دارم", "ما 🙂", "یه روز خوب", "برای همیشه"]
+VOICE_LABEL = "یه صدا برات گذاشتم 🎧"
+
+# What the writer may write (key, job for the writer, limit); the creator's own letter is never rewritten.
+AI_FIELDS = [
+    ("title", "The big first line the receiver sees after opening the card: the greeting itself, with the person's name if natural.", TITLE_MAX),
+    ("letter", "The card's letter: a short, personal paragraph from the maker to the person (3-4 sentences).", 400),
+    ("sign_off", "The sign-off under the letter, ending with the maker's name when there is one.", SIGN_MAX),
+]
+
+_URL = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|ir|net|org|io|me|co|info|xyz|app|link|ly)\b", re.I)
+_CONTROL = re.compile(r"[\u0000-\u0008\u000b-\u001f\u007f‎‏‪-‮⁦-⁩]")
+
+
+class CardError(services.GameMasterError):
+    pass
+
+
+def clean_text(value, limit: int, field: str, *, required: bool = False, multiline: bool = False) -> str:
+    """Plain Persian text: no links, no direction tricks, within its limit."""
+    text = str(value or "").replace("ي", "ی").replace("ك", "ک")
+    text = _CONTROL.sub("", text)
+    text = re.sub(r"\r\n?", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text) if multiline else re.sub(r"\s+", " ", text)
+    text = text.strip()
+    if required and not text:
+        raise CardError("این را لازم داریم.", "invalid", {field: "این را لازم داریم."})
+    if len(text) > limit:
+        raise CardError(f"حداکثر {limit} حرف.", "invalid", {field: f"حداکثر {limit} حرف."})
+    if _URL.search(text):
+        raise CardError("توی کارت نمی‌شه لینک یا آدرس سایت گذاشت.", "invalid", {field: "لینک یا آدرس سایت نمی‌شه گذاشت."})
+    return text
+
+
+def _form_fields() -> list[dict]:
+    return [
+        {"id": "to", "kind": "text", "label": "اسمش", "required": True, "max": NAME_MAX, "placeholder": "مثلاً سارا", "hint": "روی کارت با همین اسم صداش می‌زنیم."},
+        {"id": "from", "kind": "text", "label": "اسم تو", "required": False, "max": NAME_MAX, "placeholder": "مثلاً علی", "hint": "پایین نامه میاد: «از طرف …»."},
+        {"id": "relation", "kind": "choice", "label": "چه نسبتی با هم دارید؟", "required": True, "max": 20, "options": [{"value": k, "label": v} for k, v in RELATIONS.items()]},
+        {"id": "tone", "kind": "choice", "label": "لحن کارت", "required": False, "max": 20, "default": "warm", "options": [{"value": k, "label": v} for k, v in TONES.items()], "hint": "«عاشقانه» فقط وقتی نسبت «عشقم / همسرم» باشه."},
+        {"id": "message", "kind": "note", "label": "پیام خودت", "required": False, "max": MESSAGE_MAX, "placeholder": "اگه بنویسی، همین توی نامه میاد.", "hint": "اختیاری. ننویسی، ما برات می‌نویسیم؛ بعداً هم عوضش می‌کنی."},
+        {"id": "mention", "kind": "note", "label": "چیز خاصی هست که بخوای توی متن بیاد؟", "required": False, "max": MENTION_MAX, "placeholder": "مثلاً سفر شمال، عاشق کیک شکلاتیه…", "hint": "اختیاری؛ فقط وقتی هوش مصنوعی می‌نویسه به کار میاد.", "ai_only": True},
+    ]
+
+
+def catalog(user) -> dict:
+    ai = ai_writer.available()
+    return {
+        "purposes": PURPOSES,
+        "templates": [dict(t, purposes=list(t["purposes"])) for t in TEMPLATES],
+        "form": [f for f in _form_fields() if ai or not f.get("ai_only")],
+        "ai": ai,
+        "limits": {"photos": MAX_PHOTOS, "voice_seconds": VOICE_MAX_SECONDS, "voice_bytes": VOICE_MAX_BYTES},
+    }
+
+
+def clean_about(raw) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    errors = {}
+    out = {}
+    for key, limit, required, multi in (("to", NAME_MAX, True, False), ("from", NAME_MAX, False, False), ("message", MESSAGE_MAX, False, True), ("mention", MENTION_MAX, False, True)):
+        try:
+            out[key] = clean_text(raw.get(key), limit, key, required=required, multiline=multi)
+        except CardError as exc:
+            errors.update(exc.errors)
+    relation = raw.get("relation")
+    if relation not in RELATIONS:
+        errors["relation"] = "یکی را انتخاب کن."
+    out["relation"] = relation if relation in RELATIONS else ""
+    tone = raw.get("tone") or "warm"
+    if tone not in TONES:
+        errors["tone"] = "یکی را انتخاب کن."
+    elif tone == "romantic" and relation not in ROMANTIC_FOR:
+        tone = "warm"  # («عاشقانه» to a colleague is not what anyone meant)
+    out["tone"] = tone if tone in TONES else "warm"
+    if errors:
+        raise CardError("چند جواب هنوز کامل نیست.", "invalid", {f"about.{k}": v for k, v in errors.items()})
+    return out
+
+
+def _fmt(text: str, about: dict) -> str:
+    sender = about.get("from") or ""
+    out = text.replace("{to}", about.get("to") or "").replace("{from}", sender)
+    if not sender:
+        out = re.sub(r"[،,]\s*$", "", out.strip())  # («با کلی دوست داشتن، » with no name)
+    return out.strip()
+
+
+def written(purpose: str, about: dict) -> dict:
+    """The pre-written texts for this occasion, tone and person."""
+    by_tone = WORDS[purpose]
+    title, letter, sign = by_tone.get(about.get("tone") or "warm") or by_tone["warm"]
+    return {
+        "title": _fmt(title, about)[:TITLE_MAX],
+        "letter": about.get("message") or _fmt(letter, about),
+        "sign_off": _fmt(sign, about)[:SIGN_MAX],
+        "voice_label": VOICE_LABEL,
+    }
+
+
+def _photo_names(p, raw) -> list[str]:
+    names = [str(x) for x in (raw if isinstance(raw, list) else [])]
+    if len(names) > MAX_PHOTOS or len(set(names)) != len(names):
+        raise CardError(f"حداکثر {MAX_PHOTOS} عکس، هر کدوم یه بار.", "invalid", {"photos": "عکس‌ها درست نیستند."})
+    if names and set(GameAsset.objects.filter(owner=p, image__in=names).values_list("image", flat=True)) != set(names):
+        raise CardError("یکی از عکس‌ها مال این حساب نیست؛ دوباره بارگذاری‌اش کن.", "invalid", {"photos": "عکس نامعتبر"})
+    return names
+
+
+def _voice(p, voice_id) -> CardVoice | None:
+    if not voice_id:
+        return None
+    try:
+        return CardVoice.objects.get(pk=voice_id, owner=p)
+    except (CardVoice.DoesNotExist, ValueError, TypeError) as exc:
+        raise CardError("این صدا پیدا نشد؛ دوباره ضبطش کن.", "invalid", {"voice": "صدای نامعتبر"}) from exc
+    except Exception as exc:  # (a malformed uuid)  pylint: disable=broad-except
+        raise CardError("این صدا پیدا نشد؛ دوباره ضبطش کن.", "invalid", {"voice": "صدای نامعتبر"}) from exc
+
+
+def _limits(p):
+    mine = Card.objects.filter(owner=p)
+    if mine.filter(status=Card.Status.ACTIVE).count() >= ACTIVE_MAX:
+        raise CardError(f"حداکثر {ACTIVE_MAX} کارت باز می‌تونی داشته باشی؛ چندتا از کارت‌های قدیمی رو ببند.", "limit")
+    if mine.filter(create_time__gte=timezone.now() - timezone.timedelta(days=1)).count() >= PER_DAY_MAX:
+        raise CardError("امروز کارت زیادی ساختی؛ فردا دوباره امتحان کن.", "limit")
+
+
+def create_card(user, data: dict) -> Card:
+    p = services.creator(user)
+    data = data if isinstance(data, dict) else {}
+    template = BY_ID.get(str(data.get("template") or ""))
+    if template is None:
+        raise CardError("این قالب پیدا نشد.", "invalid", {"template": "قالب نامعتبر"})
+    purpose = str(data.get("purpose") or "")
+    if purpose not in template["purposes"]:
+        raise CardError("این قالب برای این مناسبت نیست؛ یکی دیگه انتخاب کن.", "invalid", {"purpose": "مناسبت نامعتبر"})
+    about = clean_about(data.get("about"))
+    names = _photo_names(p, data.get("photos"))
+    voice = _voice(p, data.get("voice"))
+    if template["voice"] == "required" and voice is None:
+        raise CardError("این قالب با صدای خودت ساخته می‌شه؛ اول یه صدا ضبط کن.", "invalid", {"voice": "صدا لازم است."})
+    look = data.get("look") if data.get("look") in LOOKS else "neu"
+    content = written(purpose, about)
+    content["photos"] = [{"name": n, "caption": CAPTIONS[i % len(CAPTIONS)]} for i, n in enumerate(names)]
+    with transaction.atomic():
+        _limits(p)
+        card = Card.objects.create(owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12))
+    if data.get("ai") is True:
+        start_ai(card)
+    return card
+
+
+def owned(user, card_id, lock: bool = False) -> Card:
+    p = services.creator(user)
+    qs = Card.objects.select_for_update(of=("self",)) if lock else Card.objects
+    try:
+        return qs.select_related("voice").get(pk=card_id, owner=p)
+    except (Card.DoesNotExist, ValueError):
+        raise CardError("این کارت پیدا نشد.", "not_found") from None
+
+
+def my_cards(user):
+    p = services.creator(user)
+    return Card.objects.filter(owner=p, status=Card.Status.ACTIVE).select_related("voice").order_by("-create_time")
+
+
+def update_card(user, card_id, data: dict) -> Card:
+    data = data if isinstance(data, dict) else {}
+    with transaction.atomic():
+        card = owned(user, card_id, lock=True)
+        if card.status != Card.Status.ACTIVE:
+            raise CardError("این کارت بسته شده است.", "invalid")
+        content = dict(card.content)
+        errors = {}
+        for key, limit, multi in (("title", TITLE_MAX, False), ("letter", MESSAGE_MAX, True), ("sign_off", SIGN_MAX, False), ("voice_label", VOICE_LABEL_MAX, False)):
+            if key in data:
+                try:
+                    content[key] = clean_text(data[key], limit, key, required=key in ("title", "letter"), multiline=multi)
+                except CardError as exc:
+                    errors.update(exc.errors)
+        if "photos" in data:
+            raw = data["photos"] if isinstance(data["photos"], list) else []
+            pairs = [(str((x or {}).get("name") or ""), (x or {}).get("caption")) for x in raw if isinstance(x, dict)]
+            names = _photo_names(card.owner, [n for n, _c in pairs])
+            photos = []
+            for i, (name, caption) in enumerate(pairs):
+                try:
+                    photos.append({"name": name, "caption": clean_text(caption, CAPTION_MAX, f"photos.{i}")})
+                except CardError as exc:
+                    errors.update(exc.errors)
+            if not errors:
+                content["photos"] = [ph for ph in photos if ph["name"] in names]
+        if errors:
+            raise CardError("چند متن درست نیست.", "invalid", errors)
+        if "voice" in data:
+            card.voice = _voice(card.owner, data["voice"])
+        if BY_ID[card.template]["voice"] == "required" and card.voice is None:
+            raise CardError("این قالب بدون صدا نمی‌شه.", "invalid", {"voice": "صدا لازم است."})
+        if "look" in data and data["look"] in LOOKS:
+            card.look = data["look"]
+        card.content = content
+        card.save(update_fields=["content", "voice", "look", "update_time"])
+    return card
+
+
+def archive(user, card_id) -> Card:
+    with transaction.atomic():
+        card = owned(user, card_id, lock=True)
+        card.status = Card.Status.ARCHIVED
+        card.save(update_fields=["status", "update_time"])
+    return card
+
+
+# ── voice notes ──
+
+# (sniffed kind → stored extension); what the browser recorded (webm/ogg/mp4) or a phone's file
+_VOICE_KINDS = {"webm": "webm", "ogg": "ogg", "mp4": "m4a", "mp3": "mp3", "wav": "wav"}
+
+
+def sniff_audio(head: bytes) -> str | None:
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm"
+    if head.startswith(b"OggS"):
+        return "ogg"
+    if len(head) >= 12 and head[4:8] == b"ftyp":
+        return "mp4"
+    if head.startswith(b"ID3") or (len(head) > 1 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0):
+        return "mp3"
+    if head.startswith(b"RIFF") and head[8:12] == b"WAVE":
+        return "wav"
+    return None
+
+
+def upload_voice(user, upload, seconds) -> CardVoice:
+    p = services.creator(user)
+    if upload is None:
+        raise CardError("صدایی فرستاده نشد.", "invalid")
+    if upload.size > VOICE_MAX_BYTES:
+        raise CardError("این صدا خیلی بزرگه؛ حداکثر یه دقیقه.", "invalid")
+    head = upload.read(16)
+    upload.seek(0)
+    kind = sniff_audio(head)
+    if kind is None:
+        raise CardError("این فایل صدا نیست.", "invalid")
+    try:
+        secs = int(float(seconds or 0))
+    except (TypeError, ValueError):
+        secs = 0
+    if secs > VOICE_MAX_SECONDS + 2:
+        raise CardError("حداکثر یه دقیقه صدا.", "invalid")
+    mine = CardVoice.objects.filter(owner=p)
+    if mine.count() >= VOICES_TOTAL or mine.filter(create_time__gte=timezone.now() - timezone.timedelta(days=1)).count() >= VOICES_PER_DAY:
+        raise CardError("امروز صدای زیادی فرستادی؛ فردا دوباره امتحان کن.", "limit")
+    upload.name = f"voice.{_VOICE_KINDS[kind]}"
+    return CardVoice.objects.create(owner=p, file=upload, kind=kind, seconds=max(0, min(secs, VOICE_MAX_SECONDS)))
+
+
+# ── what the receiver sees ──
+
+
+def _photo_payload(content: dict) -> list[dict]:
+    from django.core.files.storage import default_storage  # pylint: disable=import-outside-toplevel
+
+    return [{"name": ph["name"], "url": default_storage.url(ph["name"]), "caption": ph.get("caption") or ""} for ph in content.get("photos") or []]
+
+
+def public_payload(card: Card) -> dict:
+    c = card.content or {}
+    return {
+        "template": card.template,
+        "purpose": card.purpose,
+        "look": card.look,
+        "to": card.about.get("to") or "",
+        "from": card.about.get("from") or "",
+        "title": c.get("title") or "",
+        "letter": c.get("letter") or "",
+        "sign_off": c.get("sign_off") or "",
+        "voice_label": c.get("voice_label") or VOICE_LABEL,
+        "photos": _photo_payload(c),
+        "voice": {"url": card.voice.file.url, "seconds": card.voice.seconds} if card.voice_id else None,
+    }
+
+
+def owner_payload(card: Card) -> dict:
+    return {
+        "id": str(card.pk),
+        "template": card.template,
+        "purpose": card.purpose,
+        "about": card.about,
+        "look": card.look,
+        "token": card.token,
+        "status": card.status,
+        "opens": card.opens,
+        "first_opened_at": card.first_opened_at,
+        "create_time": card.create_time,
+        "voice_id": str(card.voice_id) if card.voice_id else None,
+        "card": public_payload(card),
+        "ai": ai_state(card),
+    }
+
+
+SEEN_SECONDS = 6 * 3600
+
+
+def open_card(token: str, viewer=None, visitor: str = "") -> Card:
+    """The card behind a link (only while it is open). A first open by someone else tells its maker.
+    `visitor` (the address and browser, hashed here) counts one person once per SEEN_SECONDS: a
+    reload or the page fetching again is not another open."""
+    try:
+        card = Card.objects.select_related("voice", "owner__user").get(token=str(token)[:32], status=Card.Status.ACTIVE)
+    except Card.DoesNotExist:
+        raise CardError("این کارت پیدا نشد یا بسته شده.", "not_found") from None
+    if viewer is not None and getattr(viewer, "is_authenticated", False) and card.owner.user_id == viewer.pk:
+        return card  # (the maker looking at their own card is not an open)
+    if visitor:
+        seen = f"gm-card-seen:{card.pk}:{hashlib.sha256(visitor.encode()).hexdigest()[:24]}"
+        if not cache.add(seen, 1, SEEN_SECONDS):
+            return card
+    first = Card.objects.filter(pk=card.pk, first_opened_at__isnull=True).update(first_opened_at=timezone.now(), opens=F("opens") + 1)
+    if not first:
+        Card.objects.filter(pk=card.pk).update(opens=F("opens") + 1)
+    else:
+        _tell_maker(card)
+    return card
+
+
+def _tell_maker(card: Card):
+    from apps.notifications import services as notifications  # pylint: disable=import-outside-toplevel
+
+    try:
+        name = card.about.get("to") or "دوستت"
+        notifications.queue(card.owner.user.customer, "account", "کارتت باز شد 💌", f"{name} کارتی که براش ساختی رو باز کرد.", url=f"/pwa/gm/cards/{card.pk}")
+    except Exception:  # pylint: disable=broad-except
+        pass  # a notice is a courtesy
+
+
+# ── AI writing (the same writer and daily allowance as a game's texts) ──
+
+STALE_SECONDS = 180
+
+
+def _ai_key(card_id) -> str:
+    return f"gm-card-ai:{card_id}"
+
+
+def _fingerprint(content: dict) -> str:
+    return hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def ai_fields(card: Card) -> list[tuple]:
+    return [f for f in AI_FIELDS if not (f[0] == "letter" and card.about.get("message"))]
+
+
+def ai_state(card: Card) -> dict | None:
+    entry = cache.get(_ai_key(card.pk))
+    if not entry:
+        return None
+    out = {k: entry.get(k) for k in ("state", "reason", "kept", "total")}
+    if out["state"] == "writing" and timezone.now().timestamp() - entry.get("at", 0) > STALE_SECONDS:
+        out.update(state="failed", reason="timeout")
+    out["again"] = out["state"] != "writing" and ai_writer.available() and ai_writer.left_today(card.owner.user) > 0
+    return out
+
+
+def start_ai(card: Card, again: bool = False) -> dict:
+    entry = {"state": "writing", "base": _fingerprint(card.content), "again": again, "at": timezone.now().timestamp()}
+    if not ai_writer.available():
+        entry.update(state="failed", reason="unavailable")
+    elif not ai_writer._take(card.owner.user):  # pylint: disable=protected-access
+        entry.update(state="failed", reason="limit")
+    cache.set(_ai_key(card.pk), entry, 24 * 3600)
+    if entry["state"] == "writing":
+        from apps.gamemaster.tasks import gamemaster_card_ai_write  # pylint: disable=import-outside-toplevel
+
+        card_id = str(card.pk)
+        transaction.on_commit(lambda: gamemaster_card_ai_write.delay(card_id))
+    return entry
+
+
+def ai_again(user, card_id) -> Card:
+    card = owned(user, card_id)
+    state = ai_state(card)
+    if state and state["state"] == "writing":
+        raise CardError("هنوز داره می‌نویسه؛ چند ثانیه صبر کن.", "locked")
+    if not ai_writer.available():
+        raise CardError("نوشتن با هوش مصنوعی الان در دسترس نیست.", "unavailable")
+    if ai_writer.left_today(user) <= 0:
+        raise CardError("سهم امروزت از نوشتن با هوش مصنوعی تموم شده؛ فردا دوباره امتحان کن.", "limit")
+    start_ai(card, again=True)
+    return card
+
+
+def _purpose_label(pid: str) -> str:
+    return next((p["label"] for p in PURPOSES if p["id"] == pid), pid)
+
+
+def ai_request(card: Card, again: bool) -> dict:
+    a = card.about
+    form = {
+        "نوع": f"کارت پستال دیجیتال (قالب «{BY_ID[card.template]['name']}»)",
+        "مناسبت": _purpose_label(card.purpose),
+        "اسمش": a.get("to") or "",
+        "اسم سازنده": a.get("from") or "",
+        "نسبت": RELATIONS.get(a.get("relation"), ""),
+        "لحن": TONES.get(a.get("tone"), ""),
+    }
+    if a.get("mention"):
+        form["چیزی که سازنده خواست توی متن بیاد"] = a["mention"]
+    if a.get("message"):
+        form["نامهٔ خود سازنده (دست نخورد)"] = a["message"]
+    fields = []
+    for key, job, limit in ai_fields(card):
+        keep = [a["from"]] if key == "sign_off" and a.get("from") else []
+        fields.append({"key": key, "job": job, "now": (card.content or {}).get(key) or "", "max": limit, "keep": keep})
+    return {"template": f"card_{card.template}", "form": form, "secrets": [], "fields": fields, "again": again}
+
+
+def ai_check(card: Card, texts: dict) -> dict:
+    accepted = {}
+    for key, _job, limit in ai_fields(card):
+        text = texts.get(key)
+        if not isinstance(text, str):
+            continue
+        text = text.replace("ي", "ی").replace("ك", "ک").strip()
+        if not text or len(text) > limit or any(c in text for c in "[]{}<>") or _URL.search(text) or _CONTROL.search(text):
+            continue
+        if key == "sign_off" and card.about.get("from") and card.about["from"] not in text:
+            continue
+        accepted[key] = text
+    return accepted
+
+
+def run_ai(card_id) -> dict:
+    key = _ai_key(card_id)
+    entry = cache.get(key) or {}
+    try:
+        card = Card.objects.select_related("owner__user").get(pk=card_id)
+    except Card.DoesNotExist:
+        return {"state": "failed", "reason": "gone"}
+
+    def finish(**kw):
+        entry.update(kw)
+        cache.set(key, entry, 24 * 3600)
+        return entry
+
+    status, body = ai_writer._call("/write", ai_request(card, bool(entry.get("again"))))  # pylint: disable=protected-access
+    if status != 200 or not isinstance(body.get("texts"), dict):
+        reason = {422: "refused", 429: "busy", 503: "unavailable"}.get(status, "writer")
+        return finish(state="failed", reason=reason)
+    accepted = ai_check(card, body["texts"])
+    total = len(ai_fields(card))
+    if not accepted:
+        return finish(state="failed", reason="checks", kept=0, total=total)
+    with transaction.atomic():
+        card = Card.objects.select_for_update().get(pk=card_id)
+        if _fingerprint(card.content) != entry.get("base"):
+            return finish(state="failed", reason="edited", kept=0, total=total)
+        card.content = dict(card.content, **accepted)
+        card.save(update_fields=["content", "update_time"])
+    return finish(state="done", reason="", kept=len(accepted), total=total)

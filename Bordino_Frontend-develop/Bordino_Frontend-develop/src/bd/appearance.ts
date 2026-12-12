@@ -55,6 +55,11 @@ export function styleClass(style: BdStyle): string {
 	return style === "neon" ? "st-neon bd-night" : style === "neu" ? "st-neu" : "st-brutal";
 }
 
+/** The classes of a surface always drawn in one look (its tokens: palettes.ts .bd-look-<style>). */
+export function lookClass(style: BdStyle): string {
+	return `${styleClass(style)} bd-look-${style}`;
+}
+
 /**
  * One of the design's illustrations in the chosen style: neobrutalism's sit in /bd/art, the other
  * styles' (their own handoff's pictures) in /bd/art/<style>/, each at 400 and 840 px wide.

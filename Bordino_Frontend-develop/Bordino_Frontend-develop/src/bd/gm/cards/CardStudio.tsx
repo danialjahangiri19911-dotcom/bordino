@@ -1,0 +1,322 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { lookClass } from "../../appearance";
+import Icon from "../../Icon";
+import { fa } from "../../format";
+import { CopyButton, LoadState, Notice } from "../../ui";
+import CreatorShell, { GM } from "../CreatorShell";
+import { fieldsOf } from "../api";
+import { CardPhotos } from "./CardMake";
+import CardPlayer from "./CardPlayer";
+import { type Look, type MyCard, cardLink, closeCard, rewriteCard, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
+import VoiceRecorder, { type Voice } from "./VoiceRecorder";
+
+import { gameErrorMessage } from "@/api/games/request";
+
+import "../builder/builder.css";
+import "./cards.css";
+
+const LOOKS: { id: Look; label: string }[] = [
+	{ id: "neu", label: "اسمورفی" },
+	{ id: "brutal", label: "ماجراجویانه" },
+	{ id: "neon", label: "نئونی" },
+];
+
+const AI_REASON: Record<string, string> = {
+	refused: "هوش مصنوعی این بار ننوشت؛ متن‌های آمادهٔ ما سر جاشه.",
+	busy: "سرویس شلوغ بود؛ متن‌های آمادهٔ ما سر جاشه. چند دقیقهٔ دیگه دوباره امتحان کن.",
+	unavailable: "هوش مصنوعی الان در دسترس نیست؛ متن‌های آمادهٔ ما سر جاشه.",
+	writer: "نوشتن تموم نشد؛ متن‌های آمادهٔ ما سر جاشه.",
+	checks: "متنی که نوشت به کارت نمی‌خورد؛ متن‌های آمادهٔ ما سر جاشه.",
+	edited: "خودت متن‌ها رو عوض کردی؛ دستشون نزدیم.",
+	gone: "",
+};
+
+/**
+ * One of my cards (2026-12-12): full screen, exactly as they will see it — then «ویرایش» (the texts,
+ * photo captions, photos, voice, look), «فرستادن» (the link: copy, the phone's share, WhatsApp,
+ * Telegram) and «بستن» (the link stops opening). While the AI writes, the card waits for it.
+ */
+export default function CardStudio({ id }: { id: string }) {
+	const router = useRouter();
+	const [poll, setPoll] = useState<number | false>(false);
+	const q = useMyCard(id, poll);
+	const card = q.data?.result?.card;
+	const writing = card?.ai?.state === "writing";
+	useEffect(() => setPoll(writing ? 2000 : false), [writing]);
+	const [sheet, setSheet] = useState<"edit" | "share" | null>(null);
+	const [fresh, setFresh] = useState(false);
+	const [round, setRound] = useState(0);
+	const [problem, setProblem] = useState<string | null>(null);
+	useEffect(() => {
+		const q = new URLSearchParams(window.location.search);
+		if (q.get("new") === "1") {
+			setFresh(true);
+			window.history.replaceState(window.history.state, "", GM.card(id));
+		}
+	}, [id]);
+	// the AI finished: play the card again with its texts
+	useEffect(() => {
+		if (card?.ai?.state === "done") setRound((r) => r + 1);
+	}, [card?.ai?.state]);
+
+	const notFound = (q.error as { response?: { status?: number } } | null)?.response?.status === 404;
+	const again = async () => {
+		setProblem(null);
+		try {
+			await rewriteCard(id);
+			await q.refetch();
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+		}
+	};
+	const close = async () => {
+		if (!window.confirm("این کارت بسته بشه؟ لینکش دیگه باز نمی‌شه و این کار برنمی‌گرده.")) return;
+		try {
+			await closeCard(id);
+			router.replace(GM.cards);
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+		}
+	};
+
+	return (
+		<CreatorShell nav="cards" title="کارت پستال" bare>
+			{!card ? (
+				notFound ? (
+					<div className="gmc-closed">
+						<b>این کارت پیدا نشد</b>
+						<Link className="bd-action" href={GM.cards}>
+							کارت‌های من
+						</Link>
+					</div>
+				) : (
+					<LoadState loading={q.isLoading} error={q.error} onRetry={q.refetch} />
+				)
+			) : (
+				<div className={`gmc-page bd-product ${lookClass(card.look)}`}>
+					<div className="gmc-studio-bar">
+						<Link className="bd-text-btn" href={GM.cards}>
+							<Icon name="arrow-right" /> کارت‌های من
+						</Link>
+						<span className="gmc-badge">{card.first_opened_at ? `باز شد (${fa(card.opens)} بار)` : fresh ? "پیش‌نمایش" : "هنوز باز نشده"}</span>
+					</div>
+					{writing ? (
+						<div className="gmq-writing gmc-writing" role="status">
+							<Icon name="sparkles" />
+							<b>هوش مصنوعی داره متن کارت رو می‌نویسه…</b>
+							<small className="bd-muted">چند ثانیه طول می‌کشه؛ بعد کارت از اول برات پخش می‌شه.</small>
+						</div>
+					) : (
+						<CardPlayer
+							key={round}
+							card={card.card}
+							mode="preview"
+							end={
+								<button type="button" className="bd-action" onClick={() => setSheet("share")}>
+									<Icon name="share-2" /> بفرست برای {card.card.to}
+								</button>
+							}
+						/>
+					)}
+					{card.ai && card.ai.state !== "writing" && (card.ai.state === "failed" || card.ai.again) ? (
+						<div className="gmc-ai-line">
+							<span>{card.ai.state === "failed" ? AI_REASON[card.ai.reason] || AI_REASON.writer : "متن‌ها رو هوش مصنوعی نوشت."}</span>
+							{card.ai.again ? (
+								<button type="button" className="bd-text-btn" onClick={() => void again()}>
+									<Icon name="sparkles" /> یه نسخهٔ دیگه بنویس
+								</button>
+							) : null}
+						</div>
+					) : null}
+					{problem ? <Notice>{problem}</Notice> : null}
+					<div className="gmc-studio-actions">
+						<button type="button" className="bd-secondary" onClick={() => setSheet("edit")} disabled={writing}>
+							<Icon name="pencil" /> ویرایش
+						</button>
+						<button type="button" className="bd-action" onClick={() => setSheet("share")} disabled={writing}>
+							<Icon name="share-2" /> فرستادن
+						</button>
+						<button type="button" className="bd-text-btn" onClick={() => void close()} aria-label="بستن کارت">
+							<Icon name="trash-2" />
+						</button>
+					</div>
+					{sheet === "edit" ? (
+						<EditSheet
+							card={card}
+							onClose={() => setSheet(null)}
+							onSaved={() => {
+								setSheet(null);
+								void q.refetch().then(() => setRound((r) => r + 1));
+							}}
+						/>
+					) : null}
+					{sheet === "share" ? <ShareSheet card={card} onClose={() => setSheet(null)} /> : null}
+				</div>
+			)}
+		</CreatorShell>
+	);
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+	useEffect(() => {
+		const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+		window.addEventListener("keydown", esc);
+		return () => window.removeEventListener("keydown", esc);
+	}, [onClose]);
+	return (
+		<div className="gmc-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
+			<div className="gmc-sheet-body" role="dialog" aria-modal="true" aria-label={title}>
+				<div className="gmc-sheet-head">
+					<h2>{title}</h2>
+					<button type="button" className="bd-text-btn" onClick={onClose} aria-label="بستن" autoFocus>
+						<Icon name="x" />
+					</button>
+				</div>
+				{children}
+			</div>
+		</div>
+	);
+}
+
+function ShareSheet({ card, onClose }: { card: MyCard; onClose: () => void }) {
+	const url = typeof window !== "undefined" ? `${window.location.origin}${cardLink(card.token)}` : cardLink(card.token);
+	const text = `${card.card.to} جان، یه کارت برات ساختم 💌`;
+	const [problem, setProblem] = useState<string | null>(null);
+	const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+	const share = async () => {
+		try {
+			await navigator.share({ title: card.card.title, text, url });
+		} catch (e) {
+			if ((e as Error)?.name !== "AbortError") setProblem("فرستادن نشد؛ لینک رو کپی کن.");
+		}
+	};
+	const msg = encodeURIComponent(`${text}\n${url}`);
+	return (
+		<Sheet title={`فرستادن برای ${card.card.to}`} onClose={onClose}>
+			<p className="bd-muted gmq-lead">هر کی این لینک رو داشته باشه کارت رو می‌بینه (بدون ورود). فقط برای خودِ {card.card.to} بفرستش.</p>
+			<div className="gmc-link">
+				<code>{url}</code>
+			</div>
+			<div className="gmc-share-row">
+				<CopyButton text={url} label="کپی لینک" visible />
+				{canShare ? (
+					<button type="button" className="bd-action" onClick={() => void share()}>
+						<Icon name="share-2" /> فرستادن
+					</button>
+				) : null}
+				<a className="bd-secondary" href={`https://wa.me/?text=${msg}`} target="_blank" rel="noopener noreferrer">
+					<Icon name="message-circle" /> واتس‌اپ
+				</a>
+				<a className="bd-secondary" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+					<Icon name="send" /> تلگرام
+				</a>
+			</div>
+			{problem ? <Notice>{problem}</Notice> : null}
+			<small className="bd-muted">وقتی باز کنه، تو اعلان‌هات خبر می‌دیم.</small>
+		</Sheet>
+	);
+}
+
+function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => void; onSaved: () => void }) {
+	const catalog = useCardCatalog();
+	const limits = catalog.data?.result?.limits;
+	const v = card.card;
+	const [title, setTitle] = useState(v.title);
+	const [letter, setLetter] = useState(v.letter);
+	const [sign, setSign] = useState(v.sign_off);
+	const [voiceLabel, setVoiceLabel] = useState(v.voice_label);
+	const [photos, setPhotos] = useState(v.photos.map((p) => ({ name: p.name, url: p.url, caption: p.caption })));
+	const [voice, setVoice] = useState<Voice | null>(card.voice_id && v.voice ? { id: card.voice_id, url: v.voice.url, seconds: v.voice.seconds } : null);
+	const [look, setLook] = useState<Look>(card.look);
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [problem, setProblem] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
+	const needsVoice = card.template === "cassette";
+	const save = async () => {
+		if (needsVoice && !voice) {
+			setProblem("«نوار صدا» بدون صدا نمی‌شه؛ یه صدا ضبط کن.");
+			return;
+		}
+		setBusy(true);
+		setProblem(null);
+		try {
+			await updateCard(card.id, {
+				title,
+				letter,
+				sign_off: sign,
+				voice_label: voiceLabel,
+				photos: photos.map((p) => ({ name: p.name, caption: p.caption })),
+				voice: voice?.id ?? null,
+				look,
+			});
+			onSaved();
+		} catch (e) {
+			const f = fieldsOf(e);
+			setErrors(f);
+			setProblem(Object.keys(f).length ? "چند جا رو درست کن." : gameErrorMessage(e));
+			setBusy(false);
+		}
+	};
+	const field = (id: string, label: string, value: string, set: (s: string) => void, max: number, multi = false) => (
+		<div className={`gmq-field${errors[id] ? " gmq-field-bad" : ""}`}>
+			<label htmlFor={`gmc-e-${id}`}>{label}</label>
+			{multi ? (
+				<textarea id={`gmc-e-${id}`} rows={6} maxLength={max} value={value} onChange={(e) => set(e.target.value)} aria-invalid={!!errors[id] || undefined} />
+			) : (
+				<input id={`gmc-e-${id}`} type="text" maxLength={max} value={value} onChange={(e) => set(e.target.value)} aria-invalid={!!errors[id] || undefined} />
+			)}
+			{errors[id] ? <small className="gmq-error">{errors[id]}</small> : null}
+		</div>
+	);
+	return (
+		<Sheet title="ویرایش کارت" onClose={onClose}>
+			{field("title", "تیتر", title, setTitle, 70)}
+			{field("letter", "نامه", letter, setLetter, 500, true)}
+			{field("sign_off", "امضا", sign, setSign, 60)}
+			<fieldset className="gmq-field">
+				<legend>ظاهر کارت</legend>
+				<div className="gmq-options gmc-looks" role="radiogroup">
+					{LOOKS.map((l) => (
+						<button key={l.id} type="button" role="radio" aria-checked={look === l.id} className="gmq-chip" onClick={() => setLook(l.id)}>
+							{l.label}
+						</button>
+					))}
+				</div>
+			</fieldset>
+			<b>عکس‌ها</b>
+			{photos.map((p, i) => (
+				<div key={p.name} className="gmc-edit-photo">
+					<img src={p.url} alt="" />
+					<input
+						type="text"
+						maxLength={40}
+						placeholder={`زیرنویس عکس ${fa(i + 1)}`}
+						aria-label={`زیرنویس عکس ${fa(i + 1)}`}
+						value={p.caption}
+						onChange={(e) => setPhotos((list) => list.map((x) => (x.name === p.name ? { ...x, caption: e.target.value } : x)))}
+					/>
+				</div>
+			))}
+			<CardPhotos
+				max={limits?.photos ?? 6}
+				photos={photos}
+				onChange={(next) =>
+					setPhotos(next.map((n) => ({ name: n.name, url: n.url, caption: photos.find((p) => p.name === n.name)?.caption ?? "" })))
+				}
+			/>
+			<b>صدا</b>
+			{voice ? field("voice_label", "جملهٔ بالای صدا", voiceLabel, setVoiceLabel, 40) : null}
+			<VoiceRecorder voice={voice} onChange={setVoice} maxSeconds={limits?.voice_seconds ?? 60} maxBytes={limits?.voice_bytes ?? 3 * 1024 * 1024} upload={uploadVoice} />
+			{problem ? <Notice>{problem}</Notice> : null}
+			<button type="button" className="bd-action gmq-go" onClick={() => void save()} disabled={busy} aria-busy={busy}>
+				{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="check" />} ذخیره
+			</button>
+		</Sheet>
+	);
+}

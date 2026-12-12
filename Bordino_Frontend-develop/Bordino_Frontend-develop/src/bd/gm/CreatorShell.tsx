@@ -32,14 +32,20 @@ export const GM = {
 	/** «ببین دوستت چه می‌بیند»: the draft played full screen */
 	preview: (id: string) => `/pwa/gm/games/${id}/preview`,
 	settings: "/pwa/gm/settings",
+	/** «کارت پستال» (2026-12-12): my cards, a new one, one of mine */
+	cards: "/pwa/gm/cards",
+	cardNew: "/pwa/gm/cards/new",
+	cardMake: (template: string, purpose: string) => `/pwa/gm/cards/new/for?template=${encodeURIComponent(template)}&purpose=${encodeURIComponent(purpose)}`,
+	card: (id: string) => `/pwa/gm/cards/${id}`,
 } as const;
 
-type GmNav = "home" | "games" | "create" | "settings";
+type GmNav = "home" | "games" | "create" | "cards" | "settings";
 
 const NAV: { key: GmNav; icon: IconName; label: string; href: string }[] = [
 	{ key: "home", icon: "house", label: "داشبورد", href: GM.home },
 	{ key: "games", icon: "list", label: "بازی‌های من", href: GM.games },
 	{ key: "create", icon: "plus", label: "ساخت بازی", href: GM.create },
+	{ key: "cards", icon: "mail", label: "کارت پستال", href: GM.cards },
 	{
 		key: "settings",
 		icon: "user-round",

@@ -53,10 +53,11 @@ MAX_FIELDS = 16
 MAX_FORM = 24
 KEY = re.compile(r"^[a-z0-9_]{1,40}$")
 
-SYSTEM = """You write the texts of a small personal puzzle game in Persian. Someone is making it as a gift \
-for a person they know, using a ready-made template. You get what the maker told us about that person, \
-and for each text in the game: what the text is for, its current pre-written version, and a length limit. \
-Write each text again so it reads as if the maker wrote it for this one person.
+SYSTEM = """You write the texts of a small personal gift in Persian: either a puzzle game or a digital \
+greeting card (the form says which). Someone is making it for a person they know, using a ready-made template. \
+You get what the maker told us about that person, and for each text: what the text is for, its current \
+pre-written version, and a length limit. Write each text again so it reads as if the maker wrote it for this \
+one person. When the maker wrote their own letter, it is given only so your texts fit it: never repeat it.
 
 Rules:
 - Write in natural, spoken Persian (محاوره‌ای), like the current versions: warm and simple, never formal or \

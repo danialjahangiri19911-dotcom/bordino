@@ -295,3 +295,52 @@ class GameSmsInvite(AbstractBaseModel):
         verbose_name = _("دعوت پیامکی")
         verbose_name_plural = _("دعوت‌های پیامکی")
         constraints = [models.UniqueConstraint(fields=("sender", "request_id"), name="gm_sms_invite_once")]
+
+
+# ── «کارت پستال» (2026-12-12): a greeting card at a link — an opening to tap, a few lines, photos, a voice ──
+
+
+def card_voice_upload(instance, filename):
+    # (the extension is the one sniffed from the bytes, cards.check_voice; never the phone's name)
+    return f"gm/voice/{uuid.uuid4().hex}.{filename.rsplit('.', 1)[-1].lower()}"
+
+
+class CardVoice(AbstractBaseModel):
+    """A voice note a creator recorded or picked for a card (checked as real audio, ≤ the size limit)."""
+
+    owner = models.ForeignKey(CreatorProfile, on_delete=models.PROTECT, related_name="card_voices")
+    file = models.FileField(upload_to=card_voice_upload)
+    kind = models.CharField(max_length=10)
+    seconds = models.PositiveSmallIntegerField(default=0)
+
+    class Meta(AbstractBaseModel.Meta):
+        verbose_name = _("صدای کارت")
+        verbose_name_plural = _("صداهای کارت")
+
+
+class Card(AbstractBaseModel):
+    """A greeting card: made from a template and a few answers; opened by anyone with its link.
+
+    `content` holds the texts the receiver reads (cards.CONTENT_KEYS) and the photos (the creator's
+    GameAsset names, each with a caption). Nothing about it is reviewed: it is private to its link,
+    like a message, and it can hold no links (cards.clean_text)."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", _("فعال")
+        ARCHIVED = "archived", _("بسته‌شده")
+
+    owner = models.ForeignKey(CreatorProfile, on_delete=models.PROTECT, related_name="cards")
+    template = models.CharField(max_length=30)
+    purpose = models.CharField(max_length=30)
+    about = models.JSONField(default=dict, blank=True)
+    content = models.JSONField(default=dict, blank=True)
+    voice = models.ForeignKey(CardVoice, null=True, blank=True, on_delete=models.SET_NULL, related_name="cards")
+    look = models.CharField(max_length=10, default="neu")
+    token = models.CharField(max_length=32, unique=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    opens = models.PositiveIntegerField(default=0)
+    first_opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(AbstractBaseModel.Meta):
+        verbose_name = _("کارت پستال")
+        verbose_name_plural = _("کارت پستال‌ها")

@@ -153,4 +153,16 @@ export const PALETTE_CSS = (Object.keys(PALETTES) as Style[])
 			);
 		}),
 	)
+	.concat(
+		// A surface fixed to one look whatever the visitor picked (a «کارت پستال» opens in its maker's
+		// look, 2026-12-12): .bd-look-<style> carries that look's tokens in the visitor's scheme.
+		// (:not(#_) adds an id's weight, so it outranks the page style's tokens, «سفارشی» included.)
+		(Object.keys(PALETTES) as Style[]).flatMap((style) =>
+			(["light", "dark"] as Scheme[]).map((scheme) => {
+				const pal = PALETTES[style][scheme];
+				const vars = TOKENS.filter(([role]) => pal[role]).map(([role, token]) => `${token}:${pal[role]}`).join(";");
+				return `:root[data-bd-scheme="${scheme}"]:not(#_) #bordino-directions .bd-product.bd-look-${style}{${vars};color-scheme:${scheme}}`;
+			}),
+		),
+	)
 	.join("\n");

@@ -7,7 +7,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 
 from apps.gamemaster import budget, schema, services
-from apps.gamemaster.models import CreatorProfile, Game, GameAuditLog, GameBudgetLedger, GamePayment, GameReview, GameVersion
+from apps.gamemaster.models import Card, CreatorProfile, Game, GameAuditLog, GameBudgetLedger, GamePayment, GameReview, GameVersion
 from apps.missions import leaderboard as boards
 from apps.missions.models import LeaderboardSnapshot, MysteryRun
 
@@ -284,3 +284,23 @@ class LeaderboardSnapshotAdmin(ReadOnlyAdmin):
     @admin.display(description="ردیف‌ها")
     def rows_count(self, obj):
         return len(obj.rows or [])
+
+
+@admin.register(Card)
+class CardAdmin(admin.ModelAdmin):
+    """Greeting cards (cards.py): find one by its link's token to look at it or close it (a report)."""
+
+    list_display = ("create_time", "owner", "template", "purpose", "status", "opens", "first_opened_at")
+    list_filter = ("status", "template", "purpose")
+    search_fields = ("token", "owner__user__username")
+    readonly_fields = ("owner", "template", "purpose", "about", "content", "voice", "token", "opens", "first_opened_at", "create_time")
+    fields = ("status", "look", *readonly_fields)
+    actions = ("close_cards",)
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="بستن کارت‌ها (لینکشان دیگر باز نمی‌شود)")
+    def close_cards(self, request, queryset):
+        n = queryset.update(status=Card.Status.ARCHIVED)
+        self.message_user(request, f"{n} کارت بسته شد.")

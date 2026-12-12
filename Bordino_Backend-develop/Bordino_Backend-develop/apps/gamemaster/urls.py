@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.gamemaster import views_cards
+
 from apps.gamemaster.views import (
     AnalyticsView,
     DashboardView,
@@ -31,6 +33,12 @@ urlpatterns = [
     path("api/v1/gm/templates/<slug:key>/build/", TemplateBuildView.as_view(), name="gm_template_build"),
     path("api/v1/gm/dashboard/", DashboardView.as_view(), name="gm_dashboard"),
     path("api/v1/gm/uploads/", UploadView.as_view(), name="gm_upload"),
+    path("api/v1/gm/cards/catalog/", views_cards.CardCatalogView.as_view(), name="gm_card_catalog"),
+    path("api/v1/gm/cards/voice/", views_cards.CardVoiceView.as_view(), name="gm_card_voice"),
+    path("api/v1/gm/cards/open/<str:token>/", views_cards.CardOpenView.as_view(), name="gm_card_open"),
+    path("api/v1/gm/cards/", views_cards.CardsView.as_view(), name="gm_cards"),
+    path("api/v1/gm/cards/<uuid:card_id>/", views_cards.CardView.as_view(), name="gm_card"),
+    path("api/v1/gm/cards/<uuid:card_id>/ai-write/", views_cards.CardAiView.as_view(), name="gm_card_ai"),
     path("api/v1/gm/games/", GamesView.as_view(), name="gm_games"),
     path("api/v1/gm/games/<uuid:game_id>/", GameView.as_view(), name="gm_game"),
     path("api/v1/gm/games/<uuid:game_id>/preview/", PreviewView.as_view(), name="gm_preview"),
