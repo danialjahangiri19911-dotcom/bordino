@@ -31,7 +31,7 @@ export default function AppMode() {
 		try {
 			await saveProfile({ preferred_mode: mode });
 			await queryClient.invalidateQueries();
-			router.push(mode === "creator" ? "/pwa/gm" : R.home);
+			router.push(mode === "creator" ? R.gmStart : R.home);
 		} catch (e) {
 			setProblem(gameErrorMessage(e));
 		} finally {

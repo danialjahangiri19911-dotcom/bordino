@@ -378,7 +378,7 @@ export default function CreatorShell({
 			aria-label={title}
 		>
 			<header className="bd-app-top">
-				<Link href={GM.home} className="bd-brand">
+				<Link href={GM.create} className="bd-brand">
 					<span className="bd-logomark" aria-hidden="true">
 						ب
 					</span>

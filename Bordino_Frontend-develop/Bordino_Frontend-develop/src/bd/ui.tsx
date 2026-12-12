@@ -36,6 +36,8 @@ export const R = {
 	play: (token: string) => `/pwa/play/${token}`,
 	appMode: "/pwa/profile/mode",
 	gm: "/pwa/gm",
+	/** Game Master opens on «ساخت بازی» (the dashboard is its own tab). */
+	gmStart: "/pwa/gm/new",
 	wallet: "/pwa/wallet",
 	transactions: "/pwa/wallet/transactions",
 	withdraw: "/pwa/wallet/withdraw",

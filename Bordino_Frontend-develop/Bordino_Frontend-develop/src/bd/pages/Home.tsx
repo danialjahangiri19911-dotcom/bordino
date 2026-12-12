@@ -76,7 +76,7 @@ function useRestoreMode() {
 		} catch {
 			return;
 		}
-		replace(R.gm);
+		replace(R.gmStart);
 	}, [mode, replace]);
 }
 
