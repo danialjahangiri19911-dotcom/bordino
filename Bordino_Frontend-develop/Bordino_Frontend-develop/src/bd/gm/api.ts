@@ -97,6 +97,8 @@ export interface FirstMeetingChoices {
 	invites: Record<string, { on: boolean; text: string }>;
 	secret: string;
 	birthday_note: string;
+	/** the recipient's name, from «برای کیه؟» (the opening says it) */
+	to?: string;
 }
 
 export interface FirstMeetingCatalog {
@@ -273,7 +275,23 @@ export interface Template {
 	sample?: boolean;
 	/** A focused editor of its own (the template's key), else the usual one. */
 	editor?: string;
+	/** «برای کیه؟» (2026-12-12): the questions that write this template for one person. */
+	form?: QuickField[] | null;
 }
+
+/** One question of «برای کیه؟» (apps/gamemaster/quick.py). */
+export interface QuickField {
+	id: string;
+	kind: "text" | "note" | "choice" | "multi";
+	label: string;
+	required: boolean;
+	hint: string;
+	placeholder: string;
+	max: number;
+	options?: { value: string; label: string }[];
+	default?: string;
+}
+export type QuickAnswers = Record<string, string | string[]>;
 
 export interface Analytics {
 	/** Joined, solved at least one stage, moved in the last 7 days, finished: never one for another. */
@@ -326,6 +344,9 @@ export const useTemplateSample = (key: string) =>
 export const buildFirstMeeting = (choices: FirstMeetingChoices, title: string) =>
 	call<{ definition: Definition; problems: Record<string, string> }>("post", `${GM}templates/first_meeting/build/`, { choices, title });
 export const createGame = (category: Category, template: string | null) => call<{ game: GameFull }>("post", `${GM}games/`, { category, template });
+/** «برای کیه؟»: the game already written for that person from the answers (and up to three photos). */
+export const createQuickGame = (template: string, about: QuickAnswers, photos: string[]) =>
+	call<{ game: GameFull }>("post", `${GM}games/`, { category: "personal", template, about, photos });
 export const saveDraft = (id: string, draft: Definition) => call<{ game: GameFull }>("patch", `${GM}games/${id}/`, { draft });
 export type GameAction = "submit" | "publish" | "pause" | "resume" | "archive" | "duplicate";
 export const gameAction = (id: string, action: GameAction, data: { new_edition?: boolean } = {}) =>

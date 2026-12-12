@@ -281,3 +281,129 @@
 	#bordino-directions .gmb-hero-actions { grid-template-columns: 1fr; }
 	#bordino-directions .gmb-start { min-block-size: 56px; }
 }
+
+/* ── «برای کیه؟» flow (2026-12-12, after joygram.io): pick with a live demo → questions → photos → full-screen preview ── */
+#bordino-directions .gmq { display: grid; gap: 14px; max-inline-size: 980px; }
+#bordino-directions .gmq-count { margin: 0; font-size: 12px; font-weight: 700; color: var(--bd-muted); }
+#bordino-directions .gmq-title { margin: 0; font-size: 24px; line-height: 1.5; }
+#bordino-directions .gmq-title small { font-size: 14px; font-weight: 400; color: var(--bd-muted); }
+#bordino-directions .gmq-title:focus { outline: none; }
+#bordino-directions .gmq-title:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 4px; border-radius: 6px; }
+#bordino-directions .gmq-lead { margin: 0; line-height: 1.9; }
+#bordino-directions .gmq-kicker { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .gmq-kicker svg { inline-size: 14px; block-size: 14px; }
+
+#bordino-directions .gmq-chips, #bordino-directions .gmq-options { display: flex; flex-wrap: wrap; gap: 8px; }
+#bordino-directions .gmq-chip {
+	display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 8px 14px; border-radius: 999px;
+	border: 1.5px solid var(--bd-border); background: var(--bd-surface); color: var(--bd-fg); font: inherit; font-size: 14px; line-height: 1.5; cursor: pointer; text-align: start;
+}
+#bordino-directions .gmq-chip svg { inline-size: 18px; block-size: 18px; flex: none; }
+#bordino-directions .gmq-chip[aria-checked="true"] { border-color: var(--bd-accent); background: var(--bd-tint); color: var(--bd-accent-ink, var(--bd-accent)); font-weight: 700; }
+#bordino-directions .gmq-chip:focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 2px; }
+
+#bordino-directions .gmq-pick-grid { display: grid; gap: 16px; align-items: start; }
+#bordino-directions .gmq-pick-side { display: grid; gap: 12px; align-content: start; }
+#bordino-directions .gmq-about { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--bd-radius, 14px); background: var(--bd-tint); }
+#bordino-directions .gmq-about p { margin: 0; line-height: 1.9; }
+#bordino-directions .gmq-about .gmb-template-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#bordino-directions .gmq-cta { display: grid; }
+#bordino-directions .gmq-go { inline-size: 100%; justify-content: center; min-block-size: 52px; font-size: 16px; }
+#bordino-directions .gmq-other { justify-self: start; font-size: 13px; }
+
+#bordino-directions .gmq-demo { margin: 0; display: grid; gap: 8px; justify-items: center; }
+#bordino-directions .gmq-demo figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--bd-muted); }
+#bordino-directions .gmq-demo figcaption svg { inline-size: 14px; block-size: 14px; }
+#bordino-directions .gmq-phone { inline-size: min(100%, 340px); }
+#bordino-directions .gmq-phone-screen { block-size: min(560px, 68vh); min-block-size: 0; padding: 12px 10px; }
+
+/* a game played in a small frame (the demo): tighter cards */
+#bordino-directions .lp-compact.env, #bordino-directions .lp-compact .env { gap: 10px; }
+#bordino-directions .lp-compact .env-card { padding: 40px 12px 14px; gap: 10px; }
+#bordino-directions .lp-compact .env-card h2 { font-size: 18px; }
+#bordino-directions .lp-compact .env-story, #bordino-directions .lp-compact .env-note-text, #bordino-directions .lp-compact .env-question { font-size: 14px; line-height: 1.95; }
+#bordino-directions .lp-cover { inline-size: 100%; max-block-size: 260px; object-fit: cover; border-radius: calc(var(--bd-radius, 14px) - 4px); }
+#bordino-directions .lp-img { inline-size: 100%; max-block-size: 300px; object-fit: cover; border-radius: 10px; }
+#bordino-directions .lp-hint { margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--bd-muted); }
+#bordino-directions .lp-hint svg { inline-size: 15px; block-size: 15px; }
+#bordino-directions .lp-gift { margin: 0; padding: 8px 12px; border: 1.5px dashed var(--bd-accent); border-radius: 10px; font-weight: 700; direction: ltr; }
+#bordino-directions .lp-again { justify-self: center; }
+#bordino-directions .lp-end-actions { display: grid; gap: 10px; }
+
+/* the questions and photos */
+#bordino-directions .gmq-make { max-inline-size: 640px; }
+#bordino-directions .gmq-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#bordino-directions .gmq-card { display: grid; gap: 16px; padding: 18px 16px; border-radius: var(--bd-radius, 16px); background: var(--bd-surface); border: 1px solid var(--bd-border); }
+#bordino-directions .gmq-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+#bordino-directions .gmq-field > label, #bordino-directions .gmq-field > legend { padding: 0; font-weight: 700; font-size: 14px; line-height: 1.7; }
+#bordino-directions .gmq-field > legend { margin-block-end: 6px; }
+#bordino-directions .gmq-field :is(input, textarea) {
+	inline-size: 100%; min-block-size: 48px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--bd-border);
+	background: var(--bd-bg); color: var(--bd-fg); font: inherit; font-size: 16px; line-height: 1.8;
+}
+#bordino-directions .gmq-field textarea { resize: vertical; }
+#bordino-directions .gmq-field :is(input, textarea):focus-visible { outline: 2px solid var(--bd-accent); outline-offset: 1px; border-color: var(--bd-accent); }
+#bordino-directions .gmq-field small { line-height: 1.8; }
+#bordino-directions .gmq-field-bad :is(input, textarea) { border-color: var(--bd-danger, #c62828); }
+#bordino-directions .gmq-error { color: var(--bd-danger, #c62828); font-weight: 600; }
+#bordino-directions .gmq-req { color: var(--bd-danger, #c62828); }
+#bordino-directions .gmq-note { text-align: center; }
+
+#bordino-directions .gmq-photos { display: grid; gap: 10px; }
+#bordino-directions .gmq-photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#bordino-directions .gmq-photo { position: relative; display: grid; gap: 4px; justify-items: center; text-align: center; }
+#bordino-directions .gmq-photo img { inline-size: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+#bordino-directions .gmq-photo small { font-size: 11px; color: var(--bd-muted); }
+#bordino-directions .gmq-photo-x {
+	position: absolute; inset-block-start: 4px; inset-inline-end: 4px; display: grid; place-items: center; inline-size: 32px; block-size: 32px;
+	border-radius: 50%; border: 0; background: #000a; color: #fff; cursor: pointer;
+}
+#bordino-directions .gmq-photo-x svg { inline-size: 16px; block-size: 16px; }
+#bordino-directions .gmq-photo-add {
+	display: grid; place-items: center; align-content: center; gap: 6px; inline-size: 100%; aspect-ratio: 1; border-radius: 12px;
+	border: 2px dashed var(--bd-border); background: var(--bd-bg); color: var(--bd-fg); font: inherit; font-size: 13px; cursor: pointer;
+}
+#bordino-directions .gmq-photo-add svg { inline-size: 26px; block-size: 26px; }
+#bordino-directions .gmq-photo-busy { place-content: center; aspect-ratio: 1; border-radius: 12px; background: var(--bd-tint); }
+
+/* the full-screen preview */
+#bordino-directions .gm-bare-main { min-block-size: 100dvh; background: var(--bd-bg); }
+#bordino-directions .gmq-full { display: grid; grid-template-rows: auto 1fr; min-block-size: 100dvh; }
+#bordino-directions .gmq-full-bar {
+	position: sticky; inset-block-start: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+	padding-block-start: max(10px, env(safe-area-inset-top)); background: var(--bd-surface); border-block-end: 1px solid var(--bd-border);
+}
+#bordino-directions .gmq-full-bar h1 { flex: 1; min-inline-size: 0; margin: 0; display: grid; font-size: 15px; line-height: 1.5; }
+#bordino-directions .gmq-full-bar h1 small { font-size: 11px; font-weight: 400; color: var(--bd-muted); }
+#bordino-directions .gmq-full-bar h1:focus { outline: none; }
+#bordino-directions .gmq-full-x { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; color: var(--bd-fg); flex: none; }
+#bordino-directions .gmq-full-x svg { inline-size: 22px; block-size: 22px; }
+#bordino-directions .gmq-full-send { flex: none; min-block-size: 44px; }
+#bordino-directions .gmq-full-body { padding: 18px 14px max(28px, env(safe-area-inset-bottom)); }
+#bordino-directions .gmq-full-body .lp { max-inline-size: 520px; margin-inline: auto; }
+#bordino-directions .gmq-full-end { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#bordino-directions .gmq-full-end > * { justify-content: center; min-block-size: 50px; }
+
+#bordino-directions .st-brutal :is(.gmq-chip, .gmq-card, .gmq-about) { border: 2px solid var(--bd-fg); }
+#bordino-directions .st-brutal .gmq-chip[aria-checked="true"] { box-shadow: 3px 3px 0 var(--bd-fg); }
+#bordino-directions .st-neon .gmq-chip { border: 1.5px solid color-mix(in srgb, var(--bd-accent) 45%, transparent); }
+#bordino-directions .st-neon .gmq-chip[aria-checked="true"] { box-shadow: 0 0 0 1px var(--bd-accent), 0 0 14px color-mix(in srgb, var(--bd-accent) 45%, transparent); }
+#bordino-directions .st-neu .gmq-chip { border-color: transparent; box-shadow: 4px 4px 10px var(--bd-lo, #d5d7de), -4px -4px 10px var(--bd-hi, #fff); }
+#bordino-directions .st-neu .gmq-chip[aria-checked="true"] { box-shadow: inset 3px 3px 8px var(--bd-lo, #d5d7de), inset -3px -3px 8px var(--bd-hi, #fff); }
+#bordino-directions .st-neu .gmq-card { border-color: transparent; box-shadow: 6px 6px 16px var(--bd-lo, #d5d7de), -6px -6px 16px var(--bd-hi, #fff); }
+
+@media (min-width: 900px) {
+	#bordino-directions .gmq-pick-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+	#bordino-directions .gmq-demo { position: sticky; inset-block-start: 16px; }
+}
+@media (max-width: 899px) {
+	/* phone: the one button stays in reach under the demo */
+	#bordino-directions .gmq-pick .gmq-cta { position: sticky; inset-block-end: calc(76px + env(safe-area-inset-bottom)); z-index: 4; order: 9; }
+	#bordino-directions .gmq-pick-side { display: contents; }
+	#bordino-directions .gmq-pick-grid { display: flex; flex-direction: column; align-items: stretch; }
+	#bordino-directions .gmq-demo { order: 5; }
+	#bordino-directions .gmq-pick-side > :is(.gmq-chips) { order: 1; }
+	#bordino-directions .gmq-pick-side > :is(.gmq-about) { order: 2; }
+	#bordino-directions .gmq-pick-side > :is(.gmb-template-draft) { order: 3; }
+	#bordino-directions .gmq-pick-side > :is(.bd-notice, [role="alert"]) { order: 10; }
+}

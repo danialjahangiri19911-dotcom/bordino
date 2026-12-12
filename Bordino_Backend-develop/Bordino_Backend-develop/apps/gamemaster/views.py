@@ -292,7 +292,10 @@ class GamesView(APIView):
     def post(self, request):
         data = request.data if isinstance(request.data, dict) else {}
         try:
-            game = services.create_game(request.user, str(data.get("category") or ""), data.get("template") or None, str(data.get("title") or ""))
+            game = services.create_game(
+                request.user, str(data.get("category") or ""), data.get("template") or None, str(data.get("title") or ""),
+                about=data.get("about"), photos=data.get("photos"),
+            )
         except services.GameMasterError as exc:
             return _error(exc)
         return Response({"game": game_payload(game, full=True)}, status=status.HTTP_201_CREATED)

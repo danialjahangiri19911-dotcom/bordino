@@ -9,7 +9,7 @@ import Icon, { type IconName } from "../Icon";
 import { fa } from "../format";
 import { Chips, EmptyState, LoadState, Notice, Panel } from "../ui";
 import CreatorShell, { GM, usePlayerSwitch } from "./CreatorShell";
-import StepBar from "./builder/StepBar";
+import QuickPicker from "./builder/QuickPicker";
 import TemplatePicker from "./builder/TemplatePicker";
 import {
 	CATEGORY_LABEL,
@@ -311,9 +311,14 @@ export function NewGame() {
 		setCategory(c);
 		window.history.replaceState(window.history.state, "", `${GM.create}?category=${c}`);
 	};
+	if (category === "personal")
+		return (
+			<CreatorShell nav="create" title="ساخت بازی" heading={false}>
+				<QuickPicker suggested={suggested} onOther={() => choose("business")} />
+			</CreatorShell>
+		);
 	return (
 		<CreatorShell nav="create" title="ساخت چالش">
-			{category === "personal" ? <StepBar current="choose" reachable={[]} /> : null}
 			<Panel title="چه چالشی می‌سازی؟">
 				<div className="gm-choice-grid gmb-kinds" role="radiogroup" aria-label="نوع چالش">
 					{CATEGORIES.map(([value, label, text, icon]) => (
@@ -325,18 +330,7 @@ export function NewGame() {
 					))}
 				</div>
 			</Panel>
-			{category === "personal" ? (
-				<Panel title="۱. یک تجربه انتخاب کن">
-					<p className="bd-muted gmb-lead">
-						«اول خودت بازی کن» چیزی نمی‌سازد. «شخصی‌سازی این قالب» یک پیش‌نویس جدا برای تو می‌سازد که بعد متن‌ها، سؤال‌ها و پیام پایانش را عوض می‌کنی.
-					</p>
-					<TemplatePicker suggested={suggested} />
-				</Panel>
-			) : category ? (
-				<OtherTemplates category={category} suggested={suggested} />
-			) : (
-				<LoadState loading error={null} />
-			)}
+			{category ? <OtherTemplates category={category} suggested={suggested} /> : <LoadState loading error={null} />}
 		</CreatorShell>
 	);
 }

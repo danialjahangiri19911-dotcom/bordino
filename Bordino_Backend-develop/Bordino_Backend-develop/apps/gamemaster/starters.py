@@ -22,6 +22,13 @@ TEMPLATES = {
         "name": "تولد معمایی",
         "summary": "چند سرنخ کوچک که آخرش به هدیهٔ تولد می‌رسد.",
         "icon": "gift",
+        # (2026-12-12) a sample to play in the picker: the blanks filled with an example
+        "sample": True,
+        "sample_answers": {"s1": ["کافه نارنج"]},
+        "sample_stages": {
+            "s3": {"text": "یه سال دیگه کنارت گذشت و هنوزم هر روزش برام قشنگ بود. ممنونم که هستی."},
+            "s4": {"text": "هدیه‌ت اینجاست: توی کمد، طبقهٔ دوم 🎁"},
+        },
         "definition": {
             "title": "یک معما برای تولدت",
             "summary": "سرنخ‌ها را دنبال کن تا به هدیه‌ات برسی.",
@@ -48,6 +55,7 @@ TEMPLATES = {
         "name": "شاهد دوم لازم است",
         "summary": "یه قهوه، یه برش کیک، دو تا چنگال. این رسید یه جای کارش می‌لنگه. می‌فهمی کجاش؟",
         "icon": "coffee",
+        "sample": True,
         "definition": {
             "title": "شاهد دوم لازم است",
             "summary": "یه قهوه، یه برش کیک، دو تا چنگال. این رسید یه جای کارش می‌لنگه. می‌فهمی کجاش؟",
@@ -96,6 +104,8 @@ TEMPLATES = {
         # the sample is the owner's game as it was played (its answer shown in the sample)
         "sample": True,
         "sample_answers": {"s1": ["مهستان"]},
+        # (its stage is titled «۱»; the sample shows «مرحلهٔ ۱ از ۱» already)
+        "sample_stages": {"s1": {"title": ""}},
         "sample_completion": "پیدا کردی! همون‌جایی که اولین بار دیدمت؛ هنوزم عزیزترین جای دنیاست برام.",
         "definition": {
             "title": "شاید ندونی چقدر دوستت دارم",
@@ -191,9 +201,17 @@ def listing() -> list[dict]:
     return [
         {"id": key, "category": t["category"], "name": t["name"], "summary": t["summary"], "icon": t["icon"], "stages": len(t["definition"]["stages"]),
          # «نمونه رو بازی کن» (played as it is, nothing created) and a focused editor of its own
-         "sample": bool(t.get("sample")), "editor": key if t.get("sample") else ""}
+         "sample": bool(t.get("sample")), "editor": key if key == first_meeting.KEY else "",
+         # «برای کیه؟» (2026-12-12): the questions that write this template for one person (quick.py)
+         "form": _forms().get(key)}
         for key, t in TEMPLATES.items()
     ]
+
+
+def _forms() -> dict:
+    from apps.gamemaster import quick  # pylint: disable=import-outside-toplevel
+
+    return quick.forms()
 
 
 def definition(key: str) -> dict | None:
@@ -213,6 +231,8 @@ def sample(key: str) -> dict | None:
     for stage in d["stages"]:
         if stage["id"] in template.get("sample_answers", {}):
             stage["answers"] = list(template["sample_answers"][stage["id"]])
+    for stage in d["stages"]:
+        stage.update(deepcopy(template.get("sample_stages", {}).get(stage["id"], {})))
     if template.get("sample_completion"):
         d["completion_message"] = template["sample_completion"]
     return d

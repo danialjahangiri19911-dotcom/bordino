@@ -147,3 +147,61 @@ The same screen in all three looks («اسمورفی» neu, «ماجراجویا
 4. **Audience check on the invitation.** For signed-in players, add an `eligible` flag to the invitation endpoint, so an ineligible player sees why before pressing start? This is an API addition only.
 5. **Template kind on the server.** Move gift/puzzle into the templates list (API addition), so a new template needs no front change?
 6. **Replace the old «·» separators** across the rest of Game Master (wording only)?
+
+---
+
+## 8. Phase 1 of the Joygram-style flow (2026-12-12)
+
+The owner liked joygram.io's creation flow. Phase 1 brings its shape to personal games: **pick → about them → photos → see it**. Sign-in, the Bordino review and the fee are unchanged; those are the open Phase 2 decisions.
+
+### The flow
+1. **«یک قالب انتخاب کن»** (`/pwa/gm/new`, `builder/QuickPicker.tsx`).
+   - One button per personal template, plus «از صفر».
+   - The chosen template's sample plays in a phone frame on the same screen (nothing is created).
+   - One button: «همین را می‌خواهم».
+   - کسب‌وکار / حرفه‌ای sit behind a link under it and are unchanged.
+2. **«برای کیه؟»** (`/pwa/gm/new/for?template=…`, `builder/QuickMake.tsx`).
+   - Questions about the person, not the game.
+   - Common to every template: name, your name, occasion, relationship, tone. «عاشقانه» is offered only for «عشقم / همسرم».
+   - Each template adds its own plain-words questions, e.g. «اولین بار کجا همدیگه رو دیدید؟» or «هدیه‌ش کجاست؟».
+   - Answers are kept in the tab (sessionStorage) until the game is made.
+3. **Photos (optional, up to 3).** The first is the invitation's picture; the others go next to the stages. Any phone format works; each is shrunk and sent as JPEG.
+4. **«بساز و ببین»** makes the game and opens **«ببین دوستت چه می‌بیند»** (`/pwa/gm/games/<id>/preview`, `builder/FullPreview.tsx`).
+   - Full screen, playable, with nothing recorded.
+   - Answers are checked as the real game does (Arabic letters and extra spaces too).
+   - It ends with «یه چیزی رو عوض کن» (the existing editor) or «بفرست» (the existing share step).
+
+### The server writes the game
+`apps/gamemaster/quick.py`:
+- Holds one form per personal template (sent with `GET gm/templates/` as `form`).
+- Holds the wording per occasion × tone.
+- `POST gm/games/` takes `about` and `photos`.
+- Missing or wrong answers come back as `about.<field>`, and nothing is created.
+- Photos must be the creator's own uploads.
+- «اولین دیدار» keeps the name in its choices (`to`), so its rebuild-on-save keeps it.
+- «تولد معمایی» and «شاهد دوم» now have playable samples too.
+
+Tests: `apps/gamemaster/tests_quick.py`, 6 of them. The gamemaster + missions suite: 156 OK.
+
+### Browser checks
+- `acceptance/gm-quick.mjs`: 17 checks, all passing on build gm9. It covers:
+  - the picker and its live demo
+  - errors and focus
+  - romantic-for-partner-only
+  - reload and Back
+  - photos
+  - one game from three taps
+  - a server refusal returning to the questions
+  - the envelopes template
+  - desktop
+  - 3 looks × light/dark × 390 and 320 px
+  - the dashboard cards and sample page leading in
+- The earlier 16 scenarios (`gm-accept.mjs`) still pass. T1, T2, T7-create and the scratch/life starts were updated to the new first step.
+
+Screenshots: `shots/quick-*.jpg`.
+
+### Still the same (Phase 2 decisions)
+- Sign-in comes before creating.
+- Free personal games still go through the one-minute review.
+- Friends need an account to play.
+- No AI writing: the texts are pre-written variants.

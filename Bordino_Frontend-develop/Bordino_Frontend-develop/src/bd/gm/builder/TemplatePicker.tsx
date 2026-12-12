@@ -75,7 +75,15 @@ export default function TemplatePicker({ compact = false, suggested = null }: { 
 			<LoadState loading={templates.isLoading} error={templates.error} onRetry={templates.refetch} />
 			<ul className="gmb-template-grid" aria-label="تجربه‌های آماده">
 				{list.map((t) => (
-					<TemplateCard key={t.id} t={t} busy={busy} suggested={t.id === suggested} draft={drafts.find((g) => g.template === t.id)} onMake={() => void make(t.id)} />
+					<TemplateCard
+						key={t.id}
+						t={t}
+						busy={busy}
+						suggested={t.id === suggested}
+						draft={drafts.find((g) => g.template === t.id)}
+						// (2026-12-12) a template with «برای کیه؟» questions starts there
+						onMake={() => (t.form ? router.push(GM.quick(t.id)) : void make(t.id))}
+					/>
 				))}
 				{!compact ? (
 					<li className="bd-step gmb-template gmb-template-blank">
@@ -123,7 +131,7 @@ function TemplateCard({ t, busy, suggested, draft, onMake }: { t: Template; busy
 					</Link>
 				) : null}
 				<button type="button" className="bd-action" disabled={busy !== null} aria-busy={busy === t.id} aria-describedby={titleId} onClick={onMake}>
-					{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="sparkles" />} شخصی‌سازی این قالب
+					{busy === t.id ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="sparkles" />} {t.form ? "همین را می‌خواهم" : "شخصی‌سازی این قالب"}
 				</button>
 			</span>
 		</li>

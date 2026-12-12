@@ -91,6 +91,8 @@ def clean_choices(raw) -> dict:
         "memory_note": _text(r.get("memory_note"), NOTE_MAX) or MEMORIES[memory][1],
         "invites": invites,
         "secret": _text(r.get("secret"), SECRET_MAX),
+        # (2026-12-12, «برای کیه؟») the recipient's name: the opening says it
+        "to": " ".join(_text(r.get("to"), 40).split()),
         "birthday_note": _text(r.get("birthday_note"), NOTE_MAX) or BIRTHDAY_NOTE,
     }
 
@@ -115,7 +117,7 @@ def build(choices: dict, title: str = TITLE) -> dict:
     return {
         "title": title or TITLE,
         "summary": SUMMARY,
-        "story": STORY,
+        "story": f"{c['to']} جان، {STORY}" if c["to"] else STORY,
         "access": "private",
         "finish_points": 0,
         "budget_points": 0,

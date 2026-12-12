@@ -211,7 +211,7 @@ class SecondWitnessTests(TestCase):
 
     def test_the_sample_plays_and_a_copy_carries_the_creators_own_joke_and_invitation(self):
         t = next(t for t in body(self.api.get("/api/v1/gm/templates/"))["templates"] if t["id"] == "second_witness")
-        self.assertEqual((t["name"], t["category"], t["stages"], t["sample"]), ("شاهد دوم لازم است", "personal", 6, False))
+        self.assertEqual((t["name"], t["category"], t["stages"], t["sample"]), ("شاهد دوم لازم است", "personal", 6, True))
         g = body(self.api.post("/api/v1/gm/games/", {"category": "personal", "template": "second_witness"}, format="json"))["game"]
         self.assertEqual(g["problems"], {})
         draft = g["draft"]

@@ -27,6 +27,10 @@ export const GM = {
 	games: "/pwa/gm/games",
 	create: "/pwa/gm/new",
 	game: (id: string) => `/pwa/gm/games/${id}`,
+	/** «برای کیه؟» (2026-12-12): the template's questions, then photos */
+	quick: (template: string) => `/pwa/gm/new/for?template=${encodeURIComponent(template)}`,
+	/** «ببین دوستت چه می‌بیند»: the draft played full screen */
+	preview: (id: string) => `/pwa/gm/games/${id}/preview`,
 	settings: "/pwa/gm/settings",
 } as const;
 
@@ -328,11 +332,17 @@ export default function CreatorShell({
 	title,
 	children,
 	actions,
+	heading = true,
+	bare = false,
 }: {
 	nav?: GmNav;
 	title: string;
 	children: ReactNode;
 	actions?: ReactNode;
+	/** the page's own heading instead of «گیم مستر / title» */
+	heading?: boolean;
+	/** full screen: no header or menus (the preview), once the creator is set up */
+	bare?: boolean;
 }) {
 	const loggedIn = useRequireLogin();
 	const st = styleClass(useBdStyle());
@@ -372,6 +382,14 @@ export default function CreatorShell({
 			/>
 		);
 	else if (!profile.onboarded) body = <Onboarding profile={profile} />;
+	if (bare && profile?.onboarded && profile.available && !profile.blocked)
+		return (
+			<article className={`bd-product bd-app rt-product ${st} lay-1 bd-page gm-product gm-bare`} aria-label={title}>
+				<main className="gm-bare-main" id="main">
+					{body}
+				</main>
+			</article>
+		);
 	return (
 		<article
 			className={`bd-product bd-app rt-product ${st} lay-1 bd-page gm-product`}
@@ -409,13 +427,15 @@ export default function CreatorShell({
 					</nav>
 				) : null}
 				<main className="bd-dash rt-content" id="main">
-					<div className="rt-page-heading">
-						<div>
-							<p className="bd-muted">گیم مستر / {title}</p>
-							<h2>{title}</h2>
+					{heading || !profile?.onboarded ? (
+						<div className="rt-page-heading">
+							<div>
+								<p className="bd-muted">گیم مستر / {title}</p>
+								<h2>{title}</h2>
+							</div>
+							{profile?.onboarded ? actions : null}
 						</div>
-						{profile?.onboarded ? actions : null}
-					</div>
+					) : null}
 					<div className="rt-page-body">{body}</div>
 				</main>
 			</div>

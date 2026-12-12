@@ -14,8 +14,10 @@ scen.entry = async () => {
   console.log('dashboard starts', starts, order);
   // T1b direct template entry
   await b.go('/pwa/gm/new?template=maybe_you_dont_know', 6000);
-  const suggested = await b.ev(`document.querySelector('.gmb-template-suggested')?.dataset.template`);
-  const stepbar = await b.text('.gmb-steps');
+  // (2026-12-12) step 1 is «یک قالب انتخاب کن»: the template's button is chosen and its demo plays
+  await b.waitFor('.gmq-chips');
+  const suggested = (await b.ev(`document.querySelector('.gmq-chip[aria-checked="true"]')?.textContent.trim()`))?.includes('شاید ندونی') ? 'maybe_you_dont_know' : null;
+  const stepbar = await b.text('.gmq-count');
   await b.go('/pwa/gm/sample/maybe_you_dont_know', 5000);
   const sampleTitle = await b.text('h2');
   const t1 = starts?.length === 3 && ['personal', 'business', 'pro'].every((c) => starts.some((h) => h.includes('category=' + c))) && suggested === 'maybe_you_dont_know' && /نمونه/.test(await b.text('.env-banner') || '');
@@ -42,12 +44,16 @@ scen.entry = async () => {
   const at = await b.path();
   const afterMake = await myGames(b);
   const made = afterMake.length - afterSample;
-  record('T2', afterSample === before && made === 1 && /\/pwa\/gm\/games\//.test(at) ? 'Passed' : 'Failed',
-    `games before ${before}, after playing all ${sample.stages.length} sample stages ${afterSample} (end «${(endText || '').slice(0, 60)}», prompt «${endPrompt}»); «شخصی‌سازی این قالب» clicked 3× (${clicked} buttons) → ${made} new draft, opened ${at}`);
+  // (2026-12-12) «همین را می‌خواهم» opens «برای کیه؟»: still nothing made (the game is made at «بساز»)
+  record('T2', afterSample === before && made === 0 && at === '/pwa/gm/new/for?template=maybe_you_dont_know' ? 'Passed' : 'Failed',
+    `games before ${before}, after playing all ${sample.stages.length} sample stages ${afterSample} (end «${(endText || '').slice(0, 60)}», prompt «${endPrompt}»); the sample's button clicked 3× (${clicked} buttons) → ${made} new games, opened ${at}`);
 
   // T7 (part): the create answer is lost after the server made the game → the list is read, that draft opens, no second one
   const n0 = (await myGames(b)).length;
-  await b.go('/pwa/gm/new?category=personal', 6000);
+  await b.go('/pwa/gm/new/for?template=birthday', 6000);
+  for (const [id, v] of Object.entries({ to: 'سارا', place: 'کافه نادری', favorite: 'گل', gift: 'زیر بالش' })) await b.fill('#gmq-' + id, v);
+  await b.click('.gmq-chip', 'دوست');
+  await b.click('.gmq-go'); await sleep(900);
   await b.page.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/v1/gm/games/', requestStage: 'Response' }] });
   let cut = 0;
   const h = (msg) => {
@@ -57,8 +63,8 @@ scen.entry = async () => {
     else void b.page.send('Fetch.continueRequest', { requestId });
   };
   b.on(h);
-  const r = await b.ev(`(()=>{const c=document.querySelector('[data-template="birthday"]');const btn=[...c.querySelectorAll('button')].find(x=>x.textContent.includes('شخصی‌سازی'));btn.click();btn.click();return 'ok'})()`);
-  await sleep(5000);
+  const r = await b.ev(`(()=>{const btn=document.querySelector('.gmq-go');btn.click();btn.click();return 'ok'})()`);
+  await sleep(7000);
   b.off(h);
   await b.page.send('Fetch.disable');
   const at2 = await b.path();
@@ -76,9 +82,10 @@ const FIX = (id) => (/answers/.test(id) ? 'کافه نادری' : /coupon/.test(
 scen.life = async () => {
   const c = await browser({ width: 1280, height: 900 });
   await c.as('creator');
-  await c.go('/pwa/gm/new?category=personal', 6000);
-  await c.ev(`(()=>{const k=document.querySelector('[data-template="birthday"]');[...k.querySelectorAll('button')].find(x=>x.textContent.includes('شخصی‌سازی')).click()})()`);
-  await sleep(5000);
+  // (2026-12-12) the template's draft with its blanks, as before «برای کیه؟» (the editor is the same)
+  await c.go('/pwa/gm', 3000);
+  const made0 = (await c.api('gm/games/', 'POST', { category: 'personal', template: 'birthday' })).body.result.game.id;
+  await c.go(`/pwa/gm/games/${made0}`, 6000);
   const gid = (await c.path()).match(/games\/([0-9a-f-]{36})/)?.[1];
   console.log('game', gid, await c.text('.gmb-steps [aria-current=step]'));
   await c.shot('life-personalize-fresh', true);
@@ -215,7 +222,7 @@ scen.scratch = async () => {
   const c = await browser({ width: 1280, height: 900 });
   await c.as('creator');
   await c.go('/pwa/gm/new?category=personal', 6000);
-  await c.click('.gmb-template-blank button'); await sleep(5000);
+  await c.click('.gmq-chip', 'از صفر'); await sleep(300); await c.click('.gmq-go'); await sleep(5000);
   const gid = (await c.path()).match(/games\/([0-9a-f-]{36})/)?.[1];
   const quick = await c.ev(`[...document.querySelectorAll('.gmb-add > .gmb-add-grid .gmb-add-btn b')].map(b=>b.textContent)`);
   await c.click('.gmb-more'); await sleep(300);
@@ -514,7 +521,7 @@ scen.others = async () => {
 
 // ── T15 every look × phone/desktop: forms, cards, focus, errors, previews, invitation; 320 px; a keyboard flow ──
 scen.looks = async () => {
-  const ids = django(`from apps.gamemaster.models import Game\nimport json\nb=Game.objects.filter(owner__user__phone_number='9120000101',category='personal')\nlive=b.filter(status='published',template='birthday').order_by('-create_time').first()\ndraft=b.filter(status='draft').exclude(template='').order_by('-create_time').first()\nprint('OUT='+json.dumps({'live':str(live.pk),'token':live.invite_token,'draft':str(draft.pk)}))`);
+  const ids = django(`from apps.gamemaster.models import Game\nimport json\nb=Game.objects.filter(owner__user__phone_number='9120000101',category='personal')\nlive=b.filter(status='published',template='birthday').order_by('-create_time').first()\ndraft=b.filter(status='draft',template='birthday').order_by('-create_time').first()\nprint('OUT='+json.dumps({'live':str(live.pk),'token':live.invite_token,'draft':str(draft.pk)}))`);
   const notes = [];
   const screens = [
     ['dashboard', 'creator', '/pwa/gm'],

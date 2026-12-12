@@ -36,8 +36,8 @@ def setUpModule():
     # business and pro games, so Bordino has allowed theirs (personal ones stay private)
     made = services.create_game
 
-    def allowed(user, category, template=None, title=""):
-        game = made(user, category, template, title)
+    def allowed(user, category, template=None, title="", **kw):
+        game = made(user, category, template, title, **kw)
         if category != "personal":
             Game.objects.filter(pk=game.pk).update(public_allowed=True)
             game.public_allowed = True

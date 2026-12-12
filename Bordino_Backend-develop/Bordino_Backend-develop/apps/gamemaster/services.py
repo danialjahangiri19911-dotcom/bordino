@@ -244,14 +244,19 @@ def owned(user, game_id, lock: bool = False) -> Game:
 # ── drafts ──
 
 
-def create_game(user, category: str, template: str | None = None, title: str = "") -> Game:
+def create_game(user, category: str, template: str | None = None, title: str = "", about=None, photos=None) -> Game:
+    """A new draft: empty, from a template, or (a personal template with «برای کیه؟» answers: `about`,
+    and up to three of the creator's uploaded `photos`) already written for that person (quick.py)."""
     p = creator(user)
     if category not in Game.Category.values:
         raise GameMasterError("نوع بازی را انتخاب کن.")
     open_games = Game.objects.filter(owner=p).exclude(status=Status.ARCHIVED).count()
     if open_games >= int(setting("GM_MAX_OPEN_GAMES") or 10):
         raise GameMasterError("تعداد بازی‌های باز تو به سقف رسیده؛ یکی را بایگانی کن.", "limit")
-    definition = starters.definition(template) if template else None
+    if about is not None:
+        definition = _quick_definition(p, category, template, about, photos)
+    else:
+        definition = starters.definition(template) if template else None
     if template and definition is None:
         raise GameMasterError("این قالب پیدا نشد.")
     definition = schema.clean(definition or schema.empty())
@@ -271,6 +276,33 @@ def create_game(user, category: str, template: str | None = None, title: str = "
     )
     audit(game, user, "create", template=template or "")
     return game
+
+
+QUICK_PHOTOS = 3
+
+
+def _quick_definition(p, category: str, template: str | None, about, photos) -> dict:
+    """«برای کیه؟»: the template written from the answers; the first photo is the invitation's picture,
+    the next ones go to the stages in order (each one of this creator's own uploads)."""
+    from apps.gamemaster import quick  # pylint: disable=import-outside-toplevel
+    from apps.gamemaster.models import GameAsset  # pylint: disable=import-outside-toplevel
+
+    if category != Game.Category.PERSONAL or not template:
+        raise GameMasterError("«برای کیه؟» فقط برای قالب‌های شخصی است.")
+    try:
+        definition = quick.build(template, about)
+    except quick.QuickError as exc:
+        raise GameMasterError(exc.args[0], "invalid", exc.errors) from exc
+    names = [str(x) for x in (photos if isinstance(photos, list) else [])][:QUICK_PHOTOS]
+    if any(not schema.IMAGE.match(n) for n in names):
+        raise GameMasterError("یکی از عکس‌ها درست بارگذاری نشده؛ دوباره انتخابش کن.", "invalid", {"photos": "عکس نامعتبر"})
+    if names and set(GameAsset.objects.filter(owner=p, image__in=names).values_list("image", flat=True)) != set(names):
+        raise GameMasterError("یکی از عکس‌ها مال این حساب نیست؛ دوباره بارگذاری‌اش کن.", "invalid", {"photos": "عکس نامعتبر"})
+    if names:
+        definition["cover"] = names[0]
+        for stage, name in zip(definition["stages"], names[1:]):
+            stage["image"] = name
+    return definition
 
 
 def default_availability(category: str, template: str | None) -> dict:
