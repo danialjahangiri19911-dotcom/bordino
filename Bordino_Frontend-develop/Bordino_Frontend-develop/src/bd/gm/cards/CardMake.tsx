@@ -21,7 +21,7 @@ import "../builder/builder.css";
 import "./cards.css";
 
 type Step = "about" | "photos" | "voice";
-type Photo = { name: string; url: string };
+type Photo = { name: string; url: string; caption?: string };
 const STEPS: Step[] = ["about", "photos", "voice"];
 
 const key = (template: string, purpose: string) => `gmc-${template}-${purpose}`;
@@ -134,7 +134,7 @@ export default function CardMake() {
 					template: ids.template,
 					purpose: ids.purpose,
 					about: { ...about, tone: about.tone || "warm" },
-					photos: photos.map((p) => p.name),
+					photos: photos.map((p) => ({ name: p.name, caption: (p.caption ?? "").trim() })),
 					voice: voice?.id ?? null,
 					look,
 					ai: !!data?.ai && ai,
@@ -153,6 +153,11 @@ export default function CardMake() {
 				setStepState("about");
 			}
 			if (fields.photos) setPhotos([]);
+			const captionBad = Object.keys(fields).some((f) => f.startsWith("photos."));
+			if (captionBad) {
+				setErrors(fields);
+				setStepState("photos");
+			}
 			if (fields.voice) setVoice(null);
 			setProblem(Object.keys(back).length ? "چند جواب هنوز کامل نیست." : gameErrorMessage(e));
 			setBusy(false);
@@ -236,8 +241,9 @@ export default function CardMake() {
 						<h2 ref={heading} tabIndex={-1} className="gmq-title">
 							عکس‌هاتون <small>(اختیاری)</small>
 						</h2>
-						<p className="bd-muted gmq-lead">تا {fa(data?.limits.photos ?? 6)} عکس؛ مثل پولاروید یکی‌یکی نشونش می‌دیم. نداری؟ رد شو؛ بعداً هم می‌شه اضافه کرد.</p>
+						<p className="bd-muted gmq-lead">تا {fa(data?.limits.photos ?? 6)} عکس؛ مثل پولاروید یکی‌یکی نشونش می‌دیم. زیر هر کدوم اگه بخوای یه جمله بنویس. نداری؟ رد شو؛ بعداً هم می‌شه اضافه کرد.</p>
 						<CardPhotos max={data?.limits.photos ?? 6} photos={photos} onChange={setPhotos} />
+						<PhotoCaptions photos={photos} errors={errors} onChange={setPhotos} />
 						<div className="gmq-cta">
 							<button type="button" className="bd-action gmq-go" onClick={() => go("voice")}>
 								{photos.length ? "بعدی" : "فعلاً رد شو"} <Icon name="arrow-left" />
@@ -311,6 +317,30 @@ function CardInput({ f, value, relation, error, onChange }: { f: CardField; valu
 			{f.kind === "note" ? <textarea rows={f.id === "message" ? 5 : 3} {...common} /> : <input type="text" autoComplete="off" {...common} />}
 			{f.hint ? <small id={hintId} className="bd-muted">{f.hint}</small> : null}
 			{error ? <small id={errId} className="gmq-error">{error}</small> : null}
+		</div>
+	);
+}
+
+/** A line under each photo, only if the maker wants one (2026-12-12: none is written for them). */
+export function PhotoCaptions({ photos, errors = {}, onChange }: { photos: Photo[]; errors?: Record<string, string>; onChange: (p: Photo[]) => void }) {
+	if (!photos.length) return null;
+	return (
+		<div className="gmc-captions">
+			{photos.map((p, i) => (
+				<div key={p.name} className={`gmc-edit-photo${errors[`photos.${i}`] ? " gmq-field-bad" : ""}`}>
+					<img src={p.url} alt="" />
+					<input
+						type="text"
+						maxLength={40}
+						placeholder={`زیرنویس عکس ${fa(i + 1)} (اختیاری)`}
+						aria-label={`زیرنویس عکس ${fa(i + 1)}`}
+						aria-invalid={!!errors[`photos.${i}`] || undefined}
+						value={p.caption ?? ""}
+						onChange={(e) => onChange(photos.map((x) => (x.name === p.name ? { ...x, caption: e.target.value } : x)))}
+					/>
+				</div>
+			))}
+			{Object.keys(errors).some((k) => k.startsWith("photos.")) ? <small className="gmq-error">لینک یا آدرس سایت توی زیرنویس نمی‌شه گذاشت.</small> : null}
 		</div>
 	);
 }

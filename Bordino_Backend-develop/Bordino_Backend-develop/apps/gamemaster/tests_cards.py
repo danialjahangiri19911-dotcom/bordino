@@ -78,6 +78,17 @@ class CardTests(TestCase):
     def test_own_letter_is_kept_word_for_word(self):
         c = body(self.make(about=dict(ABOUT, message="سلام سارا جان\nتولدت مبارک")))["card"]
         self.assertEqual(c["card"]["letter"], "سلام سارا جان\nتولدت مبارک")
+        self.assertTrue(c["card"]["own_letter"])  # (no greeting line of ours above it)
+
+    def test_our_letter_is_not_theirs_until_they_rewrite_it(self):
+        c = body(self.make())["card"]
+        self.assertFalse(c["card"]["own_letter"])
+        same = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"letter": c["card"]["letter"], "title": "سلام"}, format="json")
+        self.assertFalse(body(same)["card"]["card"]["own_letter"])
+        mine = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"letter": "سارا جان، اینو خودم نوشتم."}, format="json")
+        self.assertTrue(body(mine)["card"]["card"]["own_letter"])
+        seen = body(APIClient().get(f"/api/v1/gm/cards/open/{c['token']}/"))["card"]
+        self.assertTrue(seen["own_letter"])
 
     def test_template_must_fit_the_occasion(self):
         r = self.make(template="cake", purpose="thanks")
@@ -102,7 +113,17 @@ class CardTests(TestCase):
         self.assertEqual(self.make(photos=[mine, theirs]).status_code, 400)
         c = body(self.make(photos=[mine]))["card"]
         self.assertEqual([ph["name"] for ph in c["card"]["photos"]], [mine])
-        self.assertTrue(c["card"]["photos"][0]["caption"])
+        self.assertEqual(c["card"]["photos"][0]["caption"], "")  # (no caption of ours)
+
+    def test_captions_only_as_the_maker_wrote_them(self):
+        p = services.profile(self.maker)
+        a = GameAsset.objects.create(owner=p, image="gm/" + "c" * 32 + ".jpg").image.name
+        b = GameAsset.objects.create(owner=p, image="gm/" + "d" * 32 + ".jpg").image.name
+        c = body(self.make(photos=[{"name": a, "caption": "شمال، تابستون"}, {"name": b, "caption": ""}]))["card"]
+        self.assertEqual([(ph["name"], ph["caption"]) for ph in c["card"]["photos"]], [(a, "شمال، تابستون"), (b, "")])
+        r = self.make(photos=[{"name": a, "caption": "ببین: example.com"}])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("photos.0", body(r)["fields"])
 
     def test_voice_is_sniffed_and_cassette_needs_one(self):
         self.assertEqual(self.make(template="cassette").status_code, 400)

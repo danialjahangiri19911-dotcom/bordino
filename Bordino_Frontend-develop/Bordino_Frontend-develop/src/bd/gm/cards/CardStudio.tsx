@@ -11,7 +11,7 @@ import { fa } from "../../format";
 import { CopyButton, LoadState, Notice } from "../../ui";
 import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf } from "../api";
-import { CardPhotos } from "./CardMake";
+import { CardPhotos, PhotoCaptions } from "./CardMake";
 import CardPlayer from "./CardPlayer";
 import { type Look, type MyCard, cardLink, closeCard, rewriteCard, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
@@ -290,19 +290,7 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 				</div>
 			</fieldset>
 			<b>عکس‌ها</b>
-			{photos.map((p, i) => (
-				<div key={p.name} className="gmc-edit-photo">
-					<img src={p.url} alt="" />
-					<input
-						type="text"
-						maxLength={40}
-						placeholder={`زیرنویس عکس ${fa(i + 1)}`}
-						aria-label={`زیرنویس عکس ${fa(i + 1)}`}
-						value={p.caption}
-						onChange={(e) => setPhotos((list) => list.map((x) => (x.name === p.name ? { ...x, caption: e.target.value } : x)))}
-					/>
-				</div>
-			))}
+			<PhotoCaptions photos={photos} errors={errors} onChange={(next) => setPhotos(next.map((n) => ({ ...n, caption: n.caption ?? "" })))} />
 			<CardPhotos
 				max={limits?.photos ?? 6}
 				photos={photos}

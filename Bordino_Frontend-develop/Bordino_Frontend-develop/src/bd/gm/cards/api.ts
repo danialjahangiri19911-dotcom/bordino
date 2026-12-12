@@ -49,6 +49,8 @@ export interface CardView {
 	from: string;
 	title: string;
 	letter: string;
+	/** the maker wrote the letter (no greeting line of ours above it) */
+	own_letter?: boolean;
 	sign_off: string;
 	voice_label: string;
 	photos: { name: string; url: string; caption: string }[];
@@ -85,7 +87,7 @@ export interface NewCard {
 	template: string;
 	purpose: string;
 	about: CardAbout;
-	photos: string[];
+	photos: { name: string; caption: string }[];
 	voice: string | null;
 	look: Look;
 	ai: boolean;

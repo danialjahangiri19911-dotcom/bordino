@@ -485,7 +485,7 @@ function LetterScene({ card, onDone }: { card: CardView; onDone: () => void }) {
 	return (
 		<div className="gmc-letter-scene">
 			<div className="gmc-paper">
-				<p className="gmc-dear">{card.to} عزیز،</p>
+				{card.own_letter ? null : <p className="gmc-dear">{card.to} عزیز،</p>}
 				<p className="gmc-letter" aria-hidden={!done || undefined}>
 					{parts.slice(0, shown).join("")}
 					{!done ? <span className="gmc-caret" /> : null}

@@ -173,7 +173,6 @@ WORDS = {
         "romantic": ("ببخشید عزیز دلم", "بدون تو هیچی خوب نیست. ببخش که ناراحتت کردم؛ قول می‌دم بیشتر حواسم باشه.", "دلتنگت، {from}"),
     },
 }
-CAPTIONS = ["یادته؟", "یکی از بهتریناش", "این یکی رو خیلی دوست دارم", "ما 🙂", "یه روز خوب", "برای همیشه"]
 VOICE_LABEL = "یه صدا برات گذاشتم 🎧"
 
 # What the writer may write (key, job for the writer, limit); the creator's own letter is never rewritten.
@@ -282,6 +281,23 @@ def _photo_names(p, raw) -> list[str]:
     return names
 
 
+def _photos(p, raw) -> list[dict]:
+    """The card's photos from a list of names or {name, caption}: the maker's own uploads, each
+    with the caption the maker wrote (none when they wrote none, 2026-12-12: no automatic captions)."""
+    items = raw if isinstance(raw, list) else []
+    pairs = [(str(x.get("name") or ""), x.get("caption")) if isinstance(x, dict) else (str(x), None) for x in items]
+    names = _photo_names(p, [n for n, _c in pairs])
+    photos, errors = [], {}
+    for i, (name, caption) in enumerate(pairs):
+        try:
+            photos.append({"name": name, "caption": clean_text(caption, CAPTION_MAX, f"photos.{i}")})
+        except CardError as exc:
+            errors.update(exc.errors)
+    if errors:
+        raise CardError("چند متن درست نیست.", "invalid", errors)
+    return [ph for ph in photos if ph["name"] in names]
+
+
 def _voice(p, voice_id) -> CardVoice | None:
     if not voice_id:
         return None
@@ -311,13 +327,15 @@ def create_card(user, data: dict) -> Card:
     if purpose not in template["purposes"]:
         raise CardError("این قالب برای این مناسبت نیست؛ یکی دیگه انتخاب کن.", "invalid", {"purpose": "مناسبت نامعتبر"})
     about = clean_about(data.get("about"))
-    names = _photo_names(p, data.get("photos"))
+    photos = _photos(p, data.get("photos"))
     voice = _voice(p, data.get("voice"))
     if template["voice"] == "required" and voice is None:
         raise CardError("این قالب با صدای خودت ساخته می‌شه؛ اول یه صدا ضبط کن.", "invalid", {"voice": "صدا لازم است."})
     look = data.get("look") if data.get("look") in LOOKS else "neu"
     content = written(purpose, about)
-    content["photos"] = [{"name": n, "caption": CAPTIONS[i % len(CAPTIONS)]} for i, n in enumerate(names)]
+    content["photos"] = photos
+    # (their own letter: the receiver's page adds no greeting line of ours above it)
+    content["letter_own"] = bool(about.get("message"))
     with transaction.atomic():
         _limits(p)
         card = Card.objects.create(owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12))
@@ -354,18 +372,13 @@ def update_card(user, card_id, data: dict) -> Card:
                     content[key] = clean_text(data[key], limit, key, required=key in ("title", "letter"), multiline=multi)
                 except CardError as exc:
                     errors.update(exc.errors)
+        if "letter" in data and not errors.get("letter") and content.get("letter") != (card.content or {}).get("letter"):
+            content["letter_own"] = True  # (they rewrote it: theirs now)
         if "photos" in data:
-            raw = data["photos"] if isinstance(data["photos"], list) else []
-            pairs = [(str((x or {}).get("name") or ""), (x or {}).get("caption")) for x in raw if isinstance(x, dict)]
-            names = _photo_names(card.owner, [n for n, _c in pairs])
-            photos = []
-            for i, (name, caption) in enumerate(pairs):
-                try:
-                    photos.append({"name": name, "caption": clean_text(caption, CAPTION_MAX, f"photos.{i}")})
-                except CardError as exc:
-                    errors.update(exc.errors)
-            if not errors:
-                content["photos"] = [ph for ph in photos if ph["name"] in names]
+            try:
+                content["photos"] = _photos(card.owner, data["photos"])
+            except CardError as exc:
+                errors.update(exc.errors)
         if errors:
             raise CardError("چند متن درست نیست.", "invalid", errors)
         if "voice" in data:
@@ -450,6 +463,7 @@ def public_payload(card: Card) -> dict:
         "from": card.about.get("from") or "",
         "title": c.get("title") or "",
         "letter": c.get("letter") or "",
+        "own_letter": bool(c.get("letter_own")),
         "sign_off": c.get("sign_off") or "",
         "voice_label": c.get("voice_label") or VOICE_LABEL,
         "photos": _photo_payload(c),
