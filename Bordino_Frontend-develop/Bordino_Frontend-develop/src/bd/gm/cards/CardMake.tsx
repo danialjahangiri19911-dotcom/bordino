@@ -12,7 +12,7 @@ import { PhotoError, openPhoto } from "../../photo";
 import { LoadState, Notice } from "../../ui";
 import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf, uploadImage } from "../api";
-import { type CardAbout, type CardField, createCard, uploadVoice, useCardCatalog } from "./api";
+import { type CardAbout, type CardField, type PhotoRules, createCard, photoRules, uploadVoice, useCardCatalog } from "./api";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -21,7 +21,7 @@ import "../builder/builder.css";
 import "./cards.css";
 
 type Step = "about" | "photos" | "voice";
-type Photo = { name: string; url: string; caption?: string };
+type Photo = { name: string; url: string; caption?: string; date?: string };
 const STEPS: Step[] = ["about", "photos", "voice"];
 
 const key = (template: string, purpose: string) => `gmc-${template}-${purpose}`;
@@ -87,6 +87,8 @@ export default function CardMake() {
 	const purpose = data?.purposes.find((x) => x.id === ids?.purpose);
 	const form = data?.form ?? [];
 	const voiceRequired = t?.voice === "required";
+	const rules = photoRules(t, data?.limits.photos ?? 6);
+	const fewPhotos = photos.length < rules.min;
 	const go = (next: Step) => {
 		window.history.pushState({ ...window.history.state, gmc: next }, "");
 		setStepState(next);
@@ -134,7 +136,7 @@ export default function CardMake() {
 					template: ids.template,
 					purpose: ids.purpose,
 					about: { ...about, tone: about.tone || "warm" },
-					photos: photos.map((p) => ({ name: p.name, caption: (p.caption ?? "").trim() })),
+					photos: photos.map((p) => ({ name: p.name, caption: (p.caption ?? "").trim(), ...(rules.dates ? { date: (p.date ?? "").trim() } : {}) })),
 					voice: voice?.id ?? null,
 					look,
 					ai: !!data?.ai && ai,
@@ -239,14 +241,15 @@ export default function CardMake() {
 				{t && step === "photos" ? (
 					<div className="gmq-card">
 						<h2 ref={heading} tabIndex={-1} className="gmq-title">
-							عکس‌هاتون <small>(اختیاری)</small>
+							عکس‌هاتون {rules.min ? <small>(حداقل {fa(rules.min)} تا)</small> : <small>(اختیاری)</small>}
 						</h2>
-						<p className="bd-muted gmq-lead">تا {fa(data?.limits.photos ?? 6)} عکس؛ مثل پولاروید یکی‌یکی نشونش می‌دیم. زیر هر کدوم اگه بخوای یه جمله بنویس. نداری؟ رد شو؛ بعداً هم می‌شه اضافه کرد.</p>
-						<CardPhotos max={data?.limits.photos ?? 6} photos={photos} onChange={setPhotos} />
-						<PhotoCaptions photos={photos} errors={errors} onChange={setPhotos} />
+						<p className="bd-muted gmq-lead">{PHOTO_LEAD[t.kind ?? ""]?.(rules) ?? `تا ${fa(rules.max)} عکس؛ مثل پولاروید یکی‌یکی نشونش می‌دیم. زیر هر کدوم اگه بخوای یه جمله بنویس. نداری؟ رد شو؛ بعداً هم می‌شه اضافه کرد.`}</p>
+						<CardPhotos max={rules.max} photos={photos} onChange={setPhotos} />
+						<PhotoCaptions photos={photos} errors={errors} onChange={setPhotos} rules={rules} />
+						{fewPhotos && photos.length ? <small className="bd-muted">{fa(rules.min - photos.length)} عکس دیگه لازمه.</small> : null}
 						<div className="gmq-cta">
-							<button type="button" className="bd-action gmq-go" onClick={() => go("voice")}>
-								{photos.length ? "بعدی" : "فعلاً رد شو"} <Icon name="arrow-left" />
+							<button type="button" className="bd-action gmq-go" disabled={fewPhotos} onClick={() => go("voice")}>
+								{fewPhotos ? `حداقل ${fa(rules.min)} عکس` : photos.length ? "بعدی" : "فعلاً رد شو"} <Icon name="arrow-left" />
 							</button>
 						</div>
 					</div>
@@ -322,25 +325,61 @@ function CardInput({ f, value, relation, error, onChange }: { f: CardField; valu
 }
 
 /** A line under each photo, only if the maker wants one (2026-12-12: none is written for them). */
-export function PhotoCaptions({ photos, errors = {}, onChange }: { photos: Photo[]; errors?: Record<string, string>; onChange: (p: Photo[]) => void }) {
+/** What the photos step says for each card type (2026-12-13). */
+const PHOTO_LEAD: Record<string, (r: PhotoRules) => string> = {
+	voicenote: (r) => `تا ${fa(r.max)} عکس؛ مثل پولاروید روی دیوار می‌چسبونیمشون. اختیاریه؛ اصلِ این کارت صدای توئه.`,
+	wheel: (r) => `${fa(r.min)} تا ${fa(r.max)} عکس؛ هر کدوم یه کابین چرخ‌وفلک. پشت هر عکس یه جمله بنویس؛ وقتی کابین رو باز کنه، می‌خونه‌ش.`,
+	story: (r) => `${fa(r.min)} تا ${fa(r.max)} عکس، به ترتیب داستان‌تون. برای هر کدوم بنویس کِی بود و اون روز چی شد؛ روی نوار فیلم میاد.`,
+	scrapbook: (r) => `${fa(r.min)} تا ${fa(r.max)} عکس؛ هر صفحهٔ دفترچه یکی. زیر هر عکس یه جملهٔ کوتاه بنویس، مثل دست‌خط.`,
+};
+
+export function PhotoCaptions({ photos, errors = {}, onChange, rules }: { photos: Photo[]; errors?: Record<string, string>; onChange: (p: Photo[]) => void; rules?: PhotoRules }) {
+	const noteMax = rules?.noteMax ?? 40;
+	const label = rules?.label ?? "زیرنویس";
+	const set = (name: string, patch: Partial<Photo>) => onChange(photos.map((x) => (x.name === name ? { ...x, ...patch } : x)));
 	if (!photos.length) return null;
 	return (
 		<div className="gmc-captions">
 			{photos.map((p, i) => (
-				<div key={p.name} className={`gmc-edit-photo${errors[`photos.${i}`] ? " gmq-field-bad" : ""}`}>
+				<div key={p.name} className={`gmc-edit-photo${errors[`photos.${i}`] || errors[`photos.${i}.date`] ? " gmq-field-bad" : ""}`}>
 					<img src={p.url} alt="" />
-					<input
-						type="text"
-						maxLength={40}
-						placeholder={`زیرنویس عکس ${fa(i + 1)} (اختیاری)`}
-						aria-label={`زیرنویس عکس ${fa(i + 1)}`}
-						aria-invalid={!!errors[`photos.${i}`] || undefined}
-						value={p.caption ?? ""}
-						onChange={(e) => onChange(photos.map((x) => (x.name === p.name ? { ...x, caption: e.target.value } : x)))}
-					/>
+					<div className="gmc-edit-words">
+						{rules?.dates ? (
+							<input
+								type="text"
+								maxLength={24}
+								placeholder="کِی؟ مثلاً پاییز ۱۴۰۲"
+								aria-label={`زمان عکس ${fa(i + 1)}`}
+								aria-invalid={!!errors[`photos.${i}.date`] || undefined}
+								value={p.date ?? ""}
+								onChange={(e) => set(p.name, { date: e.target.value })}
+							/>
+						) : null}
+						{noteMax > 40 ? (
+							<textarea
+								rows={2}
+								maxLength={noteMax}
+								placeholder={rules?.placeholder || `${label} عکس ${fa(i + 1)} (اختیاری)`}
+								aria-label={`${label} عکس ${fa(i + 1)}`}
+								aria-invalid={!!errors[`photos.${i}`] || undefined}
+								value={p.caption ?? ""}
+								onChange={(e) => set(p.name, { caption: e.target.value })}
+							/>
+						) : (
+							<input
+								type="text"
+								maxLength={noteMax}
+								placeholder={rules?.placeholder || `${label} عکس ${fa(i + 1)} (اختیاری)`}
+								aria-label={`${label} عکس ${fa(i + 1)}`}
+								aria-invalid={!!errors[`photos.${i}`] || undefined}
+								value={p.caption ?? ""}
+								onChange={(e) => set(p.name, { caption: e.target.value })}
+							/>
+						)}
+					</div>
 				</div>
 			))}
-			{Object.keys(errors).some((k) => k.startsWith("photos.")) ? <small className="gmq-error">لینک یا آدرس سایت توی زیرنویس نمی‌شه گذاشت.</small> : null}
+			{Object.keys(errors).some((k) => k.startsWith("photos.")) ? <small className="gmq-error">لینک یا آدرس سایت توی نوشته‌های عکس نمی‌شه گذاشت.</small> : null}
 		</div>
 	);
 }

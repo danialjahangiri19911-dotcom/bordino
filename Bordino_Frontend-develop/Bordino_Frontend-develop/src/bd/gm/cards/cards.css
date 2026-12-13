@@ -259,7 +259,8 @@
 #bordino-directions .gmc-captions { display: grid; gap: 8px; margin-block-start: 12px; }
 #bordino-directions .gmc-edit-photo { display: flex; gap: 10px; align-items: center; }
 #bordino-directions .gmc-edit-photo img { inline-size: 56px; aspect-ratio: 1; object-fit: cover; border-radius: 8px; flex: none; }
-#bordino-directions .gmc-edit-photo input { flex: 1; }
+#bordino-directions .gmc-edit-words { flex: 1; display: grid; gap: 6px; }
+#bordino-directions .gmc-edit-words :is(input, textarea) { inline-size: 100%; }
 #bordino-directions .gmc-looks { display: flex; gap: 8px; }
 #bordino-directions .gmc-ai-line { position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--bd-tint); font-size: 13px; }
 

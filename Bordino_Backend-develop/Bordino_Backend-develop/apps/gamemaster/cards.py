@@ -30,7 +30,9 @@ TITLE_MAX = 70
 SIGN_MAX = 60
 VOICE_LABEL_MAX = 40
 CAPTION_MAX = 40
-MAX_PHOTOS = 6
+MAX_PHOTOS = 6  # a classic card's photos (a card type may allow more, up to PHOTOS_CEILING)
+PHOTOS_CEILING = 12
+DATE_MAX = 24  # «پاییز ۱۴۰۲», «اولین سفرمون» … free words, not a calendar date
 VOICE_MAX_BYTES = 3 * 1024 * 1024
 VOICE_MAX_SECONDS = 60
 LOOKS = ("neu", "brutal", "neon")
@@ -56,6 +58,60 @@ PURPOSE_IDS = [p["id"] for p in PURPOSES]
 _ALL = PURPOSE_IDS
 
 # Each template is its own opening (drawn by the front, bd/gm/cards/openings); the scenes after it are shared.
+# A template with a "kind" (2026-12-13, the kinds of joygram.io's other card types) is a whole experience of
+# its own instead (bd/gm/cards/kinds), with its own photo rules: photos_min / photos_max, how long a photo's
+# words may be (note_max: a caption, or the note «on the back») and whether each photo has a «when» (dates).
+KINDS = [
+    {
+        "id": "voicenote",
+        "kind": "voicenote",
+        "name": "یادداشت صوتی",
+        "emoji": "🎙️",
+        "about": "عکس‌هاتون مثل پولاروید روی دیوار، و یه پاکت که برچسبش رو می‌کَنه و صدات پخش می‌شه. سریع‌ترین کارت؛ نیم‌دقیقه‌ای آماده‌ست.",
+        "purposes": _ALL,
+        "voice": "required",
+        "photos_min": 0,
+        "photos_max": 6,
+        "note_max": CAPTION_MAX,
+    },
+    {
+        "id": "wheel",
+        "kind": "wheel",
+        "name": "چرخ‌وفلک عشق",
+        "emoji": "🎡",
+        "about": "یه چرخ‌وفلک از عکس‌هاتون. چرخ رو با انگشت می‌چرخونه و هر کابین رو باز کنه، پشت عکس یه جمله از تو نوشته؛ یکی از کابین‌ها هم صدای خودته.",
+        "purposes": ["love", "anniversary", "birthday", "miss", "friend", "parents"],
+        "voice": "optional",
+        "photos_min": 4,
+        "photos_max": 6,
+        "note_max": 120,
+    },
+    {
+        "id": "story",
+        "kind": "story",
+        "name": "داستان ما",
+        "emoji": "🎞️",
+        "about": "یه فیلم قدیمی از داستان‌تون: کلاکت می‌زنه، شمارش ۳، ۲، ۱ و بعد عکس‌ها روی نوار فیلم با زمان و توضیحش رد می‌شن. آخرش هم «پایان».",
+        "purposes": ["love", "anniversary", "friend", "miss", "parents", "birthday"],
+        "voice": "optional",
+        "photos_min": 3,
+        "photos_max": 10,
+        "note_max": 80,
+        "dates": True,
+    },
+    {
+        "id": "scrapbook",
+        "kind": "scrapbook",
+        "name": "دفترچهٔ خاطرات",
+        "emoji": "📖",
+        "about": "یه دفترچهٔ فنری از عکس‌هاتون؛ ورقش می‌زنه و زیر هر عکس دست‌خط توئه. اگه صدا بذاری، آخرش یه پاکت صداست.",
+        "purposes": ["birthday", "love", "anniversary", "miss", "friend", "parents", "thanks", "congrats"],
+        "voice": "optional",
+        "photos_min": 5,
+        "photos_max": 12,
+        "note_max": 60,
+    },
+]
 TEMPLATES = [
     {
         "id": "envelope",
@@ -203,7 +259,8 @@ TEMPLATES = [
     },
 ]
 # the order the picker shows them in (an occasion's own first: the cake for a birthday, the pomegranate for Yalda)
-ORDER = ["cake", "yalda", "envelope", "gift", "heart", "rosecake", "camera", "bloom", "slot", "surprise", "mistletoe", "penguins", "wakeup", "dog", "snowglobe", "snowman", "scratch", "cassette"]
+ORDER = ["voicenote", "wheel", "story", "scrapbook", "cake", "yalda", "envelope", "gift", "heart", "rosecake", "camera", "bloom", "slot", "surprise", "mistletoe", "penguins", "wakeup", "dog", "snowglobe", "snowman", "scratch", "cassette"]
+TEMPLATES = KINDS + TEMPLATES
 TEMPLATES.sort(key=lambda t: ORDER.index(t["id"]))
 BY_ID = {t["id"]: t for t in TEMPLATES}
 
@@ -363,25 +420,42 @@ def written(purpose: str, about: dict) -> dict:
     }
 
 
-def _photo_names(p, raw) -> list[str]:
+def photo_rules(template: dict) -> dict:
+    """How many photos this template takes, how long each one's words may be, and whether it has a «when»."""
+    return {
+        "min": int(template.get("photos_min") or 0),
+        "max": min(PHOTOS_CEILING, int(template.get("photos_max") or MAX_PHOTOS)),
+        "note_max": int(template.get("note_max") or CAPTION_MAX),
+        "dates": bool(template.get("dates")),
+    }
+
+
+def _photo_names(p, raw, most: int = MAX_PHOTOS) -> list[str]:
     names = [str(x) for x in (raw if isinstance(raw, list) else [])]
-    if len(names) > MAX_PHOTOS or len(set(names)) != len(names):
-        raise CardError(f"حداکثر {MAX_PHOTOS} عکس، هر کدوم یه بار.", "invalid", {"photos": "عکس‌ها درست نیستند."})
+    if len(names) > most or len(set(names)) != len(names):
+        raise CardError(f"حداکثر {most} عکس، هر کدوم یه بار.", "invalid", {"photos": "عکس‌ها درست نیستند."})
     if names and set(GameAsset.objects.filter(owner=p, image__in=names).values_list("image", flat=True)) != set(names):
         raise CardError("یکی از عکس‌ها مال این حساب نیست؛ دوباره بارگذاری‌اش کن.", "invalid", {"photos": "عکس نامعتبر"})
     return names
 
 
-def _photos(p, raw) -> list[dict]:
-    """The card's photos from a list of names or {name, caption}: the maker's own uploads, each
-    with the caption the maker wrote (none when they wrote none, 2026-12-12: no automatic captions)."""
+def _photos(p, raw, template: dict | None = None) -> list[dict]:
+    """The card's photos from a list of names or {name, caption[, date]}: the maker's own uploads, each
+    with the words the maker wrote (none when they wrote none, 2026-12-12: no automatic captions).
+    A card type's rules (photo_rules) set how many and how long; «date» only where the type has one."""
+    rules = photo_rules(template or {})
     items = raw if isinstance(raw, list) else []
-    pairs = [(str(x.get("name") or ""), x.get("caption")) if isinstance(x, dict) else (str(x), None) for x in items]
-    names = _photo_names(p, [n for n, _c in pairs])
+    rows = [x if isinstance(x, dict) else {"name": x} for x in items]
+    names = _photo_names(p, [str(x.get("name") or "") for x in rows], rules["max"])
+    if len(names) < rules["min"]:
+        raise CardError(f"این کارت حداقل {rules['min']} عکس لازم داره.", "invalid", {"photos": f"حداقل {rules['min']} عکس"})
     photos, errors = [], {}
-    for i, (name, caption) in enumerate(pairs):
+    for i, x in enumerate(rows):
         try:
-            photos.append({"name": name, "caption": clean_text(caption, CAPTION_MAX, f"photos.{i}")})
+            item = {"name": str(x.get("name") or ""), "caption": clean_text(x.get("caption"), rules["note_max"], f"photos.{i}", multiline=rules["note_max"] > CAPTION_MAX)}
+            if rules["dates"]:
+                item["date"] = clean_text(x.get("date"), DATE_MAX, f"photos.{i}.date")
+            photos.append(item)
         except CardError as exc:
             errors.update(exc.errors)
     if errors:
@@ -418,7 +492,7 @@ def create_card(user, data: dict) -> Card:
     if purpose not in template["purposes"]:
         raise CardError("این قالب برای این مناسبت نیست؛ یکی دیگه انتخاب کن.", "invalid", {"purpose": "مناسبت نامعتبر"})
     about = clean_about(data.get("about"))
-    photos = _photos(p, data.get("photos"))
+    photos = _photos(p, data.get("photos"), template)
     voice = _voice(p, data.get("voice"))
     if template["voice"] == "required" and voice is None:
         raise CardError("این قالب با صدای خودت ساخته می‌شه؛ اول یه صدا ضبط کن.", "invalid", {"voice": "صدا لازم است."})
@@ -467,7 +541,7 @@ def update_card(user, card_id, data: dict) -> Card:
             content["letter_own"] = True  # (they rewrote it: theirs now)
         if "photos" in data:
             try:
-                content["photos"] = _photos(card.owner, data["photos"])
+                content["photos"] = _photos(card.owner, data["photos"], BY_ID.get(card.template))
             except CardError as exc:
                 errors.update(exc.errors)
         if errors:
@@ -541,7 +615,10 @@ def upload_voice(user, upload, seconds) -> CardVoice:
 def _photo_payload(content: dict) -> list[dict]:
     from django.core.files.storage import default_storage  # pylint: disable=import-outside-toplevel
 
-    return [{"name": ph["name"], "url": default_storage.url(ph["name"]), "caption": ph.get("caption") or ""} for ph in content.get("photos") or []]
+    return [
+        {"name": ph["name"], "url": default_storage.url(ph["name"]), "caption": ph.get("caption") or "", **({"date": ph["date"]} if ph.get("date") else {})}
+        for ph in content.get("photos") or []
+    ]
 
 
 def public_payload(card: Card) -> dict:

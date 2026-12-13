@@ -13,7 +13,7 @@ import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf } from "../api";
 import { CardPhotos, PhotoCaptions } from "./CardMake";
 import CardPlayer from "./CardPlayer";
-import { type Look, type MyCard, cardLink, closeCard, rewriteCard, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
+import { type Look, type MyCard, cardLink, closeCard, photoRules, rewriteCard, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -231,16 +231,22 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 	const [letter, setLetter] = useState(v.letter);
 	const [sign, setSign] = useState(v.sign_off);
 	const [voiceLabel, setVoiceLabel] = useState(v.voice_label);
-	const [photos, setPhotos] = useState(v.photos.map((p) => ({ name: p.name, url: p.url, caption: p.caption })));
+	const [photos, setPhotos] = useState<{ name: string; url: string; caption: string; date?: string }[]>(v.photos.map((p) => ({ name: p.name, url: p.url, caption: p.caption, date: p.date })));
+	const template = catalog.data?.result?.templates.find((x) => x.id === card.template);
+	const rules = photoRules(template, limits?.photos ?? 6);
 	const [voice, setVoice] = useState<Voice | null>(card.voice_id && v.voice ? { id: card.voice_id, url: v.voice.url, seconds: v.voice.seconds } : null);
 	const [look, setLook] = useState<Look>(card.look);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [problem, setProblem] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
-	const needsVoice = card.template === "cassette";
+	const needsVoice = template ? template.voice === "required" : card.template === "cassette";
 	const save = async () => {
 		if (needsVoice && !voice) {
-			setProblem("«نوار صدا» بدون صدا نمی‌شه؛ یه صدا ضبط کن.");
+			setProblem(`«${template?.name ?? "نوار صدا"}» بدون صدا نمی‌شه؛ یه صدا ضبط کن.`);
+			return;
+		}
+		if (photos.length < rules.min) {
+			setProblem(`این کارت حداقل ${rules.min.toLocaleString("fa-IR")} عکس لازم داره.`);
 			return;
 		}
 		setBusy(true);
@@ -251,7 +257,7 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 				letter,
 				sign_off: sign,
 				voice_label: voiceLabel,
-				photos: photos.map((p) => ({ name: p.name, caption: p.caption })),
+				photos: photos.map((p) => ({ name: p.name, caption: p.caption, ...(rules.dates ? { date: p.date ?? "" } : {}) })),
 				voice: voice?.id ?? null,
 				look,
 			});
@@ -290,12 +296,12 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 				</div>
 			</fieldset>
 			<b>عکس‌ها</b>
-			<PhotoCaptions photos={photos} errors={errors} onChange={(next) => setPhotos(next.map((n) => ({ ...n, caption: n.caption ?? "" })))} />
+			<PhotoCaptions photos={photos} errors={errors} rules={rules} onChange={(next) => setPhotos(next.map((n) => ({ ...n, caption: n.caption ?? "" })))} />
 			<CardPhotos
-				max={limits?.photos ?? 6}
+				max={rules.max}
 				photos={photos}
 				onChange={(next) =>
-					setPhotos(next.map((n) => ({ name: n.name, url: n.url, caption: photos.find((p) => p.name === n.name)?.caption ?? "" })))
+					setPhotos(next.map((n) => ({ name: n.name, url: n.url, caption: photos.find((p) => p.name === n.name)?.caption ?? "", date: photos.find((p) => p.name === n.name)?.date })))
 				}
 			/>
 			<b>صدا</b>

@@ -1,0 +1,185 @@
+/* The card types (2026-12-13): یادداشت صوتی، چرخ‌وفلک عشق، داستان ما، دفترچهٔ خاطرات. Paper, film and the
+   fairground keep their own colours (they are things); text and buttons follow the look's tokens. */
+
+#bordino-directions .gmx-scene { justify-content: flex-start; gap: 14px; padding-block-start: 52px; overflow-y: auto; }
+#bordino-directions .gmc-demo .gmx-scene { padding: 16px 8px 8px; overflow: hidden; }
+#bordino-directions .gmx-scene > * { display: flex; flex-direction: column; align-items: center; gap: 14px; inline-size: 100%; max-inline-size: 440px; margin-inline: auto; }
+@keyframes gmx-fade { from { opacity: 0; } }
+@keyframes gmx-drop { from { opacity: 0; transform: translateY(-14px) scale(.9); } }
+@keyframes gmx-shake { 30% { translate: -3px 1px; } 60% { translate: 3px -1px; } }
+@keyframes gmx-iris { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(80% at 50% 50%); } }
+
+/* ── shared: the voice, the letter ── */
+#bordino-directions .gmx-voice { display: flex; align-items: center; gap: 12px; inline-size: min(100%, 340px); padding: 10px 14px; border-radius: 18px; background: var(--bd-surface); color: var(--bd-fg); border: 1px solid var(--bd-border); box-shadow: 0 6px 18px color-mix(in srgb, var(--bd-fg) 10%, transparent); }
+#bordino-directions .bd-product .gmx-voice-btn { flex: none; display: grid; place-items: center; inline-size: 46px; block-size: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--bd-accent); color: var(--bd-on-accent, #fff); cursor: pointer; }
+#bordino-directions .gmx-voice-body { flex: 1; display: grid; gap: 4px; min-inline-size: 0; text-align: start; }
+#bordino-directions .gmx-voice-label { overflow: hidden; font-size: .9rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+#bordino-directions .gmx-bars { display: flex; align-items: center; gap: 3px; block-size: 22px; direction: ltr; }
+#bordino-directions .gmx-bars i { flex: 1; block-size: var(--h); border-radius: 3px; background: color-mix(in srgb, var(--bd-accent) 45%, transparent); }
+#bordino-directions .gmx-voice[data-playing] .gmx-bars i { background: var(--bd-accent); animation: gmx-bar .7s ease-in-out var(--d) infinite alternate; }
+@keyframes gmx-bar { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+#bordino-directions .gmx-voice-time { font-size: .75rem; color: var(--bd-muted); font-variant-numeric: tabular-nums; }
+#bordino-directions .gmx-letter { inline-size: min(100%, 360px); padding: 18px; border-radius: 14px; background: #fffdf7; color: #3b3340; text-align: start; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+#bordino-directions .gmx-letter .gmc-letter { min-block-size: 0; line-height: 1.9; font-size: 16px; }
+#bordino-directions .gmx-end { gap: 16px; inline-size: 100%; }
+
+/* ── یادداشت صوتی ── */
+#bordino-directions .gmx-vn-title { margin: 0; font-size: calc(var(--s) / 12); font-weight: 900; }
+#bordino-directions .gmx-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; inline-size: min(100%, 360px); padding: 16px 10px 12px; border-radius: 18px;
+	background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--bd-accent) 7%, transparent) 0 6px, transparent 6px 12px), color-mix(in srgb, var(--bd-accent) 10%, var(--bd-surface)); }
+#bordino-directions .gmc-demo .gmx-board { gap: 8px 5px; padding: 10px 6px 8px; }
+#bordino-directions .bd-product .gmx-pin { position: relative; display: grid; gap: 4px; padding: 5px 5px 7px; border: 0; border-radius: 3px; background: #fff; color: #3b3340; rotate: var(--r); box-shadow: 0 4px 10px rgba(0,0,0,.15); cursor: zoom-in;
+	animation: gmx-drop .5s calc(var(--i) * .08s) both cubic-bezier(.3, 1.4, .5, 1); }
+#bordino-directions .gmx-pin img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; background: #eee; }
+#bordino-directions .gmx-pin-cap { display: -webkit-box; overflow: hidden; font-size: .7rem; line-height: 1.4; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#bordino-directions .gmc-demo .gmx-pin-cap { display: none; }
+#bordino-directions .gmx-tape { position: absolute; z-index: 1; inset-block-start: -7px; left: 50%; translate: -50% 0; inline-size: 40%; block-size: 13px; background: rgba(255, 226, 150, .85); rotate: -4deg; }
+#bordino-directions .gmx-vn-env { position: relative; inline-size: min(100%, 320px); aspect-ratio: 16 / 10; border-radius: 12px; background: linear-gradient(160deg, #ecd3a8, #d7b07a); box-shadow: 0 10px 24px rgba(120, 80, 30, .25); }
+#bordino-directions .gmc-demo .gmx-vn-env { inline-size: 92%; }
+#bordino-directions .gmx-vn-flap { position: absolute; z-index: 2; inset: 0 0 auto; block-size: 55%; border-radius: 12px 12px 0 0; background: #dcb985; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform .5s ease .15s, opacity .3s .45s; }
+#bordino-directions .gmx-vn[data-open] .gmx-vn-flap { transform: scaleY(-1); opacity: 0; }
+#bordino-directions .gmx-vn-inside { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; padding: 10px; }
+#bordino-directions .gmx-vn-inside .gmx-voice { animation: gmx-fade .6s .3s both; }
+#bordino-directions .bd-product .gmx-vn-label { position: absolute; z-index: 3; inset: 24% 9% auto; display: grid; justify-items: center; gap: 2px; padding: 16px 12px 10px; border: 0; border-radius: 10px; background: #fffaf0; color: #5a3a1a; box-shadow: 0 4px 10px rgba(0,0,0,.15); cursor: pointer; font: inherit;
+	transform-origin: 6% 0; transition: transform .6s cubic-bezier(.5, -0.3, .4, 1), opacity .4s .25s; }
+#bordino-directions .gmx-vn[data-open] .gmx-vn-label { transform: rotate(-32deg) translate(-25%, -150%); opacity: 0; pointer-events: none; }
+#bordino-directions .gmx-vn-seal { position: absolute; inset-block-start: -15px; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e86161, #b3262b 60%); color: #ffe7e0; font-size: 14px; }
+#bordino-directions .gmx-vn-kind { font-size: .72rem; font-weight: 800; letter-spacing: .04em; color: #b3262b; }
+#bordino-directions .gmx-vn-who { font-size: .95rem; }
+#bordino-directions .gmx-vn-how { font-size: .72rem; color: #9a7a5a; }
+#bordino-directions .gmc-demo .gmx-vn-how, #bordino-directions .gmc-demo .gmx-vn-who { font-size: .62rem; }
+#bordino-directions .gmx-zoom, #bordino-directions .gmx-seat { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; align-content: center; gap: 14px; padding: 24px; background: color-mix(in srgb, var(--bd-bg) 90%, transparent); backdrop-filter: blur(6px); animation: gmx-fade .3s; }
+#bordino-directions .gmx-zoom .gmc-polaroid { position: relative; inset: auto; inline-size: min(80vw, 320px); }
+#bordino-directions .gmx-zoom .gmc-polaroid img { inline-size: 100%; aspect-ratio: 1; object-fit: cover; }
+
+/* ── چرخ‌وفلک عشق ── */
+#bordino-directions .gmx-wheel-title { margin: 0; font-size: calc(var(--s) / 12); font-weight: 900; }
+#bordino-directions .gmx-wheel-stage { --W: min(86vw, 340px); --R: calc(var(--W) * .43); --rot: 0deg; position: relative; inline-size: var(--W); block-size: calc(var(--W) * 1.2); touch-action: none; user-select: none; -webkit-user-select: none; }
+#bordino-directions .gmc-demo .gmx-wheel-stage { --W: 180px; }
+#bordino-directions .bd-product .gmx-wheel-stage svg.gmx-wheel-frame { position: absolute; top: 0; left: 0; width: 100%; height: var(--W); overflow: visible; }
+#bordino-directions .gmx-wheel-spin { transform: rotate(var(--rot)); transform-box: fill-box; transform-origin: center; }
+#bordino-directions .gmx-rim { fill: none; stroke: #c9506a; stroke-width: 3.4; }
+#bordino-directions .gmx-rim-in { stroke: #ec9cb0; stroke-width: 1.6; }
+#bordino-directions .gmx-spoke { stroke: #e9a7b6; stroke-width: 1.3; }
+#bordino-directions .gmx-bulb { fill: #ffd76a; animation: gmx-twinkle 1s ease-in-out infinite alternate; }
+@keyframes gmx-twinkle { to { fill: #fff4c9; opacity: .55; } }
+#bordino-directions .gmx-leg { stroke: #b2405a; stroke-width: 4.5; stroke-linecap: round; }
+#bordino-directions .gmx-hub { fill: #fff; stroke: #c9506a; stroke-width: 3; }
+#bordino-directions .gmx-hub-heart { fill: #e5484d; font-size: 13px; text-anchor: middle; }
+/* each cabin hangs from its point on the rim: turned with the wheel, then turned back so it stays upright */
+#bordino-directions .bd-product .gmx-cabin { --a: calc(var(--rot) + var(--k) * 360deg / var(--n)); --cw: calc(var(--W) * .2);
+	position: absolute; inset-block-start: calc(var(--W) / 2); left: calc(50% - var(--cw) / 2); inline-size: var(--cw); block-size: calc(var(--cw) * 1.1); padding: 0; border: 0; background: none; cursor: pointer;
+	transform-origin: 50% 0; transform: rotate(var(--a)) translateY(calc(var(--R) * -1)) rotate(calc(var(--a) * -1)); }
+#bordino-directions .gmx-cabin::before { content: ""; position: absolute; inset-block-start: -5px; left: calc(50% - 1px); inline-size: 2px; block-size: 7px; background: #8a3a4a; }
+#bordino-directions .gmx-cabin-roof { display: block; block-size: 20%; margin-inline: 10%; border-radius: 50% 50% 3px 3px / 100% 100% 3px 3px; background: var(--c); filter: brightness(.9); }
+#bordino-directions .gmx-cabin-window { display: grid; place-items: center; block-size: 74%; padding: 4px; border-radius: 5px 5px 12px 12px; background: var(--c); box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
+#bordino-directions .gmx-cabin-window img { inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: 4px; background: #fff; }
+#bordino-directions .gmx-cabin-mic { font-size: calc(var(--cw) * .42); }
+#bordino-directions .gmx-cabin[data-seen] .gmx-cabin-window { filter: saturate(.75); }
+#bordino-directions .gmx-cabin-seen { position: absolute; inset-block-start: 16%; right: -5px; display: grid; place-items: center; inline-size: 18px; block-size: 18px; border-radius: 50%; background: #3fb47a; color: #fff; font-size: 11px; }
+#bordino-directions .gmx-wheel:not([data-boarded]) .gmx-cabin { pointer-events: none; }
+#bordino-directions .gmx-wheel-board, #bordino-directions .gmx-wheel-hint { display: grid; justify-items: center; gap: 8px; animation: gmc-up .5s ease-out; }
+#bordino-directions .gmx-wheel-board p { margin: 0; color: var(--bd-muted); }
+#bordino-directions .gmx-wheel-done { inline-size: 100%; }
+#bordino-directions .bd-product .gmx-flip { position: relative; inline-size: min(76vw, 290px); aspect-ratio: 4 / 5; padding: 0; border: 0; background: none; perspective: 900px; cursor: pointer; font: inherit; }
+#bordino-directions .gmc-demo .gmx-flip { inline-size: 130px; }
+#bordino-directions .gmx-flip-front, #bordino-directions .gmx-flip-back { position: absolute; inset: 0; border-radius: 6px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 12px 28px rgba(0,0,0,.2); transition: transform .7s cubic-bezier(.4, .2, .2, 1); }
+#bordino-directions .gmx-flip-front { padding: 10px 10px 34px; background: #fff; }
+#bordino-directions .gmx-flip-front img { inline-size: 100%; block-size: 100%; object-fit: cover; border-radius: 3px; }
+#bordino-directions .gmx-flip-back { display: grid; align-content: center; gap: 10px; padding: 22px; transform: rotateY(180deg); background: repeating-linear-gradient(180deg, transparent 0 27px, rgba(80, 60, 40, .12) 27px 28px), #fbf6ea; color: #4a3524; font-size: 1.05rem; line-height: 1.8; text-align: center; }
+#bordino-directions .gmc-demo .gmx-flip-back { padding: 10px; font-size: .7rem; line-height: 1.5; }
+#bordino-directions .gmx-flip[data-back] .gmx-flip-front { transform: rotateY(-180deg); }
+#bordino-directions .gmx-flip[data-back] .gmx-flip-back { transform: rotateY(0deg); }
+#bordino-directions .gmx-flip-back small { color: #a07a50; }
+#bordino-directions .gmx-flip-back em { font-style: normal; font-weight: 800; color: #b3262b; }
+#bordino-directions .gmx-seat-voice { display: grid; justify-items: center; gap: 14px; }
+#bordino-directions .gmc-demo .gmx-seat > .bd-secondary, #bordino-directions .gmc-demo .gmx-seat > .gmc-hint { display: none; }
+
+/* ── داستان ما: an old film, dark whatever the look ── */
+#bordino-directions .gmc-player.gmx.gmx-t-story { background: radial-gradient(circle at 50% 40%, #2c2622, #0d0b0a 75%); color: #f3e9d2; }
+#bordino-directions .gmx-t-story .gmc-backdrop { display: none; }
+#bordino-directions .gmx-t-story .gmx-scene { overflow: hidden; }
+#bordino-directions .gmx-t-story .bd-text-btn, #bordino-directions .gmx-t-story .gmc-hint { color: #e9d9b4; }
+#bordino-directions .gmx-t-story .gmc-sound { color: #e9d9b4; }
+#bordino-directions .gmx-story { position: relative; flex: 1; }
+#bordino-directions .gmx-grain { position: absolute; z-index: 5; inset: -40%; pointer-events: none; opacity: .13;
+	background-image: radial-gradient(rgba(255,255,255,.55) 1px, transparent 1px), radial-gradient(rgba(0,0,0,.7) 1px, transparent 1px); background-size: 3px 3px, 5px 5px; animation: gmx-grain .5s steps(3) infinite; }
+@keyframes gmx-grain { 33% { transform: translate(1%, -1%); } 66% { transform: translate(-1%, 1%); } }
+#bordino-directions .gmx-clap-wrap { display: grid; justify-items: center; gap: 14px; margin-block: auto; }
+#bordino-directions .bd-product .gmx-clap { position: relative; inline-size: calc(var(--s) * .95); padding: 0; border: 0; background: none; color: #f3f3f3; cursor: pointer; font: inherit; }
+#bordino-directions .gmx-clap-arm { display: block; block-size: calc(var(--s) * .12); border-radius: 4px 4px 0 0; background: repeating-linear-gradient(-60deg, #111 0 14px, #f4f4f4 14px 28px); transform-origin: 0 100%; rotate: -20deg; transition: rotate .16s ease-in; }
+#bordino-directions .gmx-clap[data-clapped] .gmx-clap-arm { rotate: 0deg; }
+#bordino-directions .gmx-clap[data-clapped] .gmx-clap-body { animation: gmx-shake .3s .14s; }
+#bordino-directions .gmx-clap-body { display: grid; gap: 8px; padding: 14px 16px; border-radius: 0 0 6px 6px; border-block-start: calc(var(--s) * .05) solid #f4f4f4; background: #1b1b1d; text-align: start; font-size: calc(var(--s) / 18); }
+#bordino-directions .gmx-clap-body b { font-size: calc(var(--s) / 10); text-align: center; }
+#bordino-directions .gmx-clap-body span { display: flex; gap: 8px; padding-block-end: 4px; border-block-end: 1px solid rgba(255,255,255,.25); }
+#bordino-directions .gmx-clap-body small { opacity: .6; }
+@property --gmx-p { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+#bordino-directions .gmx-leader { position: relative; display: grid; place-items: center; inline-size: calc(var(--s) * .9); aspect-ratio: 1; margin-block: auto; overflow: hidden; border: 6px solid #e8e0cc; border-radius: 50%; background: #c9bfa8; color: #1a1410;
+	background-image: linear-gradient(#1a1410, #1a1410), linear-gradient(#1a1410, #1a1410); background-size: 2px 100%, 100% 2px; background-position: center; background-repeat: no-repeat; }
+#bordino-directions .gmx-leader-sweep { position: absolute; inset: 0; background: conic-gradient(rgba(0,0,0,.32) var(--gmx-p), transparent 0); animation: gmx-sweep .95s linear forwards; }
+#bordino-directions .gmc-demo .gmx-leader-sweep { animation-duration: .42s; }
+@keyframes gmx-sweep { to { --gmx-p: 360deg; } }
+#bordino-directions .gmx-leader-n { position: relative; font-family: serif; font-size: calc(var(--s) * .45); font-weight: 900; }
+#bordino-directions .gmx-reel { gap: 12px; inline-size: 100%; min-inline-size: 0; }
+#bordino-directions .gmx-story > * { max-inline-size: 100%; }
+#bordino-directions .gmx-reel-title { margin: 0; font-size: calc(var(--s) / 14); color: #e9d9b4; }
+#bordino-directions .gmx-film { --F: min(74vw, 290px); position: relative; inline-size: 100%; min-inline-size: 0; overflow: hidden; padding-block: 20px; direction: ltr; background-color: #141210;
+	background-image: repeating-linear-gradient(90deg, transparent 0 9px, #e9dfc8 9px 17px, transparent 17px 26px), repeating-linear-gradient(90deg, transparent 0 9px, #e9dfc8 9px 17px, transparent 17px 26px);
+	background-size: 26px 9px, 26px 9px; background-position: 0 5px, 0 calc(100% - 5px); background-repeat: repeat-x; animation: gmx-roll 1.2s linear infinite; }
+#bordino-directions .gmc-demo .gmx-film { --F: 140px; padding-block: 14px; }
+@keyframes gmx-roll { to { background-position: -26px 5px, -26px calc(100% - 5px); } }
+#bordino-directions .gmx-film-track { display: flex; gap: 14px; padding-inline: calc(50% - var(--F) / 2); transform: translateX(calc(var(--i) * (var(--F) + 14px) * -1)); transition: transform .9s cubic-bezier(.6, 0, .2, 1); }
+#bordino-directions .gmx-frame { position: relative; flex: none; inline-size: var(--F); aspect-ratio: 4 / 3; margin: 0; overflow: hidden; border-radius: 4px; background: #000; opacity: .4; transition: opacity .6s; }
+#bordino-directions .gmx-frame[data-on] { opacity: 1; }
+#bordino-directions .gmx-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; filter: sepia(.35) contrast(1.05) saturate(.9); }
+#bordino-directions .gmx-frame-date { position: absolute; z-index: 1; inset-block-start: 8px; left: 8px; padding: 2px 8px; border-radius: 4px; background: rgba(20,18,16,.78); color: #f3e3bd; font-size: .72rem; direction: rtl; }
+#bordino-directions .gmx-subtitle { margin: 0; min-block-size: 2.6em; padding-inline: 12px; color: #fff8e6; font-size: 1.05rem; line-height: 1.6; text-shadow: 0 2px 6px #000; animation: gmx-fade .6s; }
+#bordino-directions .gmc-demo .gmx-subtitle { font-size: .75rem; min-block-size: 0; }
+#bordino-directions .gmx-reel-nav { display: flex; align-items: center; gap: 10px; color: #e9d9b4; }
+#bordino-directions .gmc-demo .gmx-reel-nav { display: none; }
+#bordino-directions .gmx-reel-count { font-size: .8rem; opacity: .85; }
+#bordino-directions .gmx-intertitle { gap: 14px; inline-size: min(100%, 360px); margin-block: auto; padding: 26px 22px; border: 3px double #d8c79e; outline: 1px solid #d8c79e; outline-offset: 6px; background: #0e0c0b; color: #f2e6c9; text-align: center; animation: gmx-fade .8s; }
+#bordino-directions .gmx-intertitle h2 { margin: 0; font-size: 1.4rem; color: #f8eed6; }
+#bordino-directions .gmx-intertitle p { margin: 0; line-height: 2; white-space: pre-wrap; }
+#bordino-directions .gmx-ornament { font-size: 1.6rem; color: #d8c79e; }
+#bordino-directions .gmx-the-end { gap: 18px; margin-block: auto; }
+#bordino-directions .gmx-fin { margin: 0; font-family: serif; font-size: calc(var(--s) / 5); font-weight: 900; letter-spacing: .04em; animation: gmx-iris 1.2s ease-out; }
+#bordino-directions .gmx-t-story .gmc-sign { color: #f3e9d2; }
+
+/* ── دفترچهٔ خاطرات: a spiral-bound book; the rings on the right (a Persian book), pages turn to the right ── */
+#bordino-directions .gmx-book { --B: min(82vw, 320px); position: relative; inline-size: var(--B); aspect-ratio: 3 / 4; perspective: 1400px; touch-action: pan-y; }
+#bordino-directions .gmc-demo .gmx-book { --B: 150px; }
+#bordino-directions .gmx-leaf { position: absolute; inset: 0; overflow: hidden; border-radius: 14px 6px 6px 14px; background: #fbf6ea; color: #4a3524; box-shadow: 0 10px 24px rgba(60, 40, 20, .2);
+	transform-origin: right center; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .8s cubic-bezier(.5, .1, .3, 1), opacity .25s .6s; }
+#bordino-directions .gmx-leaf[data-turned] { transform: rotateY(170deg); opacity: 0; pointer-events: none; }
+#bordino-directions .gmx-rings { position: absolute; z-index: 3; inset-block: 12px; right: 6px; inline-size: 12px; background: radial-gradient(circle at 50% 50%, transparent 3px, #8d8d96 3.4px 5px, transparent 5.4px) 0 0 / 12px 22px repeat-y; }
+#bordino-directions .gmx-leaf-cover { background: linear-gradient(135deg, #c98d5a, #a8693c); color: #fff; }
+#bordino-directions .bd-product .gmx-cover { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; padding: 20px; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+#bordino-directions .gmx-cover-label { display: grid; gap: 6px; max-inline-size: 86%; padding: 18px 20px; border-radius: 6px; background: #fffaf0; color: #5a3a1a; rotate: -2deg; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+#bordino-directions .gmx-cover-label b { font-size: calc(var(--B) / 14); line-height: 1.6; }
+#bordino-directions .gmc-demo .gmx-cover-label { padding: 10px; font-size: .62rem; }
+#bordino-directions .gmx-cover-how { font-size: .85rem; animation: gmc-pulse 1.6s ease-in-out infinite; }
+#bordino-directions .gmx-washi { position: absolute; z-index: 1; inset-block-start: 10px; left: 50%; translate: -50% 0; inline-size: 34%; block-size: 18px; background: var(--t); opacity: .88; rotate: -6deg; }
+#bordino-directions .gmx-page { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 22px 28px 22px 18px; background-image: repeating-linear-gradient(180deg, transparent 0 25px, rgba(120, 90, 60, .08) 25px 26px); }
+#bordino-directions .gmx-snap { position: relative; margin: 0; inline-size: 80%; padding: 8px 8px 24px; background: #fff; rotate: var(--r); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+#bordino-directions .gmx-snap img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: cover; }
+#bordino-directions .gmx-snap .gmx-washi { inset-block-start: -9px; }
+#bordino-directions .gmx-hand { margin: 0; max-inline-size: 90%; font-size: calc(var(--B) / 17); line-height: 1.8; color: #5a3a2a; rotate: -1.5deg; }
+#bordino-directions .gmx-sticker { position: absolute; inset-block-end: 16px; left: 16px; font-size: 22px; color: #e5799a; rotate: 12deg; }
+#bordino-directions .gmx-page-n { position: absolute; inset-block-end: 10px; right: 26px; font-size: .75rem; color: #a08a70; }
+#bordino-directions .gmx-hand-letter { padding: 0; background: none; box-shadow: none; }
+#bordino-directions .gmx-page-voice .gmx-voice { background: #fffaf0; color: #4a3524; border-color: #e6d6bb; }
+#bordino-directions .gmx-envelope { font-size: calc(var(--B) / 5); color: #c98d5a; }
+#bordino-directions .gmx-page-back { align-content: center; }
+#bordino-directions .gmx-page-back .gmx-fin { font-size: calc(var(--B) / 8); color: #5a3a2a; }
+#bordino-directions .gmx-page-back .gmc-sign { color: #4a3524; font-size: 1.15rem; }
+#bordino-directions .gmx-book-nav { max-inline-size: var(--B); }
+
+/* ── the looks ── */
+#bordino-directions .st-brutal .gmx :is(.gmx-voice, .gmx-board, .gmx-vn-env, .gmx-leaf, .gmx-letter, .gmx-flip-front, .gmx-flip-back) { border: 2px solid var(--bd-fg); box-shadow: 4px 4px 0 var(--bd-fg); }
+#bordino-directions .st-neon .gmx :is(.gmx-voice, .gmx-board) { box-shadow: 0 0 0 1px var(--bd-accent), 0 0 22px color-mix(in srgb, var(--bd-accent) 45%, transparent); }
+#bordino-directions .st-neon .gmx .gmx-rim { stroke: var(--bd-accent); filter: drop-shadow(0 0 4px var(--bd-accent)); }
+
+/* (a photo must never start the browser's own image drag: it cancels the wheel's turn and the book's swipe) */
+#bordino-directions .gmx :is(.gmx-wheel-stage, .gmx-book, .gmx-board) img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; pointer-events: none; }

@@ -10,6 +10,7 @@ import { LoadState } from "../../ui";
 import CreatorShell, { GM } from "../CreatorShell";
 import CardPlayer from "./CardPlayer";
 import { type CardView, useCardCatalog } from "./api";
+import { KINDS, SAMPLE_PHOTOS } from "./kinds";
 
 import "../builder/builder.css";
 import "./cards.css";
@@ -39,8 +40,9 @@ export function sampleCard(template: string, purpose: string): CardView {
 		letter: "",
 		sign_off: "علی",
 		voice_label: "",
-		photos: [],
-		voice: null,
+		// (a card type is built around photos and a voice: the preview shows ours)
+		photos: KINDS[template] ? SAMPLE_PHOTOS.slice(0, template === "scrapbook" ? 5 : 4) : [],
+		voice: KINDS[template] ? { url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=", seconds: 12 } : null,
 	};
 }
 

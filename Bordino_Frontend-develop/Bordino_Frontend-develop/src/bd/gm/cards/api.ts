@@ -19,7 +19,32 @@ export interface CardTemplate {
 	about: string;
 	purposes: string[];
 	voice: "optional" | "required";
+	/** a card type of its own (bd/gm/cards/kinds) instead of an opening + the shared scenes (2026-12-13) */
+	kind?: "voicenote" | "wheel" | "story" | "scrapbook";
+	photos_min?: number;
+	photos_max?: number;
+	/** how long each photo's words may be (a caption, or the note «on the back») */
+	note_max?: number;
+	/** each photo has a «when» (free words: «پاییز ۱۴۰۲») */
+	dates?: boolean;
 }
+
+/** A template's photo rules, with what its photo words are called. */
+export function photoRules(t: CardTemplate | undefined, fallbackMax = 6) {
+	const words: Record<string, { label: string; placeholder: string }> = {
+		wheel: { label: "پشت عکس", placeholder: "یه جمله که پشت این عکس بنویسی…" },
+		story: { label: "توضیح", placeholder: "اون روز چی شد؟" },
+		scrapbook: { label: "دست‌خط زیرش", placeholder: "یه جملهٔ کوتاه زیر عکس" },
+	};
+	return {
+		min: t?.photos_min ?? 0,
+		max: t?.photos_max ?? fallbackMax,
+		noteMax: t?.note_max ?? 40,
+		dates: !!t?.dates,
+		...(words[t?.kind ?? ""] ?? { label: "زیرنویس", placeholder: "" }),
+	};
+}
+export type PhotoRules = ReturnType<typeof photoRules>;
 export interface CardField {
 	id: string;
 	kind: "text" | "note" | "choice";
@@ -53,7 +78,7 @@ export interface CardView {
 	own_letter?: boolean;
 	sign_off: string;
 	voice_label: string;
-	photos: { name: string; url: string; caption: string }[];
+	photos: { name: string; url: string; caption: string; date?: string }[];
 	voice: { url: string; seconds: number } | null;
 }
 
@@ -87,7 +112,7 @@ export interface NewCard {
 	template: string;
 	purpose: string;
 	about: CardAbout;
-	photos: { name: string; caption: string }[];
+	photos: { name: string; caption: string; date?: string }[];
 	voice: string | null;
 	look: Look;
 	ai: boolean;
@@ -98,7 +123,7 @@ export interface CardPatch {
 	letter?: string;
 	sign_off?: string;
 	voice_label?: string;
-	photos?: { name: string; caption: string }[];
+	photos?: { name: string; caption: string; date?: string }[];
 	voice?: string | null;
 	look?: Look;
 }

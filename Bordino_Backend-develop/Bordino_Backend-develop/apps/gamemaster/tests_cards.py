@@ -125,6 +125,35 @@ class CardTests(TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("photos.0", body(r)["fields"])
 
+    def test_card_types_keep_their_own_photo_rules(self):
+        """2026-12-13: the wheel needs 4-6 photos with a longer note «on the back», the story a «when»
+        per photo, the scrapbook up to 12; a classic card stays at 6 short captions and keeps no date."""
+        p = services.profile(self.maker)
+        names = [GameAsset.objects.create(owner=p, image=f"gm/{i:032d}.jpg").image.name for i in range(13)]
+        note = "یادته اون روز بارون گرفت و تا خونه دویدیم؟ " * 2
+        self.assertLess(len(note), 121)
+        r = self.make(template="wheel", purpose="love", photos=names[:3])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("photos", body(r)["fields"])
+        c = body(self.make(template="wheel", purpose="love", photos=[{"name": n, "caption": note} for n in names[:4]]))["card"]
+        self.assertEqual(c["card"]["photos"][0]["caption"], note.strip())
+        self.assertEqual(self.make(template="wheel", purpose="love", photos=names[:7]).status_code, 400)
+        self.assertEqual(self.make(photos=[{"name": names[0], "caption": note}]).status_code, 400)  # (a classic card: 40)
+        self.assertEqual(self.make(photos=names[:7]).status_code, 400)
+        s = body(self.make(template="story", purpose="love", photos=[{"name": n, "caption": "اولین سفر", "date": f"تابستون ۱۴۰{i}"} for i, n in enumerate(names[:3])]))["card"]
+        self.assertEqual([ph["date"] for ph in s["card"]["photos"]], ["تابستون ۱۴۰0", "تابستون ۱۴۰1", "تابستون ۱۴۰2"])
+        r = self.make(template="story", purpose="love", photos=[{"name": n, "date": "ببین example.com"} for n in names[:3]])
+        self.assertIn("photos.0.date", body(r)["fields"])
+        plain = body(self.make(photos=[{"name": names[0], "date": "دیروز"}]))["card"]
+        self.assertNotIn("date", plain["card"]["photos"][0])
+        self.assertEqual(self.make(template="scrapbook", purpose="love", photos=names[:4]).status_code, 400)
+        book = body(self.make(template="scrapbook", purpose="love", photos=names[:12]))["card"]
+        self.assertEqual(len(book["card"]["photos"]), 12)
+        self.assertEqual(self.make(template="scrapbook", purpose="love", photos=names[:13]).status_code, 400)
+        self.assertEqual(self.make(template="voicenote", purpose="love").status_code, 400)  # (a voice note needs the voice)
+        kinds = {t["id"]: t for t in body(self.api.get("/api/v1/gm/cards/catalog/"))["templates"]}
+        self.assertEqual((kinds["wheel"]["kind"], kinds["wheel"]["photos_min"], kinds["story"]["dates"]), ("wheel", 4, True))
+
     def test_voice_is_sniffed_and_cassette_needs_one(self):
         self.assertEqual(self.make(template="cassette").status_code, 400)
         self.assertEqual(self.voice(data=b"<html>not audio</html>", name="v.webm").status_code, 400)

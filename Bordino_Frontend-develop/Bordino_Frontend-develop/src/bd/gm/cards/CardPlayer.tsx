@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import Icon from "../../Icon";
 import { fa } from "../../format";
 import type { CardView } from "./api";
+import { KINDS } from "./kinds";
 import { HOW, OPENINGS } from "./openings";
 import { Confetti, type OpeningProps, OpeningFrame, reduced, useAuto, useFinish, useLater, useSfx } from "./openings/kit";
 import { setSoundOn, soundOn } from "./openings/sound";
@@ -28,6 +29,26 @@ export const HOW_TO_OPEN: Record<string, string> = {
 };
 
 export default function CardPlayer({ card, mode = "live", end }: { card: CardView; mode?: "live" | "preview" | "demo"; end?: ReactNode }) {
+	return KINDS[card.template] ? <KindPlayer card={card} mode={mode} end={end} /> : <ClassicPlayer card={card} mode={mode} end={end} />;
+}
+
+/** A card type (2026-12-13, bd/gm/cards/kinds): its own experience in the same frame, with the sound switch. */
+function KindPlayer({ card, mode, end }: { card: CardView; mode: "live" | "preview" | "demo"; end?: ReactNode }) {
+	const Kind = KINDS[card.template];
+	const [round, setRound] = useState(0);
+	const again = useCallback(() => setRound((r) => r + 1), []);
+	return (
+		<div className={`gmc-player gmx gmx-t-${card.template} gmc-${mode}`}>
+			<Backdrop template={card.template} />
+			{mode !== "demo" ? <SoundToggle /> : null}
+			<div className="gmc-scene gmx-scene">
+				<Kind key={round} card={card} mode={mode} end={end} again={again} />
+			</div>
+		</div>
+	);
+}
+
+function ClassicPlayer({ card, mode, end }: { card: CardView; mode: "live" | "preview" | "demo"; end?: ReactNode }) {
 	const scenes = useMemo<Scene[]>(() => {
 		const s: Scene[] = ["opening", "title", "letter"];
 		if (card.photos.length) s.push("photos");
@@ -138,6 +159,10 @@ function Backdrop({ template }: { template: string }) {
 			dog: ["🦴", "🐾", "✨", "💗"],
 			surprise: ["✨", "⭐", "🎈", "✨"],
 			slot: ["🪙", "⭐", "✨", "💎"],
+			voicenote: ["🎵", "💌", "✨", "🎶"],
+			wheel: ["🎈", "⭐", "💗", "✨"],
+			story: ["🎞️", "✨", "⭐", "🎬"],
+			scrapbook: ["✿", "📎", "✨", "♡"],
 			bloom: ["🌸", "🌼", "✨", "🌷"],
 		};
 		const set = kinds[template] ?? ["✨", "💌", "⭐", "✨"];
