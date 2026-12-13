@@ -83,7 +83,7 @@ gift / cake / heart keep their ids (old cards open with the new versions); 11 id
   microphone or tap (the candles), taps. Every one also opens from the keyboard / a screen reader.
 - Sound: `openings/sound.ts`, Web Audio only (no files); off in the picker's demo; 🔊/🔇 in the card's corner,
   kept on the phone (`bd-card-sound`).
-- Pictures: `public/bd/cards/<code>.webp`, listed in `ART` (`openings/kit.tsx`); a code not listed draws its
+- Pictures (all 28 in since 2026-12-13): `public/bd/cards/<code>.webp`, listed in `ART` (`openings/kit.tsx`); a code not listed draws its
   stand-in. Codes and prompts: `OPENINGS-ART.md`. Make the files with `deploy/cards-art/prep.py <in> <out>`
   (cuts a flat background, trims, 768 px WebP; F1–F3 and B1/B2 share one frame).
 - Night mode paints disabled buttons with `!important`; `openings.css` overrides it inside `.gmc-opening`.

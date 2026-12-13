@@ -219,12 +219,13 @@
 #bordino-directions .gmc-slot[data-phase="2"] .gmc-slot-bulbs i { animation-duration: .25s; }
 @keyframes gmc-bulb { 50% { opacity: .25; } }
 #bordino-directions .gmc-slot-window { display: flex; gap: 6px; inline-size: 100%; padding: 6px; border-radius: 10px; background: #4a3b6b; }
-#bordino-directions .gmc-reel-box { flex: 1; block-size: calc(var(--s) / 5); overflow: hidden; border-radius: 6px; background: linear-gradient(#ddd, #fff 30% 70%, #ddd); }
-#bordino-directions .gmc-reel-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--s) / -5 * (var(--k) - 2 + var(--r)))); }
-#bordino-directions .gmc-reel-strip i { display: grid; place-items: center; block-size: calc(var(--s) / 5); font-style: normal; font-size: calc(var(--s) / 9); }
+#bordino-directions .gmc-slot { --reel: calc(var(--s) / 5); }
+#bordino-directions .gmc-reel-box { flex: 1; block-size: var(--reel); overflow: hidden; border-radius: 6px; background: linear-gradient(#ddd, #fff 30% 70%, #ddd); }
+#bordino-directions .gmc-reel-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--reel) * -1 * (var(--k) - 2 + var(--r)))); }
+#bordino-directions .gmc-reel-strip i { display: grid; place-items: center; block-size: var(--reel); font-style: normal; font-size: calc(var(--reel) * .56); }
 #bordino-directions .gmc-reel-strip[data-spin] { animation: gmc-reel .32s linear infinite; filter: blur(1px); }
-#bordino-directions .gmc-reel-box[data-stop] .gmc-reel-strip { transform: translateY(calc(var(--s) / -5 * var(--k))); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes gmc-reel { from { transform: translateY(0); } to { transform: translateY(calc(var(--s) / -5 * (var(--k) + 1))); } }
+#bordino-directions .gmc-reel-box[data-stop] .gmc-reel-strip { transform: translateY(calc(var(--reel) * -1 * var(--k))); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes gmc-reel { from { transform: translateY(0); } to { transform: translateY(calc(var(--reel) * -1 * (var(--k) + 1))); } }
 #bordino-directions .gmc-slot[data-phase="2"] .gmc-reel-box { box-shadow: 0 0 0 2px #ffe07a, 0 0 12px #ffe07a; }
 #bordino-directions .gmc-slot-tray { inline-size: 70%; block-size: calc(var(--s) / 16); border-radius: 0 0 10px 10px; background: #c9a0ff; box-shadow: inset 0 4px 6px rgba(0,0,0,.2); }
 #bordino-directions .bd-product .gmc-lever { position: relative; align-self: center; inline-size: calc(var(--s) * .12); block-size: calc(var(--s) * .5); margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -264,3 +265,33 @@
 @media (prefers-reduced-motion: reduce) {
 	#bordino-directions .gmc-burst i, #bordino-directions .gmc-hearts i, #bordino-directions .gmc-zzz i, #bordino-directions .gmc-reel-strip[data-spin] { animation-duration: .01s; }
 }
+
+/* ── the pictures (2026-12-13): positions measured on each picture, as fractions of it ── */
+/* slot machine: the reels sit in L1's three white windows (x 19–82 %, y 38–72 %) */
+#bordino-directions .gmc-slot[data-art] { --reel: calc(var(--s) * .86 * .786 * .335); }
+#bordino-directions .gmc-slot[data-art] .gmc-slot-body { display: block; inline-size: calc(var(--s) * .86); padding: 0; border-radius: 0; background: none; box-shadow: none; }
+#bordino-directions .gmc-slot[data-art] .gmc-slot-window { position: absolute; left: 19%; top: 38.2%; inline-size: 63%; gap: 3.2%; padding: 0; border-radius: 0; background: none; }
+#bordino-directions .gmc-slot[data-art] .gmc-reel-box { border-radius: 8px; background: linear-gradient(#e6e6ea, #fff 30% 70%, #e6e6ea); }
+#bordino-directions .gmc-slot[data-art] .gmc-slot-sign { position: absolute; left: 50%; top: -17%; inline-size: auto; translate: -50% 0; padding: 4px 14px; border-radius: 999px; font-size: calc(var(--s) / 20); }
+#bordino-directions .gmc-slot[data-art] .gmc-slot-bulbs, #bordino-directions .gmc-slot[data-art] .gmc-slot-tray { display: none; }
+#bordino-directions .gmc-slot[data-art][data-phase="2"] .gmc-slot-art { animation: gmc-jackpot .5s ease-in-out 4; }
+@keyframes gmc-jackpot { 50% { filter: brightness(1.25) drop-shadow(0 0 14px #ffd34d); } }
+#bordino-directions .bd-product .gmc-slot[data-art] .gmc-lever { inline-size: calc(var(--s) * .13); block-size: calc(var(--s) * .34); margin-inline-start: 2px; }
+#bordino-directions .gmc-lever-art { transform-origin: 50% 92%; transition: transform .35s cubic-bezier(.5, 0, .3, 1.5); animation: gmc-bob 1.4s ease-in-out infinite; }
+#bordino-directions .gmc-lever[data-pulled] .gmc-lever-art { transform: scaleY(-.6); animation: none; }
+
+/* camera: the photo comes out of K1's slot (y 86–89 %, x 19–81 %) */
+#bordino-directions .gmc-cam-stage[data-art] .gmc-cam-photo { inline-size: calc(var(--s) * .4); inset-block-start: calc(var(--s) * (.044 + .66 * .844 * .87)); }
+#bordino-directions .gmc-cam-stage[data-art]:not([data-shot]) .gmc-cam-photo { transform: translateY(-98%); }
+
+/* snow globe: S1 is the whole round scene; S2 is the base, its brass plate at y 39–60 %, x 19–80 % */
+#bordino-directions .gmc-globe-wrap[data-art] .gmc-globe { background: none; }
+#bordino-directions .gmc-globe-wrap[data-art] .gmc-globe-scene::after { display: none; }
+#bordino-directions .gmc-globe-wrap[data-art] .gmc-globe-base { inline-size: calc(var(--s) * .82); margin-block-start: calc(var(--s) * -.13); z-index: 1; }
+#bordino-directions .gmc-globe-wrap[data-art] .gmc-plate { inset-block-start: 57%; translate: 0 -50%; font-size: calc(var(--s) / 16); max-inline-size: 56%; padding: 0; background: none; box-shadow: none; color: #6b3f10; text-shadow: 0 1px 0 rgba(255, 240, 190, .8); }
+
+/* snowman: the snowballs are S4 */
+#bordino-directions .gmc-snow-stage[data-art] .gmc-ball { background: url(/bd/cards/S4.webp) center / 100% 100% no-repeat; box-shadow: none; }
+
+/* rose cake: the candles on C1's top, right of the roses */
+#bordino-directions .gmc-rc[data-art] .gmc-rc-cake .gmc-candles { left: 46%; right: 20%; inset-block-start: -7%; block-size: 17%; }

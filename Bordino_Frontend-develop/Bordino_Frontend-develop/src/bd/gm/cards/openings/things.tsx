@@ -52,7 +52,7 @@ export function RoseCakeOpening({ card, auto, onOpen }: OpeningProps) {
 	useAuto(auto, go);
 	return (
 		<OpeningFrame card={card} hint={open ? "🌹" : "روی کیک بزن"} className="gmc-o-rosecake">
-			<button type="button" className="gmc-stage gmc-rc" data-open={open || undefined} onClick={go} aria-label="باز کردن کیک" disabled={open}>
+			<button type="button" className="gmc-stage gmc-rc" data-open={open || undefined} data-art={hasArt("C1") || undefined} onClick={go} aria-label="باز کردن کیک" disabled={open}>
 				<span className="gmc-pill" aria-hidden="true">باز کن</span>
 				<span className="gmc-rc-cake" aria-hidden="true">
 					<Candles n={2} small />
@@ -81,7 +81,7 @@ export function CameraOpening({ card, auto, onOpen }: OpeningProps) {
 	useAuto(auto, go);
 	return (
 		<OpeningFrame card={card} hint={shot ? "📸" : "بزن تا عکس بگیره"} className="gmc-o-camera">
-			<button type="button" className="gmc-stage gmc-cam-stage" data-shot={shot || undefined} onClick={go} aria-label="گرفتن عکس" disabled={shot}>
+			<button type="button" className="gmc-stage gmc-cam-stage" data-shot={shot || undefined} data-art={hasArt("K1") || undefined} onClick={go} aria-label="گرفتن عکس" disabled={shot}>
 				<FirstPhoto card={card} className="gmc-cam-photo" />
 				{hasArt("K1") ? (
 					<Art code="K1" size="calc(var(--s) * .66)" className="gmc-cam-art" />
@@ -231,8 +231,9 @@ export function SlotOpening({ card, auto, onOpen }: OpeningProps) {
 	useAuto(auto, pull);
 	return (
 		<OpeningFrame card={card} hint={phase === 2 ? "جایزهٔ بزرگ! 🎉" : phase ? "…" : "دسته رو بکش"} className="gmc-o-slot">
-			<div className="gmc-stage gmc-slot" data-phase={phase}>
+			<div className="gmc-stage gmc-slot" data-phase={phase} data-art={hasArt("L1") || undefined}>
 				<span className="gmc-slot-body" aria-hidden="true">
+					{hasArt("L1") ? <Art code="L1" size="100%" className="gmc-slot-art" /> : null}
 					<span className="gmc-slot-sign">
 						<span className="gmc-slot-bulbs">
 							{Array.from({ length: 9 }, (_, i) => (
@@ -255,8 +256,14 @@ export function SlotOpening({ card, auto, onOpen }: OpeningProps) {
 					<span className="gmc-slot-tray" />
 				</span>
 				<button type="button" className="gmc-lever" data-pulled={phase > 0 || undefined} onClick={pull} aria-label="کشیدن دستهٔ ماشین شانس" disabled={phase > 0}>
-					<span className="gmc-lever-stick" aria-hidden="true" />
-					<span className="gmc-lever-ball" aria-hidden="true" />
+					{hasArt("L2") ? (
+						<Art code="L2" size="100%" className="gmc-lever-art" />
+					) : (
+						<>
+							<span className="gmc-lever-stick" aria-hidden="true" />
+							<span className="gmc-lever-ball" aria-hidden="true" />
+						</>
+					)}
 				</button>
 				{phase === 2 ? <Burst n={18} kind="coin" spread={170} /> : null}
 			</div>

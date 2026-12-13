@@ -15,7 +15,10 @@ export const reduced = () => typeof window !== "undefined" && window.matchMedia?
  * public/bd/cards/<code>.webp. A code listed here is drawn from its picture; any other shows its
  * stand-in until the picture is added.
  */
-export const ART = new Set<string>([]);
+export const ART = new Set<string>(
+	// all 26 arrived 2026-12-13 (openings_assets_complete.zip)
+	["P1", "P2", "P3", "P4", "P5", "P6", "M1", "S1", "S2", "S3", "S4", "S5", "C1", "C2", "K1", "B1", "B2", "G1", "G2", "L1", "L2", "H1", "D1", "D2", "D3", "F1", "F2", "F3"],
+);
 
 const STAND_IN: Record<string, string> = {
 	P1: "🐧",

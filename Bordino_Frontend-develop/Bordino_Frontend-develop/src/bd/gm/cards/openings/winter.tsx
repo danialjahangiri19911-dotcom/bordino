@@ -195,7 +195,7 @@ export function SnowGlobeOpening({ card, auto, onOpen }: OpeningProps) {
 	const last = useRef<{ x: number; y: number } | null>(null);
 	return (
 		<OpeningFrame card={card} hint={done ? "✨" : progress > 0 ? "بازم بچرخون!" : "با انگشت برفش رو بچرخون"} className="gmc-o-globe">
-			<div className="gmc-globe-wrap" data-done={done || undefined}>
+			<div className="gmc-globe-wrap" data-done={done || undefined} data-art={hasArt("S1") || undefined}>
 				<div
 					className="gmc-globe"
 					role="button"
@@ -260,7 +260,7 @@ export function SnowmanOpening({ card, auto, onOpen }: OpeningProps) {
 	const hints = ["گلوله برفی رو بزن", "بازم بزن!", "یکی دیگه!", "آفرین!", "☃️"];
 	return (
 		<OpeningFrame card={card} hint={hints[step]} className="gmc-o-snowman">
-			<button type="button" className="gmc-stage gmc-snow-stage" data-step={step} onClick={tap} aria-label={step < 3 ? `آدم‌برفی بساز؛ ${fa(3 - step)} ضربهٔ دیگر` : "آدم‌برفی ساخته شد"}>
+			<button type="button" className="gmc-stage gmc-snow-stage" data-step={step} data-art={hasArt("S4") || undefined} onClick={tap} aria-label={step < 3 ? `آدم‌برفی بساز؛ ${fa(3 - step)} ضربهٔ دیگر` : "آدم‌برفی ساخته شد"}>
 				<span className="gmc-ice" aria-hidden="true" />
 				<Art code="S5" size="calc(var(--s) * .2)" className="gmc-tree gmc-tree-a" />
 				<Art code="S5" size="calc(var(--s) * .16)" className="gmc-tree gmc-tree-b" />
