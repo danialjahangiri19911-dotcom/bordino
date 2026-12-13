@@ -5,7 +5,7 @@ const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 const b = await browser();
 await b.as('creator', LOOK);
 const photo = django(`from apps.gamemaster.models import GameAsset\nimport json\nprint('OUT='+json.dumps(GameAsset.objects.filter(owner__user__phone_number='9120000101').order_by('-id').values_list('image', flat=True).first()))`);
-const cases = [['mistletoe', 'love'], ['snowglobe', 'love'], ['snowman', 'yalda'], ['rosecake', 'birthday'], ['camera', 'friend'], ['wakeup', 'miss'], ['penguins', 'anniversary'], ['dog', 'friend'], ['birthday-cake', 'birthday'], ['surprise', 'thanks'], ['gift', 'birthday'], ['slot', 'congrats'], ['heart', 'love'], ['bloom', 'parents']];
+const cases = [['mistletoe', 'love'], ['snowglobe', 'love'], ['snowman', 'yalda'], ['rosecake', 'birthday'], ['camera', 'friend'], ['wakeup', 'miss'], ['penguins', 'anniversary'], ['dog', 'friend'], ['birthday-cake', 'birthday'], ['surprise', 'thanks'], ['gift', 'birthday'], ['slot', 'congrats'], ['heart', 'love'], ['bloom', 'parents'], ['envelope', 'thanks']];
 const out = [];
 const g = await browser();
 await g.as(null, LOOK);
@@ -28,6 +28,7 @@ const steps = {
   slot: () => tap('.gmc-lever'),
   heart: async () => { for (let i = 0; i < 4; i++) { await tap('.gmc-heart'); await sleep(350); } },
   bloom: () => tap('.gmc-bloom'),
+  envelope: () => tap('.gmc-seal'),
 };
 for (const [name, p] of cases) {
   if (ONLY && !ONLY.includes(name)) continue;

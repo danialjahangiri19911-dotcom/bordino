@@ -101,9 +101,21 @@ if (run('C4')) {
   ok('C4 two photos, a caption box under each (empty: none written for them) → voice step', n === 2 && boxes === 2 && empty === '|' && /صدا/.test(h || ''), `photos=${n} captionBoxes=${boxes} prefilled=«${empty}» next=«${h}»`);
 }
 
+let voiceUx = '', voiceOk = true;
 if (run('C5')) {
   const canRec = await b.exists('.gmc-rec-btn');
+  // the record button never vanishes: on this plain-http test site it explains why it cannot record
+  const recLabel = await b.text('.gmc-rec-btn'); const upLabel = await b.text('.gmc-rec .bd-secondary');
+  await b.click('.gmc-rec-btn'); await sleep(400);
+  const why = await b.text('.gmc-rec .rt-notice');
+  // upload → preview → delete → upload again
+  await voiceFile(); await b.waitFor('.gmc-rec audio', 15000); await sleep(600);
+  const preview1 = await b.text('.gmc-rec-preview span');
+  await b.click('.gmc-rec .bd-text-btn'); await sleep(300);
+  const gone = !(await b.exists('.gmc-rec audio'));
   await voiceFile(); await b.waitFor('.gmc-rec audio', 15000); await sleep(800);
+  voiceUx = `rec=«${recLabel}» upload=«${upLabel}» why=«${(why || '').slice(0, 60)}» preview=«${preview1}» deleted=${gone}`;
+  voiceOk = /ضبط صدا/.test(recLabel || '') && /آپلود فایل صوتی/.test(upLabel || '') && /آدرس امن/.test(why || '') && /پیش‌نمایش/.test(preview1 || '') && gone;
   const audio = await b.ev(`document.querySelector('.gmc-rec audio')?.getAttribute('src')`);
   await b.shot('c5-voice');
   await b.click('.gmq-go', 'بساز'); await sleep(5000);
@@ -114,6 +126,7 @@ if (run('C5')) {
   token = row.token;
   const badge = await b.text('.gmc-badge');
   await b.shot('c5-studio');
+  ok('C5b voice step: «ضبط صدا» always there (says why where it cannot record), «آپلود فایل صوتی», preview, delete, again', voiceOk, voiceUx);
   ok('C5 voice picked as a file → «بساز» → the card full screen', /\/media\/gm\/voice\/.+\.wav$/.test(audio || '') && /^\/pwa\/gm\/cards\/[0-9a-f-]{36}$/.test(path) && row.photos === 2 && row.voice && row.look === 'neu' && /پیش‌نمایش/.test(badge || ''),
     `record button=${canRec} audio=${audio} path=${path} row=${JSON.stringify(row)} badge=${badge} overflow=${await overflow()}`);
 }
@@ -126,7 +139,7 @@ if (run('C6') && token) {
   const forText = await g.text('.gmc-for');
   await g.shot('c6-opening');
   await g.click('.gmc-seal'); await sleep(2600);
-  const title = await g.text('.gmc-big');
+  let title = await g.text('.gmc-big'); for (let i = 0; i < 20 && !title; i++) { await sleep(250); title = await g.text('.gmc-big'); }
   await g.shot('c6-title');
   await g.click('.gmc-next'); await sleep(900);
   await g.click('.gmc-next', 'همه'); await sleep(400);

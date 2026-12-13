@@ -6,7 +6,7 @@ import Icon from "../../Icon";
 import { fa } from "../../format";
 import type { CardView } from "./api";
 import { HOW, OPENINGS } from "./openings";
-import { Confetti, type OpeningProps, OpeningFrame, reduced, useAuto, useFinish } from "./openings/kit";
+import { Confetti, type OpeningProps, OpeningFrame, reduced, useAuto, useFinish, useLater, useSfx } from "./openings/kit";
 import { setSoundOn, soundOn } from "./openings/sound";
 
 import "./cards.css";
@@ -172,24 +172,49 @@ function Opening({ card, auto, onOpen }: { card: CardView; auto: boolean; onOpen
 	}
 }
 
+/**
+ * The envelope (2026-12-13): layers back to front — the inside, the flap, the letter, the front pocket,
+ * the seal. The letter stays BEHIND the front pocket the whole way up (only what has left the pocket
+ * shows), and comes forward only once it is fully out, so it never jumps in front of the envelope.
+ * Phases: 1 seal cracks + flap swings up · 2 the letter slides out · 3 it comes forward, the envelope drops.
+ */
 function EnvelopeOpening({ card, auto, onOpen }: OpeningProps) {
-	const [open, setOpen] = useState(false);
+	const [phase, setPhase] = useState(0);
 	const finish = useFinish(onOpen);
+	const later = useLater();
+	const play = useSfx(auto);
 	const go = () => {
-		if (open) return;
-		setOpen(true);
-		finish(1500);
+		if (phase) return;
+		setPhase(1);
+		play("rip");
+		if (reduced()) {
+			setPhase(3);
+			finish(150);
+			return;
+		}
+		later(650, () => {
+			setPhase(2);
+			play("rustle");
+			play("rustle", 380);
+			play("whoosh", 700);
+		});
+		later(2000, () => {
+			setPhase(3);
+			play("chime");
+		});
+		finish(2900);
 	};
 	useAuto(auto, go);
 	return (
 		<OpeningFrame card={card} hint={HOW_TO_OPEN.envelope}>
-			<div className="gmc-envelope" data-open={open || undefined}>
+			<div className="gmc-envelope" data-phase={phase || undefined}>
+				<div className="gmc-env-back" aria-hidden="true" />
+				<div className="gmc-env-flap" aria-hidden="true" />
 				<div className="gmc-env-letter" aria-hidden="true">
 					<span>{card.title}</span>
 				</div>
 				<div className="gmc-env-body" aria-hidden="true" />
-				<div className="gmc-env-flap" aria-hidden="true" />
-				<button type="button" className="gmc-seal" onClick={go} aria-label={`باز کردن پاکت؛ ${HOW_TO_OPEN.envelope}`}>
+				<button type="button" className="gmc-seal" onClick={go} aria-disabled={phase > 0 || undefined} aria-label={`باز کردن پاکت؛ ${HOW_TO_OPEN.envelope}`}>
 					<span aria-hidden="true">{(card.from || card.to || "♥").trim().charAt(0) || "♥"}</span>
 				</button>
 			</div>

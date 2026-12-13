@@ -52,17 +52,30 @@
 #bordino-directions .gmc-confetti i[data-c="4"] { background: #7aa7ff; }
 @keyframes gmc-fall { to { transform: translateY(110vh) rotate(540deg); opacity: .9; } }
 
-/* ── envelope ── */
-#bordino-directions .gmc-envelope { position: relative; inline-size: var(--s); aspect-ratio: 3 / 2; perspective: 900px; }
-#bordino-directions .gmc-env-body { position: absolute; inset: 0; border-radius: 12px; background: linear-gradient(160deg, var(--bd-surface), color-mix(in srgb, var(--bd-accent) 14%, var(--bd-surface))); box-shadow: 0 14px 30px color-mix(in srgb, var(--bd-fg) 18%, transparent); z-index: 2;
-	clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%); }
-#bordino-directions .gmc-env-flap { position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 62%; z-index: 3; transform-origin: top; background: color-mix(in srgb, var(--bd-accent) 22%, var(--bd-surface)); clip-path: polygon(0 0, 100% 0, 50% 100%); transition: transform .7s cubic-bezier(.5, -0.2, .3, 1.3) .25s, z-index 0s .6s; }
-#bordino-directions .gmc-envelope[data-open] .gmc-env-flap { transform: rotateX(180deg); z-index: 1; }
-#bordino-directions .gmc-env-letter { position: absolute; inset-inline: 8%; inset-block: 8% 10%; z-index: 1; display: grid; place-items: center; padding: 10px; border-radius: 8px; background: #fffdf7; color: #3b3340; font-weight: 800; font-size: calc(var(--s) / 15); line-height: 1.6; box-shadow: 0 4px 12px rgba(0,0,0,.12); transition: transform .9s cubic-bezier(.3, 1.2, .4, 1) .75s; }
-#bordino-directions .gmc-envelope[data-open] .gmc-env-letter { transform: translateY(-62%); z-index: 4; }
+/* ── envelope (2026-12-13): back < flap (open) < letter < front pocket < seal; the letter never jumps
+   in front — it rises from behind the front pocket and comes forward only once it is out ── */
+#bordino-directions .gmc-envelope { --h: calc(var(--s) * 2 / 3); position: relative; inline-size: var(--s); aspect-ratio: 3 / 2; margin-block-start: calc(var(--h) * .78); perspective: 900px; transition: translate .5s ease; }
+#bordino-directions .gmc-env-back { position: absolute; inset: 0; z-index: 1; border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--bd-accent) 38%, var(--bd-surface)), color-mix(in srgb, var(--bd-accent) 22%, var(--bd-surface)) 60%); box-shadow: 0 14px 30px color-mix(in srgb, var(--bd-fg) 18%, transparent); transition: opacity .45s ease; }
+#bordino-directions .gmc-env-body { position: absolute; inset: 0; z-index: 3; border-radius: 12px; background:
+		linear-gradient(to top right, transparent calc(50% - 1px), color-mix(in srgb, var(--bd-fg) 10%, transparent) 50%, transparent calc(50% + 1px)) left bottom / 50% 100% no-repeat,
+		linear-gradient(to top left, transparent calc(50% - 1px), color-mix(in srgb, var(--bd-fg) 10%, transparent) 50%, transparent calc(50% + 1px)) right bottom / 50% 100% no-repeat,
+		linear-gradient(160deg, var(--bd-surface), color-mix(in srgb, var(--bd-accent) 14%, var(--bd-surface)));
+	clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%); transition: opacity .45s ease; }
+#bordino-directions .gmc-env-flap { position: absolute; inset-inline: 0; inset-block-start: 0; block-size: 62%; z-index: 4; transform-origin: top; background: color-mix(in srgb, var(--bd-accent) 22%, var(--bd-surface)); clip-path: polygon(0 0, 100% 0, 50% 100%);
+	transition: transform .6s cubic-bezier(.5, -0.2, .3, 1.2), z-index 0s .3s, background .3s .3s, opacity .45s ease; }
+#bordino-directions .gmc-envelope[data-phase] .gmc-env-flap { transform: rotateX(180deg); z-index: 0; background: color-mix(in srgb, var(--bd-accent) 32%, var(--bd-surface)); }
+#bordino-directions .gmc-env-letter { position: absolute; inset-inline: 7%; inset-block: 6% 8%; z-index: 2; display: grid; place-items: center; padding: 10px; border-radius: 8px; text-align: center;
+	background: repeating-linear-gradient(180deg, transparent 0 calc(1.6em - 1px), color-mix(in srgb, #3b3340 7%, transparent) calc(1.6em - 1px) 1.6em), #fffdf7;
+	color: #3b3340; font-weight: 800; font-size: calc(var(--s) / 15); line-height: 1.6; box-shadow: 0 2px 6px rgba(0,0,0,.12);
+	transition: transform 1.3s cubic-bezier(.45, 0, .25, 1), box-shadow .5s ease; }
+/* out of the pocket: its bottom edge ends just above the envelope's top edge (1 = its own height) */
+#bordino-directions .gmc-envelope[data-phase="2"] .gmc-env-letter { transform: translateY(-112%); }
+#bordino-directions .gmc-envelope[data-phase="3"] .gmc-env-letter { z-index: 6; transform: translateY(-62%) scale(1.14); box-shadow: 0 18px 34px rgba(0,0,0,.22); transition: transform .6s cubic-bezier(.3, 1.3, .5, 1), box-shadow .6s ease; }
+#bordino-directions .gmc-envelope[data-phase="3"] :is(.gmc-env-back, .gmc-env-body, .gmc-env-flap) { opacity: .3; }
+@media (prefers-reduced-motion: reduce) { #bordino-directions .gmc-envelope :is(.gmc-env-letter, .gmc-env-flap, .gmc-env-back, .gmc-env-body) { transition: none; } }
 #bordino-directions .bd-product .gmc-seal { position: absolute; z-index: 5; inset-inline-start: 50%; inset-block-start: 52%; translate: 50% -50%; inline-size: calc(var(--s) / 4.2); aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer;
 	background: radial-gradient(circle at 35% 30%, #e86161, #b3262b 60%, #8e1d22); color: #ffe7e0; font-size: calc(var(--s) / 11); font-weight: 900; box-shadow: 0 4px 10px rgba(110, 20, 25, .45), inset 0 -3px 6px rgba(0,0,0,.25); animation: gmc-pulse 1.6s ease-in-out infinite; }
-#bordino-directions .gmc-envelope[data-open] .gmc-seal { animation: gmc-crack .45s ease-in forwards; pointer-events: none; }
+#bordino-directions .gmc-envelope[data-phase] .gmc-seal { animation: gmc-crack .45s ease-in forwards; pointer-events: none; }
 @keyframes gmc-pulse { 50% { scale: 1.08; } }
 @keyframes gmc-crack { to { scale: 1.5; opacity: 0; rotate: 20deg; } }
 
@@ -249,3 +262,8 @@
 #bordino-directions .gmc-edit-photo input { flex: 1; }
 #bordino-directions .gmc-looks { display: flex; gap: 8px; }
 #bordino-directions .gmc-ai-line { position: relative; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--bd-tint); font-size: 13px; }
+
+/* the voice step (2026-12-13): the record button always shows; dimmed where this browser cannot record */
+#bordino-directions .bd-product .gmc-rec-btn[data-off] { opacity: .6; }
+#bordino-directions .gmc-rec-preview { display: grid; gap: 4px; inline-size: 100%; font-size: .85rem; }
+#bordino-directions .gmc-rec-preview audio { inline-size: 100%; }

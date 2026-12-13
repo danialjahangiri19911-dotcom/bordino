@@ -80,6 +80,13 @@ export default function VoiceRecorder({
 	const picker = useRef<HTMLInputElement>(null);
 	const app = bordinoApp();
 	const canRecord = app !== "old" && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && !!recordType();
+	/** Why this browser cannot record (2026-12-13: the button used to vanish, which read as "no recording"). */
+	const whyNot = () => {
+		if (app === "old") return "برای ضبط صدا توی اپ، نسخهٔ جدید اپ بردینو رو بگیر (لینکش پایین همین‌جاست). تا اون موقع «آپلود فایل صوتی» رو بزن.";
+		if (typeof window !== "undefined" && !window.isSecureContext)
+			return "ضبط صدا فقط روی آدرس امن کار می‌کنه؛ سایت رو با https://lottery.bordino.co باز کن، یا «آپلود فایل صوتی» رو بزن.";
+		return "این مرورگر اجازهٔ ضبط صدا نمی‌ده (مثلاً مرورگر داخل تلگرام یا اینستاگرام). لینک رو توی کروم یا سافاری باز کن، یا «آپلود فایل صوتی» رو بزن و یه صدای ضبط‌شده انتخاب کن.";
+	};
 
 	const stopTracks = () => {
 		stream.current?.getTracks().forEach((t) => t.stop());
@@ -179,21 +186,33 @@ export default function VoiceRecorder({
 					{clock(secs)} <small className="bd-muted">/ {clock(maxSeconds)}</small>
 				</p>
 			) : null}
-			{voice && !recording ? <audio controls src={voice.url} preload="metadata" aria-label="صدای ضبط‌شده" /> : null}
+			{voice && !recording ? (
+				<div className="gmc-rec-preview">
+					<span className="bd-muted">پیش‌نمایش صدات{voice.seconds ? ` · ${clock(voice.seconds)}` : ""}</span>
+					<audio controls src={voice.url} preload="metadata" aria-label="پیش‌نمایش صدای ضبط‌شده" />
+				</div>
+			) : null}
 			<div className="gmc-rec-row">
 				{recording ? (
 					<button type="button" className="gmc-rec-btn" data-on onClick={stop}>
 						<Icon name="square" /> تموم شد
 					</button>
-				) : canRecord ? (
-					<button type="button" className="gmc-rec-btn" onClick={() => void start()} disabled={state !== "idle"} aria-busy={state !== "idle"}>
+				) : (
+					<button
+						type="button"
+						className="gmc-rec-btn"
+						onClick={() => (canRecord ? void start() : setProblem(whyNot()))}
+						disabled={state !== "idle"}
+						aria-busy={state !== "idle"}
+						data-off={canRecord ? undefined : ""}
+					>
 						{state === "uploading" ? <Icon name="loader-circle" className="bd-spin" /> : <span className="gmc-rec-dot" aria-hidden="true" />}
-						{state === "uploading" ? "در حال آماده کردن…" : state === "asking" ? "اجازهٔ میکروفون…" : voice ? "دوباره ضبط کن" : "شروع ضبط"}
+						{state === "uploading" ? "در حال آماده کردن…" : state === "asking" ? "اجازهٔ میکروفون…" : voice ? "دوباره ضبط کن" : "ضبط صدا"}
 					</button>
-				) : null}
+				)}
 				{!recording ? (
 					<button type="button" className="bd-secondary" onClick={() => picker.current?.click()} disabled={state !== "idle"}>
-						<Icon name="music" /> فایل صوتی
+						<Icon name="upload" /> آپلود فایل صوتی
 					</button>
 				) : null}
 				{voice && !recording ? (
@@ -210,7 +229,11 @@ export default function VoiceRecorder({
 					</a>
 				</small>
 			) : (
-				<small className="bd-muted">{canRecord ? `تا ${fa(maxSeconds)} ثانیه؛ بعدش خودش تموم می‌شه.` : "این‌جا ضبط مستقیم نمی‌شه؛ یه صدای ضبط‌شده (تا یه دقیقه) انتخاب کن."}</small>
+				<small className="bd-muted">
+					{canRecord
+						? `«ضبط صدا» رو بزن و حرفت رو بگو (تا ${fa(maxSeconds)} ثانیه)، یا یه فایل صوتی آپلود کن. قبل از ساختن کارت گوشش کن؛ خوشت نیومد، دوباره ضبط کن یا حذفش کن.`
+						: "این‌جا ضبط مستقیم نمی‌شه؛ «آپلود فایل صوتی» رو بزن (تا یه دقیقه)."}
+				</small>
 			)}
 			<input
 				ref={picker}
