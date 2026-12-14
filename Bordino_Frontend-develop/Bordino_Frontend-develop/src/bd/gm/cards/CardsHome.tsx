@@ -50,7 +50,11 @@ export default function CardsHome() {
 											{purpose(c.purpose)} · {new Date(c.create_time).toLocaleDateString("fa-IR", { month: "long", day: "numeric" })}
 										</small>
 									</span>
-									{c.first_opened_at ? (
+									{c.link !== "on" ? (
+										<small className="gmc-link-badge" data-link={c.link}>
+											{c.link === "off" ? "لینک خاموش" : "تموم شده"}
+										</small>
+									) : c.first_opened_at ? (
 										<small className="gmc-opened">
 											<Icon name="eye" /> باز شد{c.opens > 1 ? ` (${fa(c.opens)} بار)` : ""}
 										</small>

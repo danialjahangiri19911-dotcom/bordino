@@ -383,3 +383,20 @@
 #bordino-directions .gmx-page:has(> .gmx-hand-letter) { align-content: stretch; grid-template-rows: minmax(0, 1fr); }
 #bordino-directions .gmx-page > .gmx-hand-letter { align-self: center; max-block-size: 100%; }
 #bordino-directions .gmx-intertitle p { margin-block-end: 12px; }
+
+/* ── the link: open until … / off / over, its switch and «پاک کردن کارت»; the share warning (2026-12-14) ── */
+#bordino-directions .gmc-link-line { position: relative; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 14px; background: var(--bd-surface); border-block-start: 1px solid color-mix(in srgb, var(--bd-fg) 10%, transparent); font-size: 13px; }
+#bordino-directions .gmc-link-state { display: inline-flex; align-items: center; gap: 6px; color: var(--bd-muted); }
+#bordino-directions .gmc-link-line[data-link="off"] .gmc-link-state { color: #b45309; }
+#bordino-directions .gmc-link-line[data-link="expired"] .gmc-link-state { color: #b91c1c; }
+#bordino-directions .gmc-link-buttons { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
+#bordino-directions .gmc-link-buttons .bd-text-btn { min-block-size: 36px; font-size: 13px; }
+#bordino-directions .bd-product .gmc-danger-text { color: #c62828; }
+#bordino-directions .bd-product .bd-action.gmc-danger { --bd-accent: #c62828; --bd-accent-ink: #c62828; --bd-on: #fff; background: #c62828 !important; color: #fff !important; }
+#bordino-directions .gmc-link-warn { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #fff4e5; color: #7a3e00; border: 1px solid #f5c07a; }
+#bordino-directions .gmc-link-warn p { margin: 0; font-size: 14px; line-height: 1.9; }
+#bordino-directions .gmc-link-warn svg { flex: none; margin-block-start: 4px; color: #d97706; }
+#bordino-directions .st-brutal .gmc-link-warn { border: 2px solid var(--bd-fg); border-radius: 4px; box-shadow: 3px 3px 0 var(--bd-fg); }
+#bordino-directions .gmc-delete-text { margin: 0; line-height: 1.9; }
+#bordino-directions .gmc-link-badge { padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #fff4e5; color: #9a4a00; }
+#bordino-directions .gmc-link-badge[data-link="expired"] { background: #fde8e8; color: #b91c1c; }

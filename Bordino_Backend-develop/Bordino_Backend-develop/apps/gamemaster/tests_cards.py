@@ -366,3 +366,96 @@ class CardChangesTests(CardBase):
         self.assertFalse(storage.exists(second))
         self.assertIsNone(gone["card"]["music"])
         self.assertEqual(gone["card"]["voice"]["at"], "steps")
+
+
+@override_settings(MEDIA_ROOT=MEDIA, **WRITER)
+class CardLifeTests(CardBase):
+    """2026-12-14: a card's link opens for 3 months, the maker can turn it off and on, and deleting a
+    card deletes it and everything only it used (files too); what another card or game uses stays."""
+
+    def photo(self, letter: str) -> str:
+        from django.core.files.base import ContentFile  # pylint: disable=import-outside-toplevel
+        from django.core.files.storage import default_storage  # pylint: disable=import-outside-toplevel
+
+        name = default_storage.save(f"gm/{letter * 32}.jpg", ContentFile(b"\xff\xd8\xff" + b"0" * 64))
+        return GameAsset.objects.create(owner=services.profile(self.maker), image=name).image.name
+
+    def open(self, token):
+        return APIClient().get(f"/api/v1/gm/cards/open/{token}/")
+
+    def test_the_link_opens_three_months_and_then_never(self):
+        from datetime import timedelta  # pylint: disable=import-outside-toplevel
+
+        from django.utils import timezone  # pylint: disable=import-outside-toplevel
+
+        c = body(self.make())["card"]
+        card = Card.objects.get(pk=c["id"])
+        self.assertAlmostEqual((card.expires_at - card.create_time).total_seconds(), 90 * 86400, delta=60)
+        self.assertEqual(c["link"], "on")
+        self.assertEqual(self.open(c["token"]).status_code, 200)
+        Card.objects.filter(pk=c["id"]).update(expires_at=timezone.now() - timedelta(minutes=1))
+        r = self.open(c["token"])
+        self.assertEqual((r.status_code, body(r)["code"]), (410, "expired"))
+        self.assertEqual(r["Cache-Control"], "no-store, private")
+        mine = body(self.api.get(f"/api/v1/gm/cards/{c['id']}/"))["card"]
+        self.assertEqual(mine["link"], "expired")  # (the maker still sees it, and may delete it)
+        r = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"link": "on"}, format="json")
+        self.assertEqual((r.status_code, body(r)["code"]), (410, "expired"))  # (no switching it on again)
+
+    def test_the_maker_turns_the_link_off_and_on(self):
+        c = body(self.make())["card"]
+        r = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"link": "off"}, format="json")
+        self.assertEqual(body(r)["card"]["link"], "off")
+        r = self.open(c["token"])
+        self.assertEqual((r.status_code, body(r)["code"]), (403, "closed"))
+        listed = body(self.api.get("/api/v1/gm/cards/"))
+        listed = listed.get("cards", listed) if isinstance(listed, dict) else listed
+        self.assertIn(c["id"], [x["id"] for x in listed])  # (still in their list, switched off)
+        self.assertEqual(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "هنوز می‌شه ویرایشش کرد"}, format="json").status_code, 200)
+        self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"link": "on"}, format="json")
+        self.assertEqual(self.open(c["token"]).status_code, 200)
+        other = self.onboard(make_player("9120009903"))
+        self.assertEqual(other.patch(f"/api/v1/gm/cards/{c['id']}/", {"link": "off"}, format="json").status_code, 404)
+
+    def test_deleting_a_card_deletes_everything_only_it_used(self):
+        from django.core.files.storage import default_storage  # pylint: disable=import-outside-toplevel
+
+        from apps.gamemaster.models import Game  # pylint: disable=import-outside-toplevel
+        from apps.notifications.models import NotificationLog  # pylint: disable=import-outside-toplevel
+
+        only, shared, in_game = self.photo("a"), self.photo("b"), self.photo("c")
+        Game.objects.create(owner=services.profile(self.maker), category="personal", draft={"cover": in_game, "stages": []})
+        v = body(self.voice())
+        c = body(self.make(template="cassette", voice=v["id"], photos=[only, shared, in_game]))["card"]
+        keep = body(self.make(photos=[shared]))["card"]
+        voice_file = CardVoice.objects.get(pk=v["id"]).file.name
+        log = NotificationLog.objects.create(customer=self.maker.customer, key=f"card-open:{c['id']}", category="account", title="کارتت باز شد 💌", body="سارا کارت رو باز کرد.", url=f"/pwa/gm/cards/{c['id']}")
+        stranger = self.onboard(make_player("9120009904"))
+        self.assertEqual(stranger.delete(f"/api/v1/gm/cards/{c['id']}/").status_code, 404)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.api.delete(f"/api/v1/gm/cards/{c['id']}/").status_code, 204)
+        self.assertFalse(Card.objects.filter(pk=c["id"]).exists())
+        self.assertEqual(self.open(c["token"]).status_code, 404)
+        self.assertFalse(GameAsset.objects.filter(image=only).exists())
+        self.assertFalse(default_storage.exists(only))
+        for name in (shared, in_game):  # (another card and a game still show these)
+            self.assertTrue(GameAsset.objects.filter(image=name).exists() and default_storage.exists(name), name)
+        self.assertFalse(CardVoice.objects.filter(pk=v["id"]).exists())
+        self.assertFalse(default_storage.exists(voice_file))
+        self.assertFalse(NotificationLog.objects.filter(pk=log.pk).exists())
+        self.assertEqual(self.open(keep["token"]).status_code, 200)
+
+    @unittest.skipUnless(audio.available(), "ffmpeg is not installed here")
+    def test_deleting_removes_the_song_and_its_cut_piece(self):
+        from django.core.files.storage import default_storage  # pylint: disable=import-outside-toplevel
+
+        f = SimpleUploadedFile("song.wav", song(), content_type="audio/wav")
+        m = body(self.api.post("/api/v1/gm/cards/voice/", {"audio": f, "role": "music"}, format="multipart"))
+        c = body(self.make(music={"id": m["id"], "start": 1, "end": 9, "fade": True}))["card"]
+        card = Card.objects.get(pk=c["id"])
+        clip, whole = card.music_clip.name, card.music.file.name
+        self.assertTrue(default_storage.exists(clip) and default_storage.exists(whole))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.api.delete(f"/api/v1/gm/cards/{c['id']}/").status_code, 204)
+        self.assertFalse(default_storage.exists(clip) or default_storage.exists(whole))
+        self.assertFalse(CardVoice.objects.filter(pk=m["id"]).exists())

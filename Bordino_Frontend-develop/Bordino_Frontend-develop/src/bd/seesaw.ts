@@ -8,6 +8,11 @@ import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect } fro
  * vertical axis, a vertical one (the desktop sidebar) on its horizontal axis. Nothing moves for a player
  * who asked for reduced motion.
  *
+ * (2026-12-14) Only the phones' row tilts. On a computer the sidebar is tall (taller than the window),
+ * so tilting it on its horizontal axis swung the item under the mouse away between press and release:
+ * the browser counted no click and the item had to be clicked again and again («on Windows it moves too
+ * much and clicks don't work»). The sidebar now stays still.
+ *
  * Each page draws its own navigation, so a tap that opens another page would cut the motion short; the
  * tilt in progress is kept here and the next page's bar picks it up where it was.
  */
@@ -43,6 +48,8 @@ export function useSeesaw(ref: RefObject<HTMLElement | null>) {
 	useEffect(() => {
 		const el = ref.current;
 		if (!el || !current || reducedMotion()) return;
+		const box = el.getBoundingClientRect();
+		if (box.width < box.height) return; // (a tilt from a phone-sized window never lands on the sidebar)
 		const elapsed = performance.now() - current.start;
 		if (elapsed < DURATION) play(el, current.axis, current.deg, elapsed);
 	}, [ref]);
@@ -51,6 +58,7 @@ export function useSeesaw(ref: RefObject<HTMLElement | null>) {
 		if (!el || reducedMotion()) return;
 		const box = el.getBoundingClientRect();
 		const horizontal = box.width >= box.height;
+		if (!horizontal) return; // (the desktop sidebar: never moves under the pointer)
 		// −1 … 1: where on the bar the tap landed, from its centre
 		const pos = horizontal ? (e.clientX - (box.left + box.width / 2)) / (box.width / 2) : (e.clientY - (box.top + box.height / 2)) / (box.height / 2);
 		const amount = Math.max(-1, Math.min(1, pos));

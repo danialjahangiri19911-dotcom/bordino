@@ -190,3 +190,17 @@
    A visitor who picked another look (html[data-bd-style], set before the first paint) would see it in
    the wrong look for a moment: hidden until the client has drawn it (data-bd-ready). */
 html:not([data-bd-style="neu"]) #bordino-directions .bd-landing:not([data-bd-ready]) { visibility: hidden; }
+
+/* ── the carousel with a mouse (2026-12-14): still, one size, gentle snap, arrows to move it ── */
+#bordino-directions .ld-swiper-wrap { position: relative; }
+#bordino-directions .ld-swiper-wrap[data-mouse] .ld-swiper { scroll-snap-type: x proximity; }
+#bordino-directions .ld-swiper-wrap[data-mouse] .ld-card { will-change: auto; transition: none; }
+#bordino-directions .ld-swiper-wrap[data-mouse] .ld-card:hover .ld-phone { box-shadow: 0 0 0 3px var(--bd-accent), 0 14px 30px rgba(20, 16, 40, .22); }
+#bordino-directions .ld-swiper-wrap[data-mouse] .ld-card:hover .ld-cap b { color: var(--bd-accent-ink, var(--bd-accent)); }
+#bordino-directions .bd-product .ld-arrow, #bordino-directions .ld-arrow { position: absolute; z-index: 20; top: calc(50% - 40px); display: grid; place-items: center; width: 46px; height: 46px; padding: 0 0 4px; border: 0; border-radius: 50%; background: var(--bd-surface, #fff); color: var(--bd-fg); font-size: 30px; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(20, 16, 40, .18); }
+#bordino-directions .ld-arrow:hover { background: var(--bd-accent); color: #fff; }
+#bordino-directions .ld-arrow:focus-visible { outline: 3px solid var(--bd-accent); outline-offset: 3px; }
+#bordino-directions .ld-arrow-next { left: -18px; }
+#bordino-directions .ld-arrow-prev { right: -18px; }
+#bordino-directions .st-brutal .ld-arrow { border: 2px solid var(--bd-fg); border-radius: 4px; box-shadow: 3px 3px 0 var(--bd-fg); }
+@media (max-width: 750px) { #bordino-directions .ld-arrow-next { left: -6px; } #bordino-directions .ld-arrow-prev { right: -6px; } }

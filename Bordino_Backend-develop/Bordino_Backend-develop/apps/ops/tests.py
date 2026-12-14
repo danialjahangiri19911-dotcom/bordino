@@ -636,3 +636,24 @@ class PeopleTests(OpsTestCase):
         self.assertTrue(OpsAuditLog.objects.filter(action="user_view", target_id=uid).exists())
         self.assertEqual(self.ops(self.reviewer).get(O + f"users/{uuid.uuid4()}/").status_code, 404)
         self.assertEqual(self.player_client(self.player).get(O + f"users/{uid}/").status_code, 403)
+
+
+class AppVersionTests(OpsTestCase):
+    """«اپ اندروید» (2026-12-14): the versions the admin sets, as the app reads them (no sign-in)."""
+
+    def test_versions_set_in_the_admin_app_reach_the_app(self):
+        anon = APIClient()
+        v = body(anon.get("/api/v1/app/version/"))
+        self.assertEqual((v["latest"], v["min"], v["bazaar"]["latest"], v["bazaar"]["min"]), ("1.9", None, "1.9", None))
+        own = self.ops(self.owner)
+        self.assertEqual(own.put(O + "settings/APP_MIN_VERSION/", {"value": "1.x"}, format="json").status_code, 400)
+        self.assertEqual(own.put(O + "settings/APP_MIN_VERSION/", {"value": "۱٫۵"}, format="json").status_code, 200)
+        self.assertEqual(own.put(O + "settings/APP_LATEST_VERSION/", {"value": "1.10"}, format="json").status_code, 200)
+        self.assertEqual(own.put(O + "settings/APP_LATEST_VERSION_BAZAAR/", {"value": "1.9"}, format="json").status_code, 200)
+        self.assertEqual(own.put(O + "settings/APP_UPDATE_NOTE/", {"value": "کارت پستال با موسیقی"}, format="json").status_code, 200)
+        # an expired or broken sign-in never stands in the way of this check
+        anon.credentials(HTTP_AUTHORIZATION="Bearer not-a-token")
+        v = body(anon.get("/api/v1/app/version/"))
+        self.assertEqual((v["latest"], v["min"], v["bazaar"]["latest"], v["bazaar"]["min"], v["note"]), ("1.10", "1.5", "1.9", "1.5", "کارت پستال با موسیقی"))
+        self.assertEqual(own.delete(O + "settings/APP_MIN_VERSION/").status_code, 200)
+        self.assertIsNone(body(APIClient().get("/api/v1/app/version/"))["min"])

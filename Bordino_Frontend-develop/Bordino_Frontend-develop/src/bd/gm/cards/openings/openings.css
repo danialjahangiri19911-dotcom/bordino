@@ -142,13 +142,28 @@
 /* ── rose cake ── */
 #bordino-directions .gmc-rc-cake { position: absolute; inset-inline-start: 50%; inset-block-end: 2%; translate: 50% 0; transition: transform 1s cubic-bezier(.5, 0, .3, 1), opacity 1s; }
 #bordino-directions .gmc-rc-cake .gmc-candles { inset-inline: 34%; inset-block-start: -8%; block-size: 22%; }
-#bordino-directions .gmc-rc[data-open] .gmc-rc-cake { transform: translateY(18%) scale(1.15); opacity: .35; }
+#bordino-directions .gmc-rc[data-open] .gmc-rc-cake { transform: translateY(4%); }
+/* the topper: grows out of the cake's top (left of the candles, above the roses), stick down into the cake */
+#bordino-directions .gmc-rc-topper { position: absolute; z-index: -1; left: 31%; inset-block-end: 78%; inline-size: 44%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; transform: translateY(30%) scale(.15); opacity: 0; transition: transform 1s cubic-bezier(.3, 1.35, .5, 1) .3s, opacity .3s .3s; }
+#bordino-directions .gmc-rc[data-open] .gmc-rc-topper { transform: none; opacity: 1; }
+#bordino-directions .gmc-rc-frame { position: relative; display: grid; place-items: center; inline-size: 100%; aspect-ratio: 1; padding: 6%; border-radius: 50%; background: conic-gradient(from 210deg, #f7d77a, #c8922a, #fbe7a1, #b9821f, #f7d77a); box-shadow: 0 8px 18px rgba(80, 40, 0, .28), inset 0 0 0 2px rgba(255, 255, 255, .55); }
+#bordino-directions .gmc-rc-frame > img, #bordino-directions .gmc-rc-frame > .gmc-rc-text { inline-size: 100%; block-size: 100%; border-radius: 50%; box-shadow: 0 0 0 2px #8a5a12, inset 0 2px 6px rgba(0,0,0,.25); }
+#bordino-directions .gmc-rc-frame > img { display: block; object-fit: cover; background: #fff; }
+#bordino-directions .gmc-rc-text { display: grid; place-items: center; padding: 14%; overflow: hidden; background: radial-gradient(circle at 40% 35%, #fff6f8, #ffd6e2); color: #c4314b; font-weight: 900; font-size: calc(var(--s) / 22); line-height: 1.45; text-align: center; overflow-wrap: anywhere; }
+#bordino-directions .gmc-rc-text[data-len="m"] { font-size: calc(var(--s) / 27); }
+#bordino-directions .gmc-rc-text[data-len="l"] { font-size: calc(var(--s) / 34); }
+#bordino-directions .gmc-rc-ribbon { position: relative; z-index: 1; margin-block-start: -9%; max-inline-size: 118%; padding: 2px 12px; border-radius: 3px; background: #c4314b; color: #fff; font-weight: 800; font-size: calc(var(--s) / 24); line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 6px rgba(0,0,0,.2); }
+#bordino-directions .gmc-rc-ribbon[data-len="m"] { font-size: calc(var(--s) / 30); }
+#bordino-directions .gmc-rc-ribbon[data-len="l"] { white-space: normal; font-size: calc(var(--s) / 34); text-align: center; }
+#bordino-directions .gmc-rc-stick { inline-size: 4%; min-inline-size: 3px; block-size: calc(var(--s) * .27); margin-block-start: -2px; border-radius: 0 0 2px 2px; background: linear-gradient(90deg, #b9821f, #f7d77a 45%, #b9821f); }
+#bordino-directions .st-brutal .gmc-rc-frame { background: #ffd23f; box-shadow: 4px 4px 0 var(--bd-fg); border: 2px solid var(--bd-fg); }
+#bordino-directions .st-brutal .gmc-rc-ribbon { border: 2px solid var(--bd-fg); box-shadow: 2px 2px 0 var(--bd-fg); }
+#bordino-directions .st-neon .gmc-rc-frame { box-shadow: 0 0 22px rgba(255, 210, 110, .6), inset 0 0 0 2px rgba(255, 255, 255, .55); }
+@media (prefers-reduced-motion: reduce) { #bordino-directions .gmc-rc-topper { transition: opacity .3s; } }
 #bordino-directions .gmc-first { margin: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 10px; background: #fff; border-radius: 4px; box-shadow: 0 12px 26px rgba(0,0,0,.2); }
 #bordino-directions .gmc-first img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; background: #eee; }
 #bordino-directions .gmc-first-text { display: grid; place-items: center; aspect-ratio: 1; padding: 10px; border-radius: 2px; background: linear-gradient(150deg, #ffe1ea, #fff3d9); color: #c4314b; font-weight: 900; font-size: calc(var(--s) / 14); line-height: 1.5; }
 #bordino-directions .gmc-first figcaption { color: #3b3340; font-weight: 800; font-size: calc(var(--s) / 20); }
-#bordino-directions .gmc-rc-photo { position: absolute; z-index: 3; inset-inline-start: 50%; inset-block-end: 20%; inline-size: calc(var(--s) * .5); translate: 50% 0; transform: translateY(40%) scale(.2) rotate(-8deg); opacity: 0; transition: transform 1.1s cubic-bezier(.3, 1.3, .5, 1) .35s, opacity .4s .35s; }
-#bordino-directions .gmc-rc[data-open] .gmc-rc-photo { transform: translateY(0) scale(1) rotate(-4deg); opacity: 1; }
 
 /* candles (shared by the cakes) */
 #bordino-directions .gmc-candles[data-small] { position: absolute; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; }

@@ -129,7 +129,10 @@ export interface MyCard {
 	about: Record<string, string>;
 	look: Look;
 	token: string;
-	status: "active" | "archived";
+	status: "active" | "paused" | "archived";
+	/** (2026-12-14) on · off (the maker switched it off) · expired (its 3 months are over) */
+	link: "on" | "off" | "expired";
+	expires_at: string | null;
 	opens: number;
 	first_opened_at: string | null;
 	create_time: string;
@@ -182,7 +185,13 @@ export const useOpenCard = (token: string) =>
 
 export const createCard = (data: NewCard) => call<{ card: MyCard }>("post", CARDS, data);
 export const updateCard = (id: string, data: CardPatch) => call<{ card: MyCard }>("patch", `${CARDS}${id}/`, data);
-export const closeCard = (id: string) => call<void>("delete", `${CARDS}${id}/`);
+/** Deletes the card and everything only it used (photos, voice, music): cannot be undone. */
+export const deleteCard = (id: string) => call<void>("delete", `${CARDS}${id}/`);
+export const setCardLink = (id: string, on: boolean) => call<{ card: MyCard }>("patch", `${CARDS}${id}/`, { link: on ? "on" : "off" });
+
+/** «۲۴ اسفند ۱۴۰۴» */
+export const longDate = (iso: string | null | undefined) =>
+	iso ? new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: "Asia/Tehran", year: "numeric", month: "long", day: "numeric" }).format(new Date(iso)) : "";
 export const rewriteCard = (id: string) => call<{ card: MyCard }>("post", `${CARDS}${id}/ai-write/`, {});
 
 export function uploadVoice(audio: Blob, seconds: number, filename: string) {

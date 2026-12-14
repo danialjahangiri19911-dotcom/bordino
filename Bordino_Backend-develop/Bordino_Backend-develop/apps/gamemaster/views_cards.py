@@ -79,10 +79,10 @@ class CardView(APIView):
             return _error(exc)
         return Response({"card": cards.owner_payload(card)})
 
-    @extend_schema(tags=TAGS, summary="Close a card (its link stops working)")
+    @extend_schema(tags=TAGS, summary="Delete a card and everything only it used (cannot be undone)")
     def delete(self, request, card_id):
         try:
-            cards.archive(request.user, card_id)
+            cards.delete_card(request.user, card_id)
         except services.GameMasterError as exc:
             return _error(exc)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -127,6 +127,10 @@ class CardOpenView(APIView):
         try:
             visitor = f"{CardOpenThrottle().get_ident(request)}|{request.META.get('HTTP_USER_AGENT', '')[:200]}"
             card = cards.open_card(token, request.user, visitor)
+            response = Response({"card": cards.public_payload(card)})
         except services.GameMasterError as exc:
-            return _error(exc)
-        return Response({"card": cards.public_payload(card)})
+            response = _error(exc)
+        # (2026-12-14) never kept by a browser or proxy: a card is private, and a 404/410 is otherwise
+        # cacheable, so a link switched on again or a deleted card would show the old answer
+        response["Cache-Control"] = "no-store, private"
+        return response

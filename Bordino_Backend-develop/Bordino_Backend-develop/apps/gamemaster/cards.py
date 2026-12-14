@@ -17,7 +17,9 @@ import secrets as _secrets
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import F
+from datetime import timedelta
+
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.gamemaster import ai_writer, audio, services
@@ -574,12 +576,37 @@ def create_card(user, data: dict) -> Card:
     content["photos"] = photos
     # (their own letter: the receiver's page adds no greeting line of ours above it)
     content["letter_own"] = bool(about.get("message"))
-    card = Card(owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12))
+    card = Card(
+        owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12),
+        expires_at=timezone.now() + timedelta(days=card_days()),
+    )
     _sound(card, data, template)
     card.save()
     if data.get("ai") is True:
         start_ai(card)
     return card
+
+
+def card_days() -> int:
+    """How long a new card's link opens (GM_CARD_DAYS, «بردینو ادمین»; 90 days)."""
+    try:
+        return min(max(int(services.setting("GM_CARD_DAYS") or 90), 1), 3650)
+    except (TypeError, ValueError):
+        return 90
+
+
+def expired(card: Card) -> bool:
+    return bool(card.expires_at and card.expires_at <= timezone.now())
+
+
+def link_state(card: Card) -> str:
+    """on · off (the maker turned it off) · expired (its 3 months are over: it never opens again)."""
+    if expired(card):
+        return "expired"
+    return "off" if card.status == Card.Status.PAUSED else "on"
+
+
+LIVE = (Card.Status.ACTIVE, Card.Status.PAUSED)
 
 
 def owned(user, card_id, lock: bool = False) -> Card:
@@ -593,15 +620,20 @@ def owned(user, card_id, lock: bool = False) -> Card:
 
 def my_cards(user):
     p = services.creator(user)
-    return Card.objects.filter(owner=p, status=Card.Status.ACTIVE).select_related("voice", "music").order_by("-create_time")
+    return Card.objects.filter(owner=p, status__in=LIVE).select_related("voice", "music").order_by("-create_time")
 
 
 def update_card(user, card_id, data: dict) -> Card:
     data = data if isinstance(data, dict) else {}
     with transaction.atomic():
         card = owned(user, card_id, lock=True)
-        if card.status != Card.Status.ACTIVE:
+        if card.status not in LIVE:
             raise CardError("این کارت بسته شده است.", "invalid")
+        # (2026-12-14) the link switch: off and on again, but an expired card stays closed
+        if data.get("link") in ("on", "off"):
+            if data["link"] == "on" and expired(card):
+                raise CardError("سه ماه این کارت تموم شده و لینکش دیگه باز نمی‌شه.", "expired")
+            card.status = Card.Status.ACTIVE if data["link"] == "on" else Card.Status.PAUSED
         content = dict(card.content)
         errors = {}
         for key, limit, multi in (("title", TITLE_MAX, False), ("letter", MESSAGE_MAX, True), ("sign_off", SIGN_MAX, False), ("voice_label", VOICE_LABEL_MAX, False)):
@@ -628,16 +660,66 @@ def update_card(user, card_id, data: dict) -> Card:
         if "music" in data or "sound" in data or "voice" in data:
             _sound(card, data, BY_ID[card.template])
         card.content = content
-        card.save(update_fields=["content", "voice", "music", "music_clip", "sound", "look", "update_time"])
+        card.save(update_fields=["content", "voice", "music", "music_clip", "sound", "look", "status", "update_time"])
     return card
 
 
-def archive(user, card_id) -> Card:
+def _images_in_use(p, names: set[str]) -> set[str]:
+    """Which of these uploads something else of this maker still shows: another card, a game's
+    draft or any of its versions, a published game's cover or clue picture."""
+    from apps.gamemaster import schema  # pylint: disable=import-outside-toplevel
+    from apps.gamemaster.models import Game, GameVersion  # pylint: disable=import-outside-toplevel
+    from apps.missions.models import Mystery, MysteryStep  # pylint: disable=import-outside-toplevel
+
+    used: set[str] = set()
+    for content in Card.objects.filter(owner=p).values_list("content", flat=True):
+        used |= {ph.get("name") for ph in (content or {}).get("photos") or [] if isinstance(ph, dict)}
+    definitions = list(Game.objects.filter(owner=p).values_list("draft", flat=True))
+    definitions += list(GameVersion.objects.filter(game__owner=p).values_list("definition", flat=True))
+    for d in definitions:
+        try:
+            used |= schema.images(d or {})
+        except (AttributeError, TypeError):
+            used |= {n for n in names if n in json.dumps(d)}  # (an odd old draft: look for the name anywhere)
+    used |= set(Mystery.objects.filter(cover__in=names).values_list("cover", flat=True))
+    used |= set(MysteryStep.objects.filter(clue_image__in=names).values_list("clue_image", flat=True))
+    return used & names
+
+
+def delete_card(user, card_id) -> None:
+    """«پاک کردن کارت» (2026-12-14): the card and everything only it used — its photos, voice, song
+    and cut music, its «کارتت باز شد» notices and AI state — are deleted, files included. A photo or
+    sound another card or game of the maker still uses stays. Nothing can bring it back."""
+    from apps.notifications.models import NotificationLog  # pylint: disable=import-outside-toplevel
+
     with transaction.atomic():
         card = owned(user, card_id, lock=True)
-        card.status = Card.Status.ARCHIVED
-        card.save(update_fields=["status", "update_time"])
-    return card
+        p, cid = card.owner, card.pk
+        names = {ph["name"] for ph in (card.content or {}).get("photos") or [] if isinstance(ph, dict) and ph.get("name")}
+        sounds = {v.pk: v for v in (card.voice, card.music) if v is not None}
+        files = []  # (storage, name): removed once the deletion is saved
+        if card.music_clip:
+            files.append((card.music_clip.storage, card.music_clip.name))
+        card.delete()
+        for v in sounds.values():
+            if not Card.objects.filter(Q(voice=v) | Q(music=v)).exists():
+                files.append((v.file.storage, v.file.name))
+                v.delete()
+        for asset in GameAsset.objects.filter(owner=p, image__in=names - _images_in_use(p, names)):
+            files.append((asset.image.storage, asset.image.name))
+            asset.delete()
+        NotificationLog.objects.filter(url=f"/pwa/gm/cards/{cid}").delete()
+
+        def remove():
+            cache.delete(_ai_key(cid))
+            for storage, name in files:
+                try:
+                    if storage.exists(name):
+                        storage.delete(name)
+                except Exception:  # pylint: disable=broad-except
+                    pass  # (a file already gone is fine)
+
+        transaction.on_commit(remove)
 
 
 # ── voice notes ──
@@ -759,6 +841,8 @@ def owner_payload(card: Card) -> dict:
         "look": card.look,
         "token": card.token,
         "status": card.status,
+        "link": link_state(card),
+        "expires_at": card.expires_at,
         "opens": card.opens,
         "first_opened_at": card.first_opened_at,
         "create_time": card.create_time,
@@ -787,9 +871,13 @@ def open_card(token: str, viewer=None, visitor: str = "") -> Card:
     `visitor` (the address and browser, hashed here) counts one person once per SEEN_SECONDS: a
     reload or the page fetching again is not another open."""
     try:
-        card = Card.objects.select_related("voice", "music", "owner__user").get(token=str(token)[:32], status=Card.Status.ACTIVE)
+        card = Card.objects.select_related("voice", "music", "owner__user").get(token=str(token)[:32], status__in=LIVE)
     except Card.DoesNotExist:
-        raise CardError("این کارت پیدا نشد یا بسته شده.", "not_found") from None
+        raise CardError("این کارت پیدا نشد یا پاک شده.", "not_found") from None
+    if expired(card):
+        raise CardError("این کارت تموم شده؛ لینک هر کارت سه ماه باز می‌مونه.", "expired")
+    if card.status == Card.Status.PAUSED:
+        raise CardError("سازندهٔ این کارت فعلاً لینکش رو خاموش کرده.", "closed")
     if viewer is not None and getattr(viewer, "is_authenticated", False) and card.owner.user_id == viewer.pk:
         return card  # (the maker looking at their own card is not an open)
     if visitor:

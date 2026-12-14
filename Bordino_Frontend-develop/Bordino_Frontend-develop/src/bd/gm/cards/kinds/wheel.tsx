@@ -141,7 +141,12 @@ export function Wheel({ card, mode, end, again }: KindProps) {
 						aria-label={s.kind === "voice" ? "کابین صدا" : `کابین ${fa(k + 1)}${seen.includes(k) ? " (دیدی)" : ""}`}
 					>
 						<span className="gmx-cabin-roof" aria-hidden="true" />
-						<span className="gmx-cabin-window">{s.kind === "voice" ? <span className="gmx-cabin-mic">🎙️</span> : <img src={card.photos[s.i].url} alt="" loading="lazy" draggable={false} />}</span>
+						<span className="gmx-cabin-window">
+							{/* (2026-12-14) the photo is the cabin's glass: clipped inside its frame, never over it */}
+							<span className="gmx-cabin-glass">
+								{s.kind === "voice" ? <span className="gmx-cabin-mic">🎙️</span> : <img src={card.photos[s.i].url} alt="" loading="lazy" draggable={false} />}
+							</span>
+						</span>
 						{seen.includes(k) ? (
 							<span className="gmx-cabin-seen" aria-hidden="true">
 								✓

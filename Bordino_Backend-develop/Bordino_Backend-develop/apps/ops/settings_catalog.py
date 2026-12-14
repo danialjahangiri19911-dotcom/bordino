@@ -6,6 +6,8 @@ the default (or the server's environment variable of the same name)."""
 import os
 
 from apps.configuration.models.system_configuration import SystemConfiguration
+from apps.configuration.views.app_version import DEFAULTS as APP
+from apps.configuration.views.app_version import clean as clean_version
 from apps.coins.services import DEFAULTS as COIN
 from apps.gamemaster.services import DEFAULTS as GM
 from apps.wallet.services.ad_reward import DEFAULTS as AD
@@ -16,6 +18,7 @@ GROUPS = {
     "coins": "سکه و خرید سکه",
     "wallet": "کیف پول",
     "files": "فایل‌ها",
+    "app": "اپ اندروید",
 }
 
 
@@ -43,6 +46,7 @@ CATALOG = [
     _e("GM_MAX_OPEN_GAMES", "gm", "int", "سقف بازی‌های باز هر سازنده", "", GM["GM_MAX_OPEN_GAMES"], 1, 1000),
     _e("GM_MAX_UPLOADS_PER_DAY", "gm", "int", "سقف تصویر در روز برای هر سازنده", "", GM["GM_MAX_UPLOADS_PER_DAY"], 1, 10_000),
     _e("GM_MAX_UPLOADS_TOTAL", "gm", "int", "سقف کل تصویرهای هر سازنده", "", GM["GM_MAX_UPLOADS_TOTAL"], 1, 100_000),
+    _e("GM_CARD_DAYS", "gm", "int", "مدت باز ماندن لینک کارت پستال (روز)", "از روز ساختن کارت؛ بعدش لینک دیگه باز نمی‌شه. روی کارت‌هایی که قبلاً ساخته شده‌اند اثر ندارد.", GM["GM_CARD_DAYS"], 1, 3650),
     _e("GM_EXPIRY_DAYS_PERSONAL", "gm", "int", "مدت پیش‌فرض بازی شخصی (روز)", "۰ = بدون پایان خودکار.", GM["GM_EXPIRY_DAYS_PERSONAL"], 0, 3650),
     _e("GM_EXPIRY_DAYS_BUSINESS", "gm", "int", "مدت پیش‌فرض بازی کسب‌وکار (روز)", "۰ = بدون پایان خودکار.", GM["GM_EXPIRY_DAYS_BUSINESS"], 0, 3650),
     _e("GM_EXPIRY_DAYS_PRO", "gm", "int", "مدت پیش‌فرض بازی حرفه‌ای (روز)", "۰ = بدون پایان خودکار.", GM["GM_EXPIRY_DAYS_PRO"], 0, 3650),
@@ -71,10 +75,17 @@ CATALOG = [
     _e("WALLET_CURRENCY_EXPIRATION_DAYS", "wallet", "int", "اعتبار موجودی نقدی (روز)", "", 365, 1, 3650),
     _e("WALLET_MAX_NEGATIVE_POINTS", "wallet", "int", "حداکثر منفی شدن سکه", "۰ = هرگز منفی نشود.", 0, 0, 1_000_000),
     _e("WALLET_MAX_NEGATIVE_CURRENCY", "wallet", "int", "حداکثر منفی شدن موجودی نقدی (تومان)", "۰ = هرگز منفی نشود.", 0, 0, 1_000_000_000),
+    # Android app (2026-12-14): the update notice and the «باید به‌روز کنی» page
+    _e("APP_LATEST_VERSION", "app", "str", "تازه‌ترین نسخهٔ اپ", "مثل 1.9. اپ‌های قدیمی‌تر یک پیام «نسخهٔ تازه» می‌بینند که می‌شود «بعداً» زد.", APP["APP_LATEST_VERSION"]),
+    _e("APP_MIN_VERSION", "app", "str", "کمترین نسخهٔ لازم اپ", "مثل 1.5. اپ قدیمی‌تر از این، فقط صفحهٔ «باید اپ رو به‌روز کنی» را می‌بیند و تا نسخهٔ تازه را نصب نکند وارد نمی‌شود. خالی = اجباری نیست.", APP["APP_MIN_VERSION"]),
+    _e("APP_LATEST_VERSION_BAZAAR", "app", "str", "تازه‌ترین نسخه در کافه‌بازار", "برای اپی که از کافه‌بازار نصب شده. خالی = همان «تازه‌ترین نسخهٔ اپ». تا نسخه در بازار منتشر نشده، این را بالا نبر.", APP["APP_LATEST_VERSION_BAZAAR"]),
+    _e("APP_MIN_VERSION_BAZAAR", "app", "str", "کمترین نسخهٔ لازم در کافه‌بازار", "خالی = همان «کمترین نسخهٔ لازم اپ».", APP["APP_MIN_VERSION_BAZAAR"]),
+    _e("APP_UPDATE_NOTE", "app", "str", "متن کوتاه «چه چیزی تازه است»", "زیر پیام به‌روزرسانی نشان داده می‌شود (اختیاری، حداکثر ۳۰۰ حرف).", APP["APP_UPDATE_NOTE"]),
     # Files
     _e("FILE_VALIDATOR_MAX_FILE_SIZE", "files", "int", "حداکثر حجم فایل بارگذاری (بایت)", "", None, 10_000, 50_000_000),
 ]
 BY_KEY = {e["key"]: e for e in CATALOG}
+VERSION_KEYS = {"APP_LATEST_VERSION", "APP_MIN_VERSION", "APP_LATEST_VERSION_BAZAAR", "APP_MIN_VERSION_BAZAAR"}
 VALUE_TYPE = {"int": "int", "bool": "bool", "str": "str", "choice": "str"}
 
 
@@ -107,6 +118,10 @@ def parse(entry: dict, raw):
             raise SettingError(f"بیشتر از {entry['max']} نمی‌شود.")
         return str(value), value
     text = str(raw if raw is not None else "").strip()
+    if entry["key"] in VERSION_KEYS and text:
+        text = clean_version(text)
+        if not text:
+            raise SettingError("نسخه را مثل 1.9 بنویس (عدد و نقطه).")
     if kind == "choice" and text not in {c[0] for c in entry["choices"]}:
         raise SettingError("یکی از گزینه‌ها را انتخاب کن.")
     if len(text) > 500:

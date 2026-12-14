@@ -338,7 +338,8 @@ class Card(AbstractBaseModel):
 
     class Status(models.TextChoices):
         ACTIVE = "active", _("فعال")
-        ARCHIVED = "archived", _("بسته‌شده")
+        PAUSED = "paused", _("لینک خاموش")  # (2026-12-14) the maker turned the link off; can turn it on again
+        ARCHIVED = "archived", _("بسته‌شده")  # (before 2026-12-14 «delete» only closed a card; now it is deleted)
 
     owner = models.ForeignKey(CreatorProfile, on_delete=models.PROTECT, related_name="cards")
     template = models.CharField(max_length=30)
@@ -356,6 +357,8 @@ class Card(AbstractBaseModel):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     opens = models.PositiveIntegerField(default=0)
     first_opened_at = models.DateTimeField(null=True, blank=True)
+    # (2026-12-14) the link stops opening after this (3 months from making, cards.CARD_DAYS)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta(AbstractBaseModel.Meta):
         verbose_name = _("کارت پستال")

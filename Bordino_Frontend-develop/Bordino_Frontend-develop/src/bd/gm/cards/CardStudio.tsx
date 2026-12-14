@@ -13,7 +13,7 @@ import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf } from "../api";
 import { CardPhotos, PhotoCaptions } from "./CardMake";
 import CardPlayer from "./CardPlayer";
-import { type CardSound, type Look, type Music, type MyCard, cardLink, closeCard, photoRules, rewriteCard, textLimits, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
+import { type CardSound, type Look, type Music, type MyCard, cardLink, deleteCard, longDate, photoRules, setCardLink, rewriteCard, textLimits, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
 import MusicTrim, { SoundPlaces, placeSounds } from "./MusicTrim";
 import { shapeFor } from "./PhotoCrop";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
@@ -42,7 +42,9 @@ const AI_REASON: Record<string, string> = {
 /**
  * One of my cards (2026-12-12): full screen, exactly as they will see it — then «ویرایش» (the texts,
  * photo captions, photos, voice, look), «فرستادن» (the link: copy, the phone's share, WhatsApp,
- * Telegram) and «بستن» (the link stops opening). While the AI writes, the card waits for it.
+ * Telegram, with a warning that anyone holding the link sees the card). (2026-12-14) The link opens
+ * for 3 months; the maker can switch it off and on, and «پاک کردن» deletes the card and everything
+ * only it used. While the AI writes, the card waits for it.
  */
 export default function CardStudio({ id }: { id: string }) {
 	const router = useRouter();
@@ -51,7 +53,8 @@ export default function CardStudio({ id }: { id: string }) {
 	const card = q.data?.result?.card;
 	const writing = card?.ai?.state === "writing";
 	useEffect(() => setPoll(writing ? 2000 : false), [writing]);
-	const [sheet, setSheet] = useState<"edit" | "share" | null>(null);
+	const [sheet, setSheet] = useState<"edit" | "share" | "delete" | null>(null);
+	const [busy, setBusy] = useState(false);
 	const [fresh, setFresh] = useState(false);
 	const [round, setRound] = useState(0);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -77,13 +80,28 @@ export default function CardStudio({ id }: { id: string }) {
 			setProblem(gameErrorMessage(e));
 		}
 	};
-	const close = async () => {
-		if (!window.confirm("این کارت بسته بشه؟ لینکش دیگه باز نمی‌شه و این کار برنمی‌گرده.")) return;
+	const remove = async () => {
+		setBusy(true);
 		try {
-			await closeCard(id);
+			await deleteCard(id);
 			router.replace(GM.cards);
 		} catch (e) {
 			setProblem(gameErrorMessage(e));
+			setSheet(null);
+		} finally {
+			setBusy(false);
+		}
+	};
+	const switchLink = async (on: boolean) => {
+		setProblem(null);
+		setBusy(true);
+		try {
+			await setCardLink(id, on);
+			await q.refetch();
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+		} finally {
+			setBusy(false);
 		}
 	};
 
@@ -137,15 +155,13 @@ export default function CardStudio({ id }: { id: string }) {
 						</div>
 					) : null}
 					{problem ? <Notice>{problem}</Notice> : null}
+					<LinkLine card={card} busy={busy} onSwitch={(on) => void switchLink(on)} onDelete={() => setSheet("delete")} />
 					<div className="gmc-studio-actions">
 						<button type="button" className="bd-secondary" onClick={() => setSheet("edit")} disabled={writing}>
 							<Icon name="pencil" /> ویرایش
 						</button>
 						<button type="button" className="bd-action" onClick={() => setSheet("share")} disabled={writing}>
 							<Icon name="share-2" /> فرستادن
-						</button>
-						<button type="button" className="bd-text-btn" onClick={() => void close()} aria-label="بستن کارت">
-							<Icon name="trash-2" />
 						</button>
 					</div>
 					{sheet === "edit" ? (
@@ -158,7 +174,24 @@ export default function CardStudio({ id }: { id: string }) {
 							}}
 						/>
 					) : null}
-					{sheet === "share" ? <ShareSheet card={card} onClose={() => setSheet(null)} /> : null}
+					{sheet === "share" ? <ShareSheet card={card} busy={busy} onSwitch={(on) => void switchLink(on)} onClose={() => setSheet(null)} /> : null}
+					{sheet === "delete" ? (
+						<Sheet title="پاک کردن کارت" onClose={() => !busy && setSheet(null)}>
+							<p className="gmc-delete-text">
+								کارت <b>برای {card.card.to}</b> و لینکش، با همهٔ عکس‌ها، صدا و موسیقی‌اش <b>برای همیشه پاک می‌شن</b>؛ این کار برنمی‌گرده و کسی دیگه نمی‌تونه
+								بازش کنه.
+							</p>
+							<small className="bd-muted">عکسی که توی کارت یا بازی دیگه‌ات هم هست، اونجا می‌مونه.</small>
+							<div className="gmc-share-row">
+								<button type="button" className="bd-action gmc-danger" onClick={() => void remove()} aria-busy={busy}>
+									<Icon name={busy ? "loader-circle" : "trash-2"} className={busy ? "bd-spin" : undefined} /> آره، پاکش کن
+								</button>
+								<button type="button" className="bd-secondary" onClick={() => setSheet(null)}>
+									نه، بمونه
+								</button>
+							</div>
+						</Sheet>
+					) : null}
 				</div>
 			)}
 		</CreatorShell>
@@ -186,7 +219,33 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 	);
 }
 
-function ShareSheet({ card, onClose }: { card: MyCard; onClose: () => void }) {
+/** Where the link stands: open until …, switched off, or over — with the switch and «پاک کردن کارت». */
+function LinkLine({ card, busy, onSwitch, onDelete }: { card: MyCard; busy: boolean; onSwitch: (on: boolean) => void; onDelete: () => void }) {
+	return (
+		<div className="gmc-link-line" data-link={card.link}>
+			<span className="gmc-link-state">
+				<Icon name={card.link === "on" ? "clock" : card.link === "off" ? "eye-off" : "ban"} />
+				{card.link === "on"
+					? `لینک تا ${longDate(card.expires_at)} باز می‌مونه`
+					: card.link === "off"
+						? "لینک خاموشه؛ کسی نمی‌تونه کارت رو باز کنه"
+						: "سه ماه این کارت تموم شده؛ لینکش دیگه باز نمی‌شه"}
+			</span>
+			<span className="gmc-link-buttons">
+				{card.link === "expired" ? null : (
+					<button type="button" className="bd-text-btn" onClick={() => onSwitch(card.link !== "on")} aria-busy={busy}>
+						{card.link === "on" ? "خاموش کردن لینک" : "روشن کردن لینک"}
+					</button>
+				)}
+				<button type="button" className="bd-text-btn gmc-danger-text" onClick={onDelete}>
+					<Icon name="trash-2" /> پاک کردن کارت
+				</button>
+			</span>
+		</div>
+	);
+}
+
+function ShareSheet({ card, busy, onSwitch, onClose }: { card: MyCard; busy: boolean; onSwitch: (on: boolean) => void; onClose: () => void }) {
 	const url = typeof window !== "undefined" ? `${window.location.origin}${cardLink(card.token)}` : cardLink(card.token);
 	const text = `${card.card.to} جان، یه کارت برات ساختم 💌`;
 	const [problem, setProblem] = useState<string | null>(null);
@@ -199,9 +258,33 @@ function ShareSheet({ card, onClose }: { card: MyCard; onClose: () => void }) {
 		}
 	};
 	const msg = encodeURIComponent(`${text}\n${url}`);
+	if (card.link !== "on")
+		return (
+			<Sheet title={`فرستادن برای ${card.card.to}`} onClose={onClose}>
+				{card.link === "off" ? (
+					<>
+						<p className="gmq-lead">لینک این کارت خاموشه؛ تا روشنش نکنی، کسی نمی‌تونه بازش کنه.</p>
+						<button type="button" className="bd-action" onClick={() => onSwitch(true)} aria-busy={busy}>
+							<Icon name="eye" /> روشن کردن لینک
+						</button>
+					</>
+				) : (
+					<p className="gmq-lead">سه ماه این کارت تموم شده و لینکش دیگه باز نمی‌شه. می‌تونی یه کارت تازه بسازی.</p>
+				)}
+			</Sheet>
+		);
 	return (
 		<Sheet title={`فرستادن برای ${card.card.to}`} onClose={onClose}>
-			<p className="bd-muted gmq-lead">هر کی این لینک رو داشته باشه کارت رو می‌بینه (بدون ورود). فقط برای خودِ {card.card.to} بفرستش.</p>
+			<div className="gmc-link-warn" role="note">
+				<Icon name="triangle-alert" />
+				<p>
+					<b>هر کسی این لینک رو داشته باشه، می‌تونه کارت رو باز کنه و ببینه</b> (عکس‌ها و صدات هم)؛ ورود هم نمی‌خواد. فقط برای خودِ {card.card.to} بفرستش و جای
+					عمومی نذارش.
+				</p>
+			</div>
+			<small className="bd-muted">
+				این لینک تا <b>{longDate(card.expires_at)}</b> (سه ماه) باز می‌مونه. هر وقت خواستی می‌تونی خاموشش کنی یا کارت رو پاک کنی.
+			</small>
 			<div className="gmc-link">
 				<code>{url}</code>
 			</div>

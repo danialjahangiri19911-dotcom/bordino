@@ -17,6 +17,23 @@ function FirstPhoto({ card, className = "" }: { card: CardView; className?: stri
 	);
 }
 
+/** A gold round frame on a stick: the first photo inside it (or the card's title), its caption on a ribbon. */
+function CakeTopper({ card }: { card: CardView }) {
+	const p = card.photos[0];
+	const caption = p?.caption || card.to;
+	return (
+		<span className="gmc-rc-topper">
+			<span className="gmc-rc-frame">
+				{p ? <img src={p.url} alt="" /> : <span className="gmc-rc-text" data-len={lenOf(card.title, 34, 70)}>{card.title}</span>}
+			</span>
+			<span className="gmc-rc-ribbon" data-len={lenOf(caption, 18, 40)}>
+				{caption}
+			</span>
+			<span className="gmc-rc-stick" />
+		</span>
+	);
+}
+
 function Candles({ n, out = [], onBlow, small = false }: { n: number; out?: boolean[]; onBlow?: (i: number) => void; small?: boolean }) {
 	return (
 		<span className="gmc-candles" data-small={small || undefined}>
@@ -55,10 +72,11 @@ export function RoseCakeOpening({ card, auto, onOpen }: OpeningProps) {
 			<button type="button" className="gmc-stage gmc-rc" data-open={open || undefined} data-art={hasArt("C1") || undefined} onClick={go} aria-label="باز کردن کیک" disabled={open}>
 				<span className="gmc-pill" aria-hidden="true">باز کن</span>
 				<span className="gmc-rc-cake" aria-hidden="true">
+					{/* (2026-12-14) the first photo is the cake's topper: a gold frame on a stick that rises out of the top */}
+					<CakeTopper card={card} />
 					<Candles n={2} small />
 					<Art code="C1" size="calc(var(--s) * .72)" />
 				</span>
-				<FirstPhoto card={card} className="gmc-rc-photo" />
 			</button>
 			{open ? <Confetti n={44} /> : null}
 		</OpeningFrame>

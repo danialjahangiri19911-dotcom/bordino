@@ -1419,3 +1419,20 @@ html[data-bd-variant="custom"] #bordino-directions .rt-fortune-result .bd-poem p
 #bordino-directions .ow-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 #bordino-directions .ow-add { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px dashed var(--bd-border); border-radius: 12px; }
 #bordino-directions .ow-add textarea { width: 100%; box-sizing: border-box; font: inherit; }
+
+/* ── «باید اپ رو به‌روز کنی» (2026-12-14): in place of the app when it is older than the server's minimum ── */
+#bordino-directions .bd-update-page { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; background: var(--bd-bg); color: var(--bd-fg); }
+#bordino-directions .bd-update-card { display: grid; justify-items: center; gap: 14px; inline-size: min(100%, 400px); padding: 28px 22px; border-radius: 22px; background: var(--bd-surface); text-align: center; box-shadow: 0 14px 34px color-mix(in srgb, var(--bd-fg) 12%, transparent); }
+#bordino-directions .bd-update-icon { display: grid; place-items: center; inline-size: 72px; block-size: 72px; border-radius: 50%; background: color-mix(in srgb, var(--bd-accent) 14%, var(--bd-surface)); color: var(--bd-accent-ink, var(--bd-accent)); animation: bd-update-bob 2.4s ease-in-out infinite; }
+#bordino-directions .bd-product .bd-update-icon svg { width: 34px; height: 34px; }
+#bordino-directions .bd-update-card h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.5; }
+#bordino-directions .bd-update-card p { margin: 0; font-size: 15px; line-height: 1.9; color: var(--bd-fg); }
+#bordino-directions .bd-update-card .bd-update-note { padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--bd-accent) 9%, transparent); font-size: 14px; }
+#bordino-directions .bd-update-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; inline-size: 100%; min-block-size: 52px; font-size: 17px; text-decoration: none; }
+#bordino-directions .bd-update-again { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+#bordino-directions .bd-update-help { font-size: 12px; line-height: 1.9; }
+#bordino-directions .bd-update-help bdi { font-family: ui-monospace, monospace; user-select: all; }
+#bordino-directions .st-brutal .bd-update-card { border: 2px solid var(--bd-fg); border-radius: 6px; box-shadow: 6px 6px 0 var(--bd-fg); }
+#bordino-directions .st-neon .bd-update-icon { box-shadow: 0 0 24px color-mix(in srgb, var(--bd-accent) 60%, transparent); }
+@keyframes bd-update-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { #bordino-directions .bd-update-icon { animation: none; } }

@@ -54,6 +54,8 @@ DEFAULTS = {
     # Image uploads per creator: per day and in all (each ≤5 MB).
     "GM_MAX_UPLOADS_PER_DAY": 60,
     "GM_MAX_UPLOADS_TOTAL": 500,
+    # (2026-12-14) how long a card's link opens (days from making it)
+    "GM_CARD_DAYS": 90,
     # Future phases, off until approved.
     # How long a new game runs by default (days; 0 = no automatic end), by kind; a competitive
     # template (the quiz) has its own. The creator may change it within the maximum.

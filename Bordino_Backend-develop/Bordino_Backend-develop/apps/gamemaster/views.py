@@ -33,7 +33,7 @@ class GmUploadThrottle(UserRateThrottle):
     rate = "20/min"
 
 
-CODES = {"not_found": 404, "forbidden": 403, "closed": 403, "blocked": 403, "onboarding": 409, "payment_required": 402}
+CODES = {"expired": 410, "not_found": 404, "forbidden": 403, "closed": 403, "blocked": 403, "onboarding": 409, "payment_required": 402}
 
 
 def _error(exc: services.GameMasterError):
