@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import Icon from "../../../Icon";
 import { fa } from "../../../format";
+import { lenOf } from "../api";
 import { useLater, useSfx } from "../openings/kit";
 import { type KindProps, KindEnd, Letter, VoicePlay } from "./common";
 
@@ -72,7 +73,7 @@ export function Scrapbook({ card, mode, end, again }: KindProps) {
 							<button type="button" className="gmx-cover" onClick={() => turn(1)} tabIndex={k === at && !demo ? 0 : -1} aria-label="دفترچه رو باز کن">
 								<span className="gmx-washi" style={{ "--t": TAPE[0] } as React.CSSProperties} aria-hidden="true" />
 								<span className="gmx-cover-label">
-									<b>{card.title}</b>
+									<b data-len={lenOf(card.title, 34, 70)}>{card.title}</b>
 									<span>برای {card.to}</span>
 									{card.from ? <small>از {card.from}</small> : null}
 								</span>
@@ -85,7 +86,7 @@ export function Scrapbook({ card, mode, end, again }: KindProps) {
 									<span className="gmx-washi" style={{ "--t": TAPE[(leaf.i + 1) % TAPE.length] } as React.CSSProperties} aria-hidden="true" />
 									<img src={card.photos[leaf.i].url} alt={card.photos[leaf.i].caption || `عکس ${fa(leaf.i + 1)}`} loading={Math.abs(k - at) <= 1 ? "eager" : "lazy"} draggable={false} />
 								</figure>
-								{card.photos[leaf.i].caption ? <p className="gmx-hand">{card.photos[leaf.i].caption}</p> : null}
+								{card.photos[leaf.i].caption ? <p className="gmx-hand" data-len={lenOf(card.photos[leaf.i].caption, 40, 80)}>{card.photos[leaf.i].caption}</p> : null}
 								<span className="gmx-sticker" aria-hidden="true">
 									{STICKERS[leaf.i % STICKERS.length]}
 								</span>

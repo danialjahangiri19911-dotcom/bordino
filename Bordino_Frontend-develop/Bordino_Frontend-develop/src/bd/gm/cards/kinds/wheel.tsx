@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import Icon from "../../../Icon";
 import { fa } from "../../../format";
+import { lenOf } from "../api";
 import { reduced, useLater, useSfx } from "../openings/kit";
 import { type KindProps, KindEnd, Letter, VoicePlay } from "./common";
 
@@ -76,7 +77,7 @@ export function Wheel({ card, mode, end, again }: KindProps) {
 	const everyone = seen.length >= seats.length;
 	return (
 		<div className="gmx-wheel" data-boarded={boarded || undefined}>
-			<p className="gmx-wheel-title">{card.title}</p>
+			<p className="gmx-wheel-title" data-len={lenOf(card.title, 34, 70)}>{card.title}</p>
 			<div
 				className="gmx-wheel-stage"
 				ref={wheel}
@@ -193,7 +194,7 @@ export function Wheel({ card, mode, end, again }: KindProps) {
 							</span>
 							<span className="gmx-flip-back">
 								<small>پشت عکس</small>
-								<span>{photo.caption || "…"}</span>
+								<span data-len={lenOf(photo.caption, 60, 160)}>{photo.caption || "…"}</span>
 								{card.from ? <em>{card.from}</em> : null}
 							</span>
 						</button>

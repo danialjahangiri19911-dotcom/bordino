@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import Icon from "../../../Icon";
 import { fa } from "../../../format";
+import { lenOf } from "../api";
 import { reduced, useLater, useSfx } from "../openings/kit";
 import { type KindProps, KindEnd, VoicePlay } from "./common";
 
@@ -101,7 +102,7 @@ export function Story({ card, mode, end, again }: KindProps) {
 			) : null}
 			{phase === "reel" && photos.length ? (
 				<div className="gmx-reel">
-					<p className="gmx-reel-title">{card.title}</p>
+					<p className="gmx-reel-title" data-len={lenOf(card.title, 34, 70)}>{card.title}</p>
 					<div className="gmx-film" aria-live="polite">
 						<div className="gmx-film-track" style={{ "--i": i } as React.CSSProperties}>
 							{photos.map((p, k) => (
@@ -112,7 +113,7 @@ export function Story({ card, mode, end, again }: KindProps) {
 							))}
 						</div>
 					</div>
-					<p className="gmx-subtitle" key={i}>
+					<p className="gmx-subtitle" key={i} data-len={lenOf(photos[i]?.caption, 60, 110)}>
 						{photos[i]?.caption}
 					</p>
 					<div className="gmx-reel-nav">
@@ -137,7 +138,7 @@ export function Story({ card, mode, end, again }: KindProps) {
 					<span className="gmx-ornament" aria-hidden="true">
 						❦
 					</span>
-					<h2>{card.title}</h2>
+					<h2 data-len={lenOf(card.title, 34, 70)}>{card.title}</h2>
 					{card.letter ? <p>{card.letter}</p> : null}
 					{card.voice ? <VoicePlay card={card} autoplay={!demo} label={card.voice_label} /> : null}
 					<button type="button" className="bd-action" onClick={() => setPhase("end")}>

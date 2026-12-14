@@ -12,7 +12,9 @@ import { PhotoError, openPhoto } from "../../photo";
 import { LoadState, Notice } from "../../ui";
 import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf, uploadImage } from "../api";
-import { type CardAbout, type CardField, type PhotoRules, createCard, photoRules, uploadVoice, useCardCatalog } from "./api";
+import { type CardAbout, type CardField, type CardSound, type Music, type PhotoRules, createCard, photoRules, uploadVoice, useCardCatalog } from "./api";
+import MusicTrim, { SoundPlaces, placeSounds } from "./MusicTrim";
+import PhotoCrop, { shapeFor } from "./PhotoCrop";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -26,14 +28,16 @@ const STEPS: Step[] = ["about", "photos", "voice"];
 
 const key = (template: string, purpose: string) => `gmc-${template}-${purpose}`;
 
-function load(k: string): { about: CardAbout; photos: Photo[]; voice: Voice | null; ai: boolean } {
+type Kept = { about: CardAbout; photos: Photo[]; voice: Voice | null; music: Music | null; sound: CardSound; ai: boolean };
+function load(k: string): Kept {
 	try {
 		const raw = JSON.parse(sessionStorage.getItem(k) || "null");
-		if (raw && typeof raw === "object") return { about: raw.about ?? {}, photos: Array.isArray(raw.photos) ? raw.photos : [], voice: raw.voice ?? null, ai: raw.ai !== false };
+		if (raw && typeof raw === "object")
+			return { about: raw.about ?? {}, photos: Array.isArray(raw.photos) ? raw.photos : [], voice: raw.voice ?? null, music: raw.music ?? null, sound: raw.sound ?? {}, ai: raw.ai !== false };
 	} catch {
 		// (nothing kept)
 	}
-	return { about: {}, photos: [], voice: null, ai: true };
+	return { about: {}, photos: [], voice: null, music: null, sound: {}, ai: true };
 }
 
 /** One «بساز» = one card, even after a double tap. */
@@ -53,6 +57,8 @@ export default function CardMake() {
 	const [about, setAbout] = useState<CardAbout>({});
 	const [photos, setPhotos] = useState<Photo[]>([]);
 	const [voice, setVoice] = useState<Voice | null>(null);
+	const [music, setMusic] = useState<Music | null>(null);
+	const [sound, setSound] = useState<CardSound>({});
 	const [ai, setAi] = useState(true);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [problem, setProblem] = useState<string | null>(null);
@@ -68,6 +74,8 @@ export default function CardMake() {
 		setAbout(kept.about);
 		setPhotos(kept.photos);
 		setVoice(kept.voice);
+		setMusic(kept.music);
+		setSound(kept.sound);
 		setAi(kept.ai);
 		ready.current = true;
 		const back = () => setStepState((window.history.state?.gmc as Step) || "about");
@@ -75,8 +83,8 @@ export default function CardMake() {
 		return () => window.removeEventListener("popstate", back);
 	}, []);
 	useEffect(() => {
-		if (ready.current && ids) sessionStorage.setItem(key(ids.template, ids.purpose), JSON.stringify({ about, photos, voice, ai }));
-	}, [ids, about, photos, voice, ai]);
+		if (ready.current && ids) sessionStorage.setItem(key(ids.template, ids.purpose), JSON.stringify({ about, photos, voice, music, sound, ai }));
+	}, [ids, about, photos, voice, music, sound, ai]);
 	useEffect(() => {
 		heading.current?.focus();
 		window.scrollTo({ top: 0 });
@@ -138,6 +146,8 @@ export default function CardMake() {
 					about: { ...about, tone: about.tone || "warm" },
 					photos: photos.map((p) => ({ name: p.name, caption: (p.caption ?? "").trim(), ...(rules.dates ? { date: (p.date ?? "").trim() } : {}) })),
 					voice: voice?.id ?? null,
+					music: music ? { id: music.id, start: music.start, end: music.end, fade: music.fade } : null,
+					sound: placeSounds(!!voice, !!music, voiceRequired, sound),
 					look,
 					ai: !!data?.ai && ai,
 				}).then((r) => r.card.id);
@@ -244,7 +254,7 @@ export default function CardMake() {
 							عکس‌هاتون {rules.min ? <small>(حداقل {fa(rules.min)} تا)</small> : <small>(اختیاری)</small>}
 						</h2>
 						<p className="bd-muted gmq-lead">{PHOTO_LEAD[t.kind ?? ""]?.(rules) ?? `تا ${fa(rules.max)} عکس؛ مثل پولاروید یکی‌یکی نشونش می‌دیم. زیر هر کدوم اگه بخوای یه جمله بنویس. نداری؟ رد شو؛ بعداً هم می‌شه اضافه کرد.`}</p>
-						<CardPhotos max={rules.max} photos={photos} onChange={setPhotos} />
+						<CardPhotos max={rules.max} photos={photos} onChange={setPhotos} ratio={shapeFor(t.kind)} />
 						<PhotoCaptions photos={photos} errors={errors} onChange={setPhotos} rules={rules} />
 						{fewPhotos && photos.length ? <small className="bd-muted">{fa(rules.min - photos.length)} عکس دیگه لازمه.</small> : null}
 						<div className="gmq-cta">
@@ -257,14 +267,30 @@ export default function CardMake() {
 				{t && step === "voice" ? (
 					<div className="gmq-card">
 						<h2 ref={heading} tabIndex={-1} className="gmq-title">
-							یه صدا برای {about.to || "اون"} {voiceRequired ? null : <small>(اختیاری)</small>}
+							صدا و موسیقی برای {about.to || "اون"} {voiceRequired ? null : <small>(اختیاری)</small>}
 						</h2>
-						<p className="bd-muted gmq-lead">همون چیزی رو بگو که واقعاً دلت می‌خواد بگی؛ تا یه دقیقه. وقتی کارت رو باز کنه، صدات رو می‌شنوه.</p>
+						<p className="bd-muted gmq-lead">همون چیزی رو بگو که واقعاً دلت می‌خواد بگی؛ تا یه دقیقه. یه آهنگ هم می‌تونی بذاری و تیکهٔ دلخواهش رو ببُری.</p>
+						<b className="gmc-sound-label">
+							<Icon name="mic" /> صدای تو
+						</b>
 						<VoiceRecorder voice={voice} onChange={setVoice} maxSeconds={data?.limits.voice_seconds ?? 60} maxBytes={data?.limits.voice_bytes ?? 3 * 1024 * 1024} upload={uploadVoice} />
+						{data?.limits.music !== false ? (
+							<>
+								<b className="gmc-sound-label">
+									<Icon name="music" /> موسیقی
+								</b>
+								<MusicTrim
+									music={music}
+									onChange={setMusic}
+									limits={{ maxBytes: data?.limits.music_bytes ?? 15 * 1024 * 1024, clipMin: data?.limits.clip_min ?? 5, clipMax: data?.limits.clip_max ?? 120 }}
+								/>
+							</>
+						) : null}
+						<SoundPlaces hasVoice={!!voice} hasMusic={!!music} voiceFixed={voiceRequired} value={sound} onChange={setSound} />
 						{problem ? <Notice>{problem}</Notice> : null}
 						<div className="gmq-cta">
 							<button type="button" className="bd-action gmq-go" disabled={busy || (voiceRequired && !voice)} aria-busy={busy} onClick={() => void make()}>
-								{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="sparkles" />} {busy ? "در حال ساختن…" : voice || voiceRequired ? "بساز و ببین" : "بدون صدا بساز"}
+								{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="sparkles" />} {busy ? "در حال ساختن…" : voice || music || voiceRequired ? "بساز و ببین" : "بدون صدا بساز"}
 							</button>
 						</div>
 						<small className="bd-muted gmq-note">چیزی برای کسی فرستاده نمی‌شه؛ اول خودت می‌بینیش.</small>
@@ -347,7 +373,7 @@ export function PhotoCaptions({ photos, errors = {}, onChange, rules }: { photos
 						{rules?.dates ? (
 							<input
 								type="text"
-								maxLength={24}
+								maxLength={48}
 								placeholder="کِی؟ مثلاً پاییز ۱۴۰۲"
 								aria-label={`زمان عکس ${fa(i + 1)}`}
 								aria-invalid={!!errors[`photos.${i}.date`] || undefined}
@@ -384,31 +410,66 @@ export function PhotoCaptions({ photos, errors = {}, onChange, rules }: { photos
 	);
 }
 
-/** Up to six photos, each opened on the phone (any format it shows), shrunk and sent as a JPEG. */
-export function CardPhotos({ max, photos, onChange }: { max: number; photos: Photo[]; onChange: (p: Photo[]) => void }) {
+/**
+ * The card's photos (up to `max`): each chosen photo is opened on the phone (any format it shows) and
+ * framed in «برش عکس» (2026-12-14: square, portrait or landscape; `ratio` = the card's best shape), or
+ * kept whole with «بدون برش», then sent as a JPEG. Several chosen at once are framed one after another
+ * while the earlier ones upload.
+ */
+export function CardPhotos({ max, photos, onChange, ratio = 1 }: { max: number; photos: Photo[]; onChange: (p: Photo[]) => void; ratio?: number }) {
 	const input = useRef<HTMLInputElement>(null);
 	const [busy, setBusy] = useState(0);
 	const [problem, setProblem] = useState<string | null>(null);
+	const [crop, setCrop] = useState<{ canvas: HTMLCanvasElement; file: File; at: number; of: number; replace?: string } | null>(null);
+	const queue = useRef<{ file: File; replace?: string }[]>([]);
+	// the files photos were cut from, by upload name: «برش» again while the maker is on this page
+	const originals = useRef(new Map<string, File>()).current;
+	const total = useRef(0);
 	const latest = useRef(photos);
 	latest.current = photos;
-	const add = async (files: File[]) => {
-		setProblem(null);
-		const room = max - latest.current.length;
-		if (files.length > room) setProblem(`فقط ${fa(max)} عکس؛ ${fa(Math.max(0, room))} تای اول برداشته شد.`);
-		for (const file of files.slice(0, Math.max(0, room))) {
-			setBusy((x) => x + 1);
-			try {
-				const canvas = await openPhoto(file);
-				const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new PhotoError("این عکس آماده نشد؛ عکس دیگری انتخاب کن."))), "image/jpeg", 0.86));
-				const up = await uploadImage(blob);
-				latest.current = [...latest.current, { name: up.name, url: up.url || `/media/${up.name}` }].slice(0, max);
-				onChange(latest.current);
-			} catch (e) {
-				setProblem(e instanceof PhotoError ? e.message : gameErrorMessage(e));
-			} finally {
-				setBusy((x) => x - 1);
-			}
+	const send = async (blob: Blob, file: File, replace?: string) => {
+		setBusy((x) => x + 1);
+		try {
+			const up = await uploadImage(blob);
+			const item = { name: up.name, url: up.url || `/media/${up.name}` };
+			originals.set(item.name, file);
+			latest.current = replace ? latest.current.map((x) => (x.name === replace ? { ...x, ...item } : x)) : [...latest.current, item].slice(0, max);
+			onChange(latest.current);
+		} catch (e) {
+			setProblem(gameErrorMessage(e));
+		} finally {
+			setBusy((x) => x - 1);
 		}
+	};
+	const next = async () => {
+		const job = queue.current.shift();
+		if (!job) {
+			setCrop(null);
+			return;
+		}
+		try {
+			const canvas = await openPhoto(job.file);
+			setCrop({ canvas, file: job.file, at: total.current - queue.current.length, of: total.current, replace: job.replace });
+		} catch (e) {
+			setProblem(e instanceof PhotoError ? e.message : gameErrorMessage(e));
+			void next();
+		}
+	};
+	const add = (files: File[]) => {
+		setProblem(null);
+		const room = max - latest.current.length - busy;
+		if (files.length > room) setProblem(`فقط ${fa(max)} عکس؛ ${fa(Math.max(0, room))} تای اول برداشته شد.`);
+		queue.current = files.slice(0, Math.max(0, room)).map((file) => ({ file }));
+		total.current = queue.current.length;
+		void next();
+	};
+	const recrop = (name: string) => {
+		const file = originals.get(name);
+		if (!file) return;
+		setProblem(null);
+		queue.current = [{ file, replace: name }];
+		total.current = 1;
+		void next();
 	};
 	return (
 		<div className="gmq-photos">
@@ -420,6 +481,11 @@ export function CardPhotos({ max, photos, onChange }: { max: number; photos: Pho
 						<button type="button" className="gmq-photo-x" aria-label={`حذف عکس ${fa(i + 1)}`} onClick={() => onChange(photos.filter((x) => x.name !== p.name))}>
 							<Icon name="x" />
 						</button>
+						{originals.has(p.name) ? (
+							<button type="button" className="gmq-photo-crop" aria-label={`برش دوبارهٔ عکس ${fa(i + 1)}`} onClick={() => recrop(p.name)}>
+								<Icon name="crop" /> برش
+							</button>
+						) : null}
 					</li>
 				))}
 				{photos.length + busy < max ? (
@@ -446,11 +512,31 @@ export function CardPhotos({ max, photos, onChange }: { max: number; photos: Pho
 				onChange={(e) => {
 					const files = Array.from(e.target.files ?? []);
 					e.target.value = "";
-					void add(files);
+					add(files);
 				}}
 			/>
 			{problem ? <Notice>{problem}</Notice> : null}
 			<small className="bd-muted gm-copyright">فقط عکسی که خودت گرفته‌ای یا اجازهٔ استفاده‌اش را داری.</small>
+			{crop ? (
+				<PhotoCrop
+					key={`${crop.at}-${crop.replace ?? ""}`}
+					photo={crop.canvas}
+					ratio={ratio}
+					count={{ at: crop.at, of: crop.of }}
+					onCancel={() => void next()}
+					onDone={(blob) => {
+						const job = crop;
+						const whole = blob
+							? Promise.resolve(blob)
+							: new Promise<Blob>((ok, fail) => job.canvas.toBlob((b) => (b ? ok(b) : fail(new PhotoError("این عکس آماده نشد؛ عکس دیگری انتخاب کن."))), "image/jpeg", 0.86));
+						void whole.then(
+							(b) => send(b, job.file, job.replace),
+							(e) => setProblem(e instanceof PhotoError ? e.message : gameErrorMessage(e)),
+						);
+						void next();
+					}}
+				/>
+			) : null}
 		</div>
 	);
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import Icon from "../../../Icon";
 import { fa } from "../../../format";
+import { lenOf } from "../api";
 import { useLater, useSfx } from "../openings/kit";
 import { type KindProps, KindEnd, Letter, VoicePlay } from "./common";
 
@@ -36,7 +37,7 @@ export function VoiceNote({ card, mode, end, again }: KindProps) {
 	const shown = zoom !== null ? photos[zoom] : null;
 	return (
 		<div className="gmx-vn" data-open={open || undefined} data-photos={photos.length || undefined}>
-			<p className="gmx-vn-title">{card.title}</p>
+			<p className="gmx-vn-title" data-len={lenOf(card.title, 34, 70)}>{card.title}</p>
 			{photos.length ? (
 				<div className="gmx-board">
 					{photos.map((p, i) => (

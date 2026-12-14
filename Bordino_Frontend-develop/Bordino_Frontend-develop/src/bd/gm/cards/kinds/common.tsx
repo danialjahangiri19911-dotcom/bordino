@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import Icon from "../../../Icon";
 import { fa } from "../../../format";
-import type { CardView } from "../api";
+import { type CardView, lenOf } from "../api";
+import { useCardAudio } from "../CardSound";
 
 /**
  * The card types (2026-12-13, the kinds of joygram.io's other cards, in our own drawings and words): each
@@ -31,10 +32,13 @@ export function VoicePlay({ card, autoplay = false, label }: { card: CardView; a
 	const [at, setAt] = useState(0);
 	const [problem, setProblem] = useState(false);
 	const total = card.voice?.seconds || 0;
+	const music = useCardAudio();
+	// (a voice the receiver already heard at the start is not started again by itself)
+	const auto = autoplay && music.voiceAt !== "steps";
 	useEffect(() => {
-		if (!autoplay || !audio.current) return;
+		if (!auto || !audio.current) return;
 		audio.current.play().catch(() => undefined);
-	}, [autoplay]);
+	}, [auto]);
 	if (!card.voice) return null;
 	const toggle = async () => {
 		const a = audio.current;
@@ -69,9 +73,18 @@ export function VoicePlay({ card, autoplay = false, label }: { card: CardView; a
 				ref={audio}
 				src={card.voice.url}
 				preload="metadata"
-				onPlay={() => setPlaying(true)}
-				onPause={() => setPlaying(false)}
-				onEnded={() => setPlaying(false)}
+				onPlay={() => {
+					setPlaying(true);
+					music.duck(true);
+				}}
+				onPause={() => {
+					setPlaying(false);
+					music.duck(false);
+				}}
+				onEnded={() => {
+					setPlaying(false);
+					music.duck(false);
+				}}
 				onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
 				onError={() => setProblem(true)}
 			/>
@@ -83,7 +96,7 @@ export function VoicePlay({ card, autoplay = false, label }: { card: CardView; a
 export function Letter({ card, className = "" }: { card: CardView; className?: string }) {
 	if (!card.letter) return null;
 	return (
-		<div className={`gmx-letter ${className}`}>
+		<div className={`gmx-letter ${className}`} data-len={lenOf(card.letter, 420, 700)}>
 			{card.own_letter ? null : <p className="gmc-dear">{card.to} عزیز،</p>}
 			<p className="gmc-letter">{card.letter}</p>
 		</div>
@@ -92,10 +105,12 @@ export function Letter({ card, className = "" }: { card: CardView; className?: s
 
 /** The sign-off and «دوباره ببین» (+ the page's own buttons). */
 export function KindEnd({ card, end, again, children }: { card: CardView; end?: ReactNode; again: () => void; children?: ReactNode }) {
+	const music = useCardAudio();
+	useEffect(() => music.end(), [music]);
 	return (
 		<div className="gmc-end gmx-end">
 			{children}
-			<p className="gmc-sign">{card.sign_off}</p>
+			<p className="gmc-sign" data-len={lenOf(card.sign_off, 30, 70)}>{card.sign_off}</p>
 			<div className="gmc-end-actions">
 				<button type="button" className="bd-secondary" onClick={again}>
 					<Icon name="rotate-ccw" /> دوباره ببین

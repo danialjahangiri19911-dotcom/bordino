@@ -62,7 +62,37 @@ export interface CardCatalog {
 	templates: CardTemplate[];
 	form: CardField[];
 	ai: boolean;
-	limits: { photos: number; voice_seconds: number; voice_bytes: number };
+	limits: {
+		photos: number;
+		voice_seconds: number;
+		voice_bytes: number;
+		/** (2026-12-14) a whole song may be this big/long; the piece that plays is clip_min…clip_max s */
+		music_bytes?: number;
+		music_seconds?: number;
+		clip_min?: number;
+		clip_max?: number;
+		music?: boolean;
+		texts?: { title: number; letter: number; sign_off: number; voice_label: number; date: number };
+	};
+}
+
+/** The texts' limits (2026-12-14: twice the first ones), from the catalog when it has them. */
+export const textLimits = (c?: CardCatalog) => c?.limits.texts ?? { title: 140, letter: 1000, sign_off: 120, voice_label: 80, date: 48 };
+
+/** Where a sound plays: during the opening and the steps, or at the end. */
+export type SoundAt = "steps" | "end";
+export interface CardSound {
+	voice_at?: SoundAt;
+	music_at?: SoundAt;
+}
+/** A song the maker uploaded, and the piece of it they picked (seconds). */
+export interface Music {
+	id: string;
+	url: string;
+	seconds: number;
+	start: number;
+	end: number;
+	fade: boolean;
 }
 
 /** What the receiver sees (also the maker's preview). */
@@ -79,7 +109,9 @@ export interface CardView {
 	sign_off: string;
 	voice_label: string;
 	photos: { name: string; url: string; caption: string; date?: string }[];
-	voice: { url: string; seconds: number } | null;
+	voice: { url: string; seconds: number; at?: SoundAt } | null;
+	/** (2026-12-14) the cut piece of the maker's song; null on cards without music */
+	music?: { url: string; seconds: number; at: SoundAt } | null;
 }
 
 export interface CardAi {
@@ -102,6 +134,7 @@ export interface MyCard {
 	first_opened_at: string | null;
 	create_time: string;
 	voice_id: string | null;
+	music?: Music | null;
 	card: CardView;
 	ai: CardAi | null;
 }
@@ -114,6 +147,8 @@ export interface NewCard {
 	about: CardAbout;
 	photos: { name: string; caption: string; date?: string }[];
 	voice: string | null;
+	music?: { id: string; start: number; end: number; fade: boolean } | null;
+	sound?: CardSound;
 	look: Look;
 	ai: boolean;
 }
@@ -125,6 +160,8 @@ export interface CardPatch {
 	voice_label?: string;
 	photos?: { name: string; caption: string; date?: string }[];
 	voice?: string | null;
+	music?: { id: string; start: number; end: number; fade: boolean } | null;
+	sound?: CardSound;
 	look?: Look;
 }
 
@@ -155,5 +192,22 @@ export function uploadVoice(audio: Blob, seconds: number, filename: string) {
 	return call<{ id: string; url: string; seconds: number }>("post", `${CARDS}voice/`, form);
 }
 
+/** A whole song (the server measures it; the piece that plays is cut when the card is saved). */
+export function uploadMusic(audio: Blob, filename: string) {
+	const form = new FormData();
+	form.append("audio", audio, filename);
+	form.append("role", "music");
+	return call<{ id: string; url: string; seconds: number }>("post", `${CARDS}voice/`, form);
+}
+
 /** The public address of a card (what the maker sends). */
 export const cardLink = (token: string) => `/pwa/card/${encodeURIComponent(token)}`;
+
+/**
+ * Long text (2026-12-14: twice the old limits) marked so its spot can shrink to fit: "m" above `m`
+ * letters, "l" above `l`. Undefined for short text — those cards look exactly as before.
+ */
+export function lenOf(text: string | null | undefined, m: number, l: number): "m" | "l" | undefined {
+	const n = Array.from(text ?? "").length;
+	return n > l ? "l" : n > m ? "m" : undefined;
+}

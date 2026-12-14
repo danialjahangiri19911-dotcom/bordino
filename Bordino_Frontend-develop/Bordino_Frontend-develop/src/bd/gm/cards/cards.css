@@ -268,3 +268,118 @@
 #bordino-directions .bd-product .gmc-rec-btn[data-off] { opacity: .6; }
 #bordino-directions .gmc-rec-preview { display: grid; gap: 4px; inline-size: 100%; font-size: .85rem; }
 #bordino-directions .gmc-rec-preview audio { inline-size: 100%; }
+
+/* ── music (2026-12-14): the trim tool and «کِی پخش بشه؟» ── */
+#bordino-directions .gmc-sound-label { display: flex; align-items: center; gap: 6px; margin-block-start: 6px; }
+#bordino-directions .gmc-sound-label svg { width: 18px; height: 18px; }
+#bordino-directions .gmc-music { display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--bd-surface); border: 1px solid var(--bd-border); }
+#bordino-directions .gmc-music-empty { justify-items: center; text-align: center; }
+#bordino-directions .gmc-music-head { display: flex; align-items: center; gap: 8px; }
+#bordino-directions .gmc-music-head small { margin-inline-start: auto; }
+#bordino-directions .gmc-trim-wave { position: relative; block-size: 84px; margin-inline: 10px; border-radius: 12px; background: color-mix(in srgb, var(--bd-fg) 6%, transparent); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+#bordino-directions .gmc-trim-bars { position: absolute; inset: 8px 0; display: flex; align-items: center; gap: 1px; pointer-events: none; }
+#bordino-directions .gmc-trim-bars i { flex: 1; block-size: calc(var(--h) * 100%); border-radius: 2px; background: color-mix(in srgb, var(--bd-fg) 22%, transparent); }
+#bordino-directions .gmc-trim-bars i[data-in] { background: var(--bd-accent); }
+#bordino-directions .gmc-trim-sel { position: absolute; inset-block: 0; border-radius: 10px; background: color-mix(in srgb, var(--bd-accent) 14%, transparent); border-block: 3px solid var(--bd-accent); cursor: grab; }
+#bordino-directions .gmc-trim-h { position: absolute; z-index: 2; inset-block: -8px; inline-size: 34px; translate: -50% 0; display: grid; place-items: center; cursor: ew-resize; outline-offset: 2px; }
+#bordino-directions .gmc-trim-h span { inline-size: 12px; block-size: 100%; border-radius: 6px; background: var(--bd-accent); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+#bordino-directions .gmc-trim-h span::after { content: ""; display: block; inline-size: 2px; block-size: 26px; margin: 37px auto 0; border-radius: 1px; background: var(--bd-on-accent, #fff); opacity: .85; }
+#bordino-directions .gmc-trim-h:focus-visible span { outline: 3px solid var(--bd-fg); }
+#bordino-directions .gmc-trim-playhead { position: absolute; z-index: 1; inset-block: 2px; inline-size: 2px; background: var(--bd-fg); pointer-events: none; }
+#bordino-directions .gmc-trim-times { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+#bordino-directions .gmc-places { display: grid; gap: 10px; }
+#bordino-directions .gmc-place-row { display: grid; gap: 6px; }
+#bordino-directions .gmc-place-fixed { margin: 0; }
+#bordino-directions .st-brutal .gmc-music { border: 2px solid var(--bd-fg); box-shadow: 4px 4px 0 var(--bd-fg); }
+#bordino-directions .st-brutal .gmc-trim-h span { border: 2px solid var(--bd-fg); }
+
+/* ── «برش عکس» (2026-12-14): the profile editor with a square / portrait / landscape frame ── */
+#bordino-directions .bd-photo-editor.gmc-crop { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+#bordino-directions .gmc-crop .gmc-crop-frame { border-radius: 4px; }
+#bordino-directions .gmc-crop-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 12px 0; }
+#bordino-directions .gmc-crop .gmc-crop-shape { display: inline-flex; align-items: center; gap: 6px; min-block-size: 38px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+#bordino-directions .gmc-crop .gmc-crop-shape[aria-checked="true"] { background: #fff; color: #000; border-color: #fff; }
+#bordino-directions .gmc-crop-icon { display: inline-block; block-size: 14px; border: 2px solid currentColor; border-radius: 2px; }
+#bordino-directions .gmc-crop .gmc-crop-skip { border-style: dashed; }
+#bordino-directions .gmq-photo { position: relative; }
+#bordino-directions .bd-product .gmq-photo-crop { position: absolute; inset-block-end: 26px; inset-inline-start: 4px; display: inline-flex; align-items: center; gap: 3px; min-block-size: 28px; padding: 0 8px; border: 0; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+#bordino-directions .bd-product .gmq-photo-crop svg { width: 13px; height: 13px; }
+
+/* ── long text (2026-12-14: twice the old limits): each spot shrinks for data-len m / l; short text unchanged ── */
+#bordino-directions .gmc-big[data-len="m"] { max-inline-size: 22ch; font-size: clamp(22px, 6.2vw, 34px); line-height: 1.45; }
+#bordino-directions .gmc-big[data-len="l"] { max-inline-size: 26ch; font-size: clamp(18px, 5vw, 26px); line-height: 1.5; }
+#bordino-directions .gmc-env-letter span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
+#bordino-directions .gmc-env-letter span[data-len="m"] { font-size: .8em; }
+#bordino-directions .gmc-env-letter span[data-len="l"] { font-size: .64em; }
+#bordino-directions .gmc-scratch-text[data-len="m"] { font-size: calc(var(--s) / 15); }
+#bordino-directions .gmc-scratch-text[data-len="l"] { font-size: calc(var(--s) / 19); line-height: 1.5; }
+#bordino-directions .gmc-paper { max-block-size: min(60svh, 560px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#bordino-directions .gmc-paper[data-len="l"] .gmc-letter { font-size: 16px; line-height: 30px; }
+#bordino-directions .gmc-paper[data-len="l"] { background: repeating-linear-gradient(transparent 0 29px, color-mix(in srgb, var(--bd-accent) 14%, transparent) 29px 30px), #fffdf7; background-attachment: local; }
+#bordino-directions .gmc-paper { background-attachment: local; }
+#bordino-directions .gmc-polaroid figcaption { overflow-wrap: anywhere; }
+#bordino-directions .gmc-polaroid figcaption[data-len="m"] { font-size: 13px; line-height: 1.5; }
+#bordino-directions .gmc-polaroid figcaption[data-len="l"] { font-size: 12px; line-height: 1.45; }
+#bordino-directions .gmc-voice-label[data-len="m"] { font-size: 17px; }
+#bordino-directions .gmc-voice-label[data-len="l"] { font-size: 15px; line-height: 1.6; }
+#bordino-directions .gmc-sign { overflow-wrap: anywhere; }
+#bordino-directions .gmc-sign[data-len="m"] { font-size: 21px; }
+#bordino-directions .gmc-sign[data-len="l"] { font-size: 17px; line-height: 1.8; }
+#bordino-directions .gmc-first-text[data-len="m"] { font-size: calc(var(--s) / 18); }
+#bordino-directions .gmc-first-text[data-len="l"] { font-size: calc(var(--s) / 23); }
+#bordino-directions .gmx-letter { max-block-size: min(52svh, 480px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#bordino-directions .gmx-letter[data-len="l"] .gmc-letter { font-size: 15px; line-height: 1.85; }
+#bordino-directions :is(.gmx-wheel-title, .gmx-vn-title)[data-len="m"] { font-size: calc(var(--s) / 15); }
+#bordino-directions :is(.gmx-wheel-title, .gmx-vn-title)[data-len="l"] { font-size: calc(var(--s) / 19); line-height: 1.5; }
+#bordino-directions .gmx-reel-title[data-len="m"] { font-size: calc(var(--s) / 17); }
+#bordino-directions .gmx-reel-title[data-len="l"] { font-size: calc(var(--s) / 21); line-height: 1.5; }
+#bordino-directions .gmx-subtitle[data-len="m"] { font-size: .92rem; }
+#bordino-directions .gmx-subtitle[data-len="l"] { font-size: .8rem; line-height: 1.55; }
+#bordino-directions .gmx-intertitle h2[data-len="m"] { font-size: 1.15rem; }
+#bordino-directions .gmx-intertitle h2[data-len="l"] { font-size: .98rem; line-height: 1.6; }
+#bordino-directions .gmx-intertitle p { max-block-size: 42svh; overflow-y: auto; scrollbar-width: thin; }
+#bordino-directions .gmx-cover-label b[data-len="m"] { font-size: calc(var(--B) / 17); }
+#bordino-directions .gmx-cover-label b[data-len="l"] { font-size: calc(var(--B) / 21); line-height: 1.5; }
+#bordino-directions .gmx-hand[data-len="m"] { font-size: calc(var(--B) / 20); }
+#bordino-directions .gmx-hand[data-len="l"] { font-size: calc(var(--B) / 24); line-height: 1.6; }
+#bordino-directions .gmx-flip-back { overflow-y: auto; }
+#bordino-directions .gmx-flip-back span[data-len="m"] { font-size: .92em; }
+#bordino-directions .gmx-flip-back span[data-len="l"] { font-size: .8em; line-height: 1.6; }
+
+/* ── the postman (2026-12-14): «X عزیز، یه بسته داری» before every card ── */
+#bordino-directions .gmc-postman { display: grid; justify-items: center; align-content: center; gap: 14px; min-block-size: 100%; padding: 24px 16px; text-align: center; }
+#bordino-directions .gmc-postman-title { margin: 0; max-inline-size: 20ch; font-size: clamp(22px, 6.4vw, 32px); font-weight: 900; line-height: 1.55; color: var(--bd-accent-ink, var(--bd-accent)); overflow-wrap: anywhere; opacity: 0; transform: translateY(10px); transition: opacity .5s ease .3s, transform .5s ease .3s; }
+#bordino-directions .gmc-postman-from { margin: -6px 0 0; color: var(--bd-muted); font-size: 14px; opacity: 0; transition: opacity .5s ease .6s; }
+#bordino-directions .gmc-postman[data-here] :is(.gmc-postman-title, .gmc-postman-from) { opacity: 1; transform: none; }
+#bordino-directions .gmc-postman-road { position: relative; inline-size: min(88vw, 340px); overflow: hidden; border-block-end: 3px dashed color-mix(in srgb, var(--bd-fg) 25%, transparent); }
+#bordino-directions .bd-product .gmc-postman-road svg.gmc-pm { display: block; width: 100%; height: auto; aspect-ratio: 260 / 200; max-inline-size: none; }
+#bordino-directions .gmc-pm-ride { animation: gmc-pm-in 1.7s cubic-bezier(.2, .8, .3, 1) both; }
+#bordino-directions .gmc-postman[data-here] .gmc-pm-ride { animation: gmc-pm-in 1.7s cubic-bezier(.2, .8, .3, 1) both, gmc-pm-idle 1.2s ease-in-out 1.7s infinite; }
+#bordino-directions .gmc-pm-wheel { animation: gmc-pm-spin .5s linear 3.4; transform-box: view-box; }
+#bordino-directions .gmc-pm-arm { transform: rotate(18deg); transform-box: view-box; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1) .2s; }
+#bordino-directions .gmc-postman[data-here] .gmc-pm-arm { transform: none; }
+#bordino-directions .gmc-pm-bell-rings { opacity: 0; }
+#bordino-directions .gmc-postman[data-here] .gmc-pm-bell-rings { animation: gmc-pm-ring 1.4s ease-out 2; }
+#bordino-directions .gmc-postman[data-here] .gmc-pm-parcel { animation: gmc-pm-bob 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+#bordino-directions .gmc-postman-open { min-inline-size: 180px; font-size: 18px; opacity: 0; transform: scale(.9); pointer-events: none; transition: opacity .35s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+#bordino-directions .gmc-postman[data-here] .gmc-postman-open { opacity: 1; transform: none; pointer-events: auto; animation: gmc-pulse 1.8s ease-in-out 1s infinite; }
+#bordino-directions .gmc-postman-sound { font-size: 13px; color: var(--bd-muted); }
+@keyframes gmc-pm-in { from { transform: translateX(-110%); } }
+@keyframes gmc-pm-idle { 50% { transform: translateY(-2px); } }
+@keyframes gmc-pm-spin { to { rotate: -360deg; } }
+@keyframes gmc-pm-ring { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes gmc-pm-bob { 50% { transform: translateY(-4px) rotate(-3deg); } }
+#bordino-directions .st-brutal .gmc-postman-road { border-block-end: 3px solid var(--bd-fg); }
+#bordino-directions .st-neon .gmc-postman-title { text-shadow: 0 0 18px color-mix(in srgb, var(--bd-accent) 70%, transparent); }
+#bordino-directions .gmc-voice-again { display: inline-flex; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+	#bordino-directions .gmc-postman :is(.gmc-pm-ride, .gmc-pm-wheel, .gmc-pm-parcel, .gmc-pm-bell-rings, .gmc-postman-open) { animation: none !important; }
+	#bordino-directions .gmc-postman :is(.gmc-postman-title, .gmc-postman-from, .gmc-pm-arm, .gmc-postman-open) { transition: none; }
+}
+/* the story's last title card and the scrapbook's letter page stay inside the screen / the page with the longest texts */
+#bordino-directions .gmx-intertitle { max-block-size: calc(100svh - 40px); }
+#bordino-directions .gmx-intertitle p { max-block-size: clamp(110px, calc(100svh - 480px), 42svh); }
+#bordino-directions .gmx-intertitle h2[data-len="l"] { font-size: .9rem; line-height: 1.55; }
+#bordino-directions .gmx-page:has(> .gmx-hand-letter) { align-content: stretch; grid-template-rows: minmax(0, 1fr); }
+#bordino-directions .gmx-page > .gmx-hand-letter { align-self: center; max-block-size: 100%; }
+#bordino-directions .gmx-intertitle p { margin-block-end: 12px; }

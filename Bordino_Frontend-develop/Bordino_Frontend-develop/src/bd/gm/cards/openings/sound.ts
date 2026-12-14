@@ -30,7 +30,9 @@ export type Sfx =
 	| "beat"
 	| "bloom"
 	| "crunch"
-	| "shake";
+	| "shake"
+	| "bell"
+	| "putt";
 
 const KEY = "bd-card-sound";
 let ctx: AudioContext | null = null;
@@ -188,6 +190,12 @@ const PLAY: Record<Sfx, (c: AudioContext, o: AudioNode) => void> = {
 	bloom: (c, o) => [0, 2, 4, 7, 9, 12, 14, 16].forEach((s, i) => tone(c, o, { f: N(s + 12), at: i * 0.07, len: 0.8, type: "sine", gain: 0.06 })),
 	crunch: (c, o) => hiss(c, o, { len: 0.12, f: 900, gain: 0.18, type: "lowpass", attack: 0.002 }),
 	shake: (c, o) => [0, 0.08, 0.16].forEach((at) => hiss(c, o, { at, len: 0.06, f: 2000, gain: 0.08, q: 2 })),
+	// the postman (2026-12-14): a bicycle bell rung twice, and a little scooter going putt-putt
+	bell: (c, o) => [0, 0.22].forEach((at) => {
+		tone(c, o, { f: 2350, at, len: 0.5, type: "sine", gain: 0.09 });
+		tone(c, o, { f: 3110, at, len: 0.35, type: "sine", gain: 0.05 });
+	}),
+	putt: (c, o) => Array.from({ length: 9 }, (_, i) => tone(c, o, { f: 70 + (i % 2) * 12, at: i * 0.11, len: 0.07, type: "square", gain: 0.035 })),
 };
 
 /** Play one sound now (does nothing when sound is off or the phone has no Web Audio). */

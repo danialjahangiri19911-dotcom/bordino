@@ -4,7 +4,12 @@ voices only the maker's own; no links in any text; anyone with the link opens it
 nobody can open a closed one, and the maker's own looks are not counted; only the maker edits it; voice
 files are sniffed (a renamed file is refused); the AI writes only texts that pass the checks."""
 
+import io
+import math
+import struct
 import tempfile
+import unittest
+import wave
 from unittest import mock
 
 from django.core.cache import cache
@@ -12,7 +17,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from apps.gamemaster import ai_writer, cards, services, tasks
+from apps.gamemaster import ai_writer, audio, cards, services, tasks
 from apps.gamemaster.models import Card, CardVoice, GameAsset
 from apps.gamemaster.tests import OPEN, body
 from apps.gamemaster.tests_ai import WRITER, FakeWriter
@@ -24,8 +29,19 @@ WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 200
 MEDIA = tempfile.mkdtemp()
 
 
+def song(seconds=20, rate=8000) -> bytes:
+    """A real little song (a WAV tone) ffprobe can measure and ffmpeg can cut."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(6000 * math.sin(i / rate * 2 * math.pi * 440))) for i in range(rate * seconds)))
+    return buf.getvalue()
+
+
 @override_settings(MEDIA_ROOT=MEDIA, **WRITER)
-class CardTests(TestCase):
+class CardBase(TestCase):
     def setUp(self):
         cache.clear()
         OPEN.start()
@@ -56,6 +72,9 @@ class CardTests(TestCase):
         f = SimpleUploadedFile(name, data, content_type="audio/webm")
         return (api or self.api).post("/api/v1/gm/cards/voice/", {"audio": f, "seconds": seconds}, format="multipart")
 
+
+@override_settings(MEDIA_ROOT=MEDIA, **WRITER)
+class CardTests(CardBase):
     def test_catalog_lists_occasions_templates_and_questions(self):
         r = body(self.api.get("/api/v1/gm/cards/catalog/"))
         self.assertIn("birthday", [p["id"] for p in r["purposes"]])
@@ -138,7 +157,7 @@ class CardTests(TestCase):
         c = body(self.make(template="wheel", purpose="love", photos=[{"name": n, "caption": note} for n in names[:4]]))["card"]
         self.assertEqual(c["card"]["photos"][0]["caption"], note.strip())
         self.assertEqual(self.make(template="wheel", purpose="love", photos=names[:7]).status_code, 400)
-        self.assertEqual(self.make(photos=[{"name": names[0], "caption": note}]).status_code, 400)  # (a classic card: 40)
+        self.assertEqual(self.make(photos=[{"name": names[0], "caption": note}]).status_code, 400)  # (a classic card: 80)
         self.assertEqual(self.make(photos=names[:7]).status_code, 400)
         s = body(self.make(template="story", purpose="love", photos=[{"name": n, "caption": "اولین سفر", "date": f"تابستون ۱۴۰{i}"} for i, n in enumerate(names[:3])]))["card"]
         self.assertEqual([ph["date"] for ph in s["card"]["photos"]], ["تابستون ۱۴۰0", "تابستون ۱۴۰1", "تابستون ۱۴۰2"])
@@ -261,3 +280,89 @@ class CardTests(TestCase):
         self.assertEqual(cards.sniff_audio(b"RIFF\x00\x00\x00\x00WAVEfmt "), "wav")
         self.assertIsNone(cards.sniff_audio(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(CardVoice.objects.count(), 0)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, **WRITER)
+class CardChangesTests(CardBase):
+    """2026-12-14: no limit on cards per person, texts twice as long, and music: a song kept whole, the
+    piece the maker picked cut by the server, and voice and music each at its own place (steps / end)."""
+
+    def music(self, api=None, data=None, name="song.wav"):
+        f = SimpleUploadedFile(name, song() if data is None else data, content_type="audio/wav")
+        return (api or self.api).post("/api/v1/gm/cards/voice/", {"audio": f, "role": "music"}, format="multipart")
+
+    def test_no_limit_on_cards_per_person(self):
+        for _ in range(cards.VOICES_PER_DAY):  # (once 30 a day and 60 open)
+            self.assertEqual(self.make().status_code, 201)
+
+    def test_texts_may_be_twice_as_long(self):
+        c = body(self.make())["card"]
+        ok = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "س" * 140, "letter": "ن" * 1000, "sign_off": "ا" * 120}, format="json")
+        self.assertEqual(ok.status_code, 200, ok.content)
+        self.assertEqual(len(body(ok)["card"]["card"]["letter"]), 1000)
+        self.assertEqual(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"title": "س" * 141}, format="json").status_code, 400)
+        self.assertEqual(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"letter": "ن" * 1001}, format="json").status_code, 400)
+        p = services.profile(self.maker)
+        name = GameAsset.objects.create(owner=p, image="gm/" + "e" * 32 + ".jpg").image.name
+        self.assertEqual(self.make(photos=[{"name": name, "caption": "ع" * 80}]).status_code, 201)
+        self.assertEqual(self.make(photos=[{"name": name, "caption": "ع" * 81}]).status_code, 400)
+
+    def test_an_old_card_plays_as_before(self):
+        v = body(self.voice())
+        c = body(self.make(template="cassette", voice=v["id"]))["card"]
+        Card.objects.filter(pk=c["id"]).update(sound={})  # (a card made before music)
+        seen = body(APIClient().get(f"/api/v1/gm/cards/open/{c['token']}/"))["card"]
+        self.assertEqual(seen["voice"]["at"], "end")
+        self.assertIsNone(seen["music"])
+
+    @unittest.skipUnless(audio.available(), "ffmpeg is not installed here")
+    def test_music_is_measured_trimmed_and_placed(self):
+        self.assertEqual(self.music(data=b"<html>not a song</html>").status_code, 400)
+        self.assertEqual(self.music(data=song(3)).status_code, 400)  # (shorter than a piece may be)
+        r = self.music()
+        self.assertEqual(r.status_code, 201, r.content)
+        m = body(r)
+        self.assertEqual((m["seconds"], m["role"]), (20, "music"))
+        c = body(self.make(music={"id": m["id"], "start": 2, "end": 12.5, "fade": True}))["card"]
+        self.assertEqual((c["music"]["start"], c["music"]["end"], c["music"]["seconds"]), (2, 12.5, 20))
+        played = c["card"]["music"]
+        self.assertEqual((played["seconds"], played["at"]), (10.5, "steps"))
+        self.assertTrue(played["url"].endswith(".m4a"))
+        clip = Card.objects.get(pk=c["id"]).music_clip
+        self.assertAlmostEqual(audio.duration(clip), 10.5, delta=0.3)  # (the receiver gets the piece, not the song)
+        # the piece must be 5 s to 2 min, inside the song, and the song the maker's own
+        self.assertEqual(self.make(music={"id": m["id"], "start": 2, "end": 5}).status_code, 400)
+        self.assertEqual(self.make(music={"id": m["id"], "start": 30, "end": 50}).status_code, 400)
+        other = self.onboard(make_player("9120009904"))
+        self.assertEqual(self.make(api=other, music={"id": m["id"], "start": 0, "end": 10}).status_code, 400)
+        v = body(self.voice())
+        self.assertEqual(self.make(music={"id": v["id"], "start": 0, "end": 10}).status_code, 400)  # (a voice is not a song)
+        # voice and music never at the same place; moving one moves the other
+        both = body(self.make(voice=v["id"], music={"id": m["id"], "start": 0, "end": 10}, sound={"voice_at": "steps", "music_at": "steps"}))["card"]["card"]
+        self.assertNotEqual(both["voice"]["at"], both["music"]["at"])
+        c = body(self.make(voice=v["id"], music={"id": m["id"], "start": 0, "end": 10}))["card"]
+        self.assertEqual((c["card"]["voice"]["at"], c["card"]["music"]["at"]), ("end", "steps"))
+        moved = body(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"sound": {"music_at": "end"}}, format="json"))["card"]["card"]
+        self.assertEqual((moved["voice"]["at"], moved["music"]["at"]), ("steps", "end"))
+        # a voice-built card keeps its voice at the end; trimming again cuts a new piece; music can go
+        cas = body(self.make(template="cassette", voice=v["id"], music={"id": m["id"], "start": 0, "end": 10}, sound={"voice_at": "steps"}))["card"]
+        self.assertEqual((cas["card"]["voice"]["at"], cas["card"]["music"]["at"]), ("end", "steps"))
+        first = Card.objects.get(pk=c["id"]).music_clip
+        storage = first.storage
+        with self.captureOnCommitCallbacks(execute=True):
+            again = body(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"music": {"id": m["id"], "start": 5, "end": 20, "fade": False}}, format="json"))["card"]
+        self.assertEqual(again["card"]["music"]["seconds"], 15)
+        self.assertNotEqual(again["card"]["music"]["url"], c["card"]["music"]["url"])
+        self.assertFalse(storage.exists(first.name))  # (the piece it replaced is not left behind)
+        second = Card.objects.get(pk=c["id"]).music_clip.name
+        self.assertTrue(storage.exists(second))
+        with self.captureOnCommitCallbacks(execute=True):
+            same = self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"music": {"id": m["id"], "start": 5, "end": 20, "fade": False}}, format="json")
+        self.assertEqual(same.status_code, 200)
+        self.assertEqual(Card.objects.get(pk=c["id"]).music_clip.name, second)  # (unchanged range: not cut again, kept)
+        self.assertTrue(storage.exists(second))
+        with self.captureOnCommitCallbacks(execute=True):
+            gone = body(self.api.patch(f"/api/v1/gm/cards/{c['id']}/", {"music": None}, format="json"))["card"]
+        self.assertFalse(storage.exists(second))
+        self.assertIsNone(gone["card"]["music"])
+        self.assertEqual(gone["card"]["voice"]["at"], "steps")

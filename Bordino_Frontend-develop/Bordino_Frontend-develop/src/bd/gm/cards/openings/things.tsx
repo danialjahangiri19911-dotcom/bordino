@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { fa } from "../../../format";
-import type { CardView } from "../api";
+import { type CardView, lenOf } from "../api";
 import { Art, Burst, Confetti, type OpeningProps, OpeningFrame, hasArt, useAuto, useFinish, useLater, useSfx } from "./kit";
 
 /** The card's first photo as a polaroid (or its greeting on paper when it has none). */
@@ -11,8 +11,8 @@ function FirstPhoto({ card, className = "" }: { card: CardView; className?: stri
 	const p = card.photos[0];
 	return (
 		<figure className={`gmc-first ${className}`}>
-			{p ? <img src={p.url} alt="" /> : <span className="gmc-first-text">{card.title}</span>}
-			<figcaption>{p?.caption || card.to}</figcaption>
+			{p ? <img src={p.url} alt="" /> : <span className="gmc-first-text" data-len={lenOf(card.title, 34, 70)}>{card.title}</span>}
+			<figcaption data-len={lenOf(p?.caption || card.to, 30, 55)}>{p?.caption || card.to}</figcaption>
 		</figure>
 	);
 }

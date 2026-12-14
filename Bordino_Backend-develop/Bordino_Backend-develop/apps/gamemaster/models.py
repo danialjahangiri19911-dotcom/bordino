@@ -305,13 +305,24 @@ def card_voice_upload(instance, filename):
     return f"gm/voice/{uuid.uuid4().hex}.{filename.rsplit('.', 1)[-1].lower()}"
 
 
+def card_clip_upload(instance, filename):
+    return f"gm/voice/clip-{uuid.uuid4().hex}.m4a"
+
+
 class CardVoice(AbstractBaseModel):
-    """A voice note a creator recorded or picked for a card (checked as real audio, ≤ the size limit)."""
+    """A voice note a creator recorded or picked for a card, or (2026-12-14) a song for its music —
+    checked as real audio, ≤ the size limit. A song is kept whole so it can be trimmed again; the
+    receiver only ever gets the cut piece (Card.music_clip)."""
+
+    class Role(models.TextChoices):
+        VOICE = "voice", _("صدا")
+        MUSIC = "music", _("موسیقی")
 
     owner = models.ForeignKey(CreatorProfile, on_delete=models.PROTECT, related_name="card_voices")
     file = models.FileField(upload_to=card_voice_upload)
     kind = models.CharField(max_length=10)
     seconds = models.PositiveSmallIntegerField(default=0)
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.VOICE)
 
     class Meta(AbstractBaseModel.Meta):
         verbose_name = _("صدای کارت")
@@ -335,6 +346,11 @@ class Card(AbstractBaseModel):
     about = models.JSONField(default=dict, blank=True)
     content = models.JSONField(default=dict, blank=True)
     voice = models.ForeignKey(CardVoice, null=True, blank=True, on_delete=models.SET_NULL, related_name="cards")
+    # (2026-12-14) a song, the part of it that plays (cut by the server, cards.cut_music) and when each
+    # sound plays: `sound` = {"voice_at": "steps"|"end", "music_at": …, "start", "end", "fade"}; {} = as before
+    music = models.ForeignKey(CardVoice, null=True, blank=True, on_delete=models.SET_NULL, related_name="music_cards")
+    music_clip = models.FileField(upload_to=card_clip_upload, blank=True, default="")
+    sound = models.JSONField(default=dict, blank=True)
     look = models.CharField(max_length=10, default="neu")
     token = models.CharField(max_length=32, unique=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)

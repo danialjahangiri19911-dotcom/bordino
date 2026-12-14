@@ -13,7 +13,9 @@ import CreatorShell, { GM } from "../CreatorShell";
 import { fieldsOf } from "../api";
 import { CardPhotos, PhotoCaptions } from "./CardMake";
 import CardPlayer from "./CardPlayer";
-import { type Look, type MyCard, cardLink, closeCard, photoRules, rewriteCard, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
+import { type CardSound, type Look, type Music, type MyCard, cardLink, closeCard, photoRules, rewriteCard, textLimits, updateCard, uploadVoice, useCardCatalog, useMyCard } from "./api";
+import MusicTrim, { SoundPlaces, placeSounds } from "./MusicTrim";
+import { shapeFor } from "./PhotoCrop";
 import VoiceRecorder, { type Voice } from "./VoiceRecorder";
 
 import { gameErrorMessage } from "@/api/games/request";
@@ -235,6 +237,9 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 	const template = catalog.data?.result?.templates.find((x) => x.id === card.template);
 	const rules = photoRules(template, limits?.photos ?? 6);
 	const [voice, setVoice] = useState<Voice | null>(card.voice_id && v.voice ? { id: card.voice_id, url: v.voice.url, seconds: v.voice.seconds } : null);
+	const [music, setMusic] = useState<Music | null>(card.music ?? null);
+	const [sound, setSound] = useState<CardSound>({ ...(v.voice?.at ? { voice_at: v.voice.at } : {}), ...(v.music?.at ? { music_at: v.music.at } : {}) });
+	const max = textLimits(catalog.data?.result);
 	const [look, setLook] = useState<Look>(card.look);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [problem, setProblem] = useState<string | null>(null);
@@ -259,6 +264,8 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 				voice_label: voiceLabel,
 				photos: photos.map((p) => ({ name: p.name, caption: p.caption, ...(rules.dates ? { date: p.date ?? "" } : {}) })),
 				voice: voice?.id ?? null,
+				music: music ? { id: music.id, start: music.start, end: music.end, fade: music.fade } : null,
+				sound: placeSounds(!!voice, !!music, needsVoice, sound),
 				look,
 			});
 			onSaved();
@@ -282,9 +289,9 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 	);
 	return (
 		<Sheet title="ویرایش کارت" onClose={onClose}>
-			{field("title", "تیتر", title, setTitle, 70)}
-			{field("letter", "نامه", letter, setLetter, 500, true)}
-			{field("sign_off", "امضا", sign, setSign, 60)}
+			{field("title", "تیتر", title, setTitle, max.title)}
+			{field("letter", "نامه", letter, setLetter, max.letter, true)}
+			{field("sign_off", "امضا", sign, setSign, max.sign_off)}
 			<fieldset className="gmq-field">
 				<legend>ظاهر کارت</legend>
 				<div className="gmq-options gmc-looks" role="radiogroup">
@@ -299,14 +306,22 @@ function EditSheet({ card, onClose, onSaved }: { card: MyCard; onClose: () => vo
 			<PhotoCaptions photos={photos} errors={errors} rules={rules} onChange={(next) => setPhotos(next.map((n) => ({ ...n, caption: n.caption ?? "" })))} />
 			<CardPhotos
 				max={rules.max}
+				ratio={shapeFor(template?.kind)}
 				photos={photos}
 				onChange={(next) =>
-					setPhotos(next.map((n) => ({ name: n.name, url: n.url, caption: photos.find((p) => p.name === n.name)?.caption ?? "", date: photos.find((p) => p.name === n.name)?.date })))
+					setPhotos(next.map((n) => ({ name: n.name, url: n.url, caption: n.caption ?? photos.find((p) => p.name === n.name)?.caption ?? "", date: n.date ?? photos.find((p) => p.name === n.name)?.date })))
 				}
 			/>
-			<b>صدا</b>
-			{voice ? field("voice_label", "جملهٔ بالای صدا", voiceLabel, setVoiceLabel, 40) : null}
+			<b>صدا و موسیقی</b>
+			{voice ? field("voice_label", "جملهٔ بالای صدا", voiceLabel, setVoiceLabel, max.voice_label) : null}
 			<VoiceRecorder voice={voice} onChange={setVoice} maxSeconds={limits?.voice_seconds ?? 60} maxBytes={limits?.voice_bytes ?? 3 * 1024 * 1024} upload={uploadVoice} />
+			{limits?.music !== false ? (
+				<>
+					<b>موسیقی</b>
+					<MusicTrim music={music} onChange={setMusic} limits={{ maxBytes: limits?.music_bytes ?? 15 * 1024 * 1024, clipMin: limits?.clip_min ?? 5, clipMax: limits?.clip_max ?? 120 }} />
+				</>
+			) : null}
+			<SoundPlaces hasVoice={!!voice} hasMusic={!!music} voiceFixed={needsVoice} value={sound} onChange={setSound} />
 			{problem ? <Notice>{problem}</Notice> : null}
 			<button type="button" className="bd-action gmq-go" onClick={() => void save()} disabled={busy} aria-busy={busy}>
 				{busy ? <Icon name="loader-circle" className="bd-spin" /> : <Icon name="check" />} ذخیره

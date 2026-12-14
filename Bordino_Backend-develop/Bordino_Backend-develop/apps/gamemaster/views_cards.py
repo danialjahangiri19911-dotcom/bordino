@@ -106,13 +106,14 @@ class CardVoiceView(APIView):
     throttle_classes = (GmUploadThrottle,)
     parser_classes = (MultiPartParser, FormParser, JSONParser)
 
-    @extend_schema(tags=TAGS, summary="Upload a voice note for a card (≤ 1 minute)")
+    @extend_schema(tags=TAGS, summary="Upload a voice note (≤ 1 minute) or, with role=music, a song to trim for a card")
     def post(self, request):
+        role = "music" if request.data.get("role") == "music" else "voice"
         try:
-            voice = cards.upload_voice(request.user, request.FILES.get("audio"), request.data.get("seconds"))
+            voice = cards.upload_voice(request.user, request.FILES.get("audio"), request.data.get("seconds"), role=role)
         except services.GameMasterError as exc:
             return _error(exc)
-        return Response({"id": str(voice.pk), "url": voice.file.url, "seconds": voice.seconds}, status=status.HTTP_201_CREATED)
+        return Response({"id": str(voice.pk), "url": voice.file.url, "seconds": voice.seconds, "role": voice.role}, status=status.HTTP_201_CREATED)
 
 
 class CardOpenView(APIView):

@@ -4,7 +4,8 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import Icon from "../../Icon";
 import { fa } from "../../format";
-import type { CardView } from "./api";
+import { type CardView, lenOf } from "./api";
+import { WithPostman, useCardAudio } from "./CardSound";
 import { KINDS } from "./kinds";
 import { HOW, OPENINGS } from "./openings";
 import { Confetti, type OpeningProps, OpeningFrame, reduced, useAuto, useFinish, useLater, useSfx } from "./openings/kit";
@@ -29,7 +30,9 @@ export const HOW_TO_OPEN: Record<string, string> = {
 };
 
 export default function CardPlayer({ card, mode = "live", end }: { card: CardView; mode?: "live" | "preview" | "demo"; end?: ReactNode }) {
-	return KINDS[card.template] ? <KindPlayer card={card} mode={mode} end={end} /> : <ClassicPlayer card={card} mode={mode} end={end} />;
+	const inner = KINDS[card.template] ? <KindPlayer card={card} mode={mode} end={end} /> : <ClassicPlayer card={card} mode={mode} end={end} />;
+	// (2026-12-14: every card, old ones too, starts at the postman — not the template picker's preview)
+	return mode === "demo" ? inner : <WithPostman card={card}>{inner}</WithPostman>;
 }
 
 /** A card type (2026-12-13, bd/gm/cards/kinds): its own experience in the same frame, with the sound switch. */
@@ -52,7 +55,8 @@ function ClassicPlayer({ card, mode, end }: { card: CardView; mode: "live" | "pr
 	const scenes = useMemo<Scene[]>(() => {
 		const s: Scene[] = ["opening", "title", "letter"];
 		if (card.photos.length) s.push("photos");
-		if (card.voice) s.push("voice");
+		// (a voice heard from the start is not a scene of its own; the end offers it again)
+		if (card.voice && card.voice.at !== "steps") s.push("voice");
 		s.push("end");
 		return s;
 	}, [card.photos.length, card.voice]);
@@ -94,15 +98,12 @@ function ClassicPlayer({ card, mode, end }: { card: CardView; mode: "live" | "pr
 				{scene === "photos" ? <PhotosScene card={card} onDone={next} /> : null}
 				{scene === "voice" ? <VoiceScene card={card} /> : null}
 				{scene === "end" ? (
-					<div className="gmc-end">
-						<p className="gmc-sign">{card.sign_off}</p>
-						<div className="gmc-end-actions">
-							<button type="button" className="bd-secondary" onClick={again}>
-								<Icon name="rotate-ccw" /> دوباره ببین
-							</button>
-							{end}
-						</div>
-					</div>
+					<EndScene card={card} live={mode !== "demo"}>
+						<button type="button" className="bd-secondary" onClick={again}>
+							<Icon name="rotate-ccw" /> دوباره ببین
+						</button>
+						{end}
+					</EndScene>
 				) : null}
 			</div>
 			{mode !== "demo" && scene !== "opening" && scene !== "end" && scene !== "letter" && scene !== "photos" ? (
@@ -120,9 +121,52 @@ function ClassicPlayer({ card, mode, end }: { card: CardView; mode: "live" | "pr
 	);
 }
 
-/** The openings' sounds on or off (kept on this phone). */
+/** The card's end: the sign-off (and the maker's music, when it plays at the end). */
+function EndScene({ card, live, children }: { card: CardView; live: boolean; children: ReactNode }) {
+	const audio = useCardAudio();
+	useEffect(() => {
+		if (live) audio.end();
+	}, [live, audio]);
+	return (
+		<div className="gmc-end">
+			<p className="gmc-sign" data-len={lenOf(card.sign_off, 30, 70)}>{card.sign_off}</p>
+			{card.voice && card.voice.at === "steps" ? <VoiceAgain card={card} /> : null}
+			<div className="gmc-end-actions">{children}</div>
+		</div>
+	);
+}
+
+/** The voice that played at the start, once more if they want. */
+function VoiceAgain({ card }: { card: CardView }) {
+	const a = useRef<HTMLAudioElement>(null);
+	const audio = useCardAudio();
+	const [playing, setPlaying] = useState(false);
+	return (
+		<>
+			<button type="button" className="bd-text-btn gmc-voice-again" onClick={() => (a.current?.paused ? void a.current.play().catch(() => undefined) : a.current?.pause())}>
+				<Icon name={playing ? "pause" : "volume-2"} /> {playing ? "توقف صدا" : "صداش رو دوباره بشنو"}
+			</button>
+			<audio
+				ref={a}
+				src={card.voice?.url}
+				preload="none"
+				onPlay={() => {
+					setPlaying(true);
+					audio.duck(true);
+				}}
+				onPause={() => {
+					setPlaying(false);
+					audio.duck(false);
+				}}
+			/>
+		</>
+	);
+}
+
+/** The openings' sounds — and the card's music — on or off (kept on this phone). */
 function SoundToggle() {
 	const [on, setOn] = useState(true);
+	const audio = useCardAudio();
 	useEffect(() => setOn(soundOn()), []);
 	return (
 		<button
@@ -132,6 +176,7 @@ function SoundToggle() {
 			aria-label={on ? "صدا روشنه؛ خاموشش کن" : "صدا خاموشه؛ روشنش کن"}
 			onClick={() => {
 				setSoundOn(!on);
+				audio.mute(on);
 				setOn(!on);
 			}}
 		>
@@ -236,7 +281,7 @@ function EnvelopeOpening({ card, auto, onOpen }: OpeningProps) {
 				<div className="gmc-env-back" aria-hidden="true" />
 				<div className="gmc-env-flap" aria-hidden="true" />
 				<div className="gmc-env-letter" aria-hidden="true">
-					<span>{card.title}</span>
+					<span data-len={lenOf(card.title, 34, 70)}>{card.title}</span>
 				</div>
 				<div className="gmc-env-body" aria-hidden="true" />
 				<button type="button" className="gmc-seal" onClick={go} aria-disabled={phase > 0 || undefined} aria-label={`باز کردن پاکت؛ ${HOW_TO_OPEN.envelope}`}>
@@ -340,7 +385,7 @@ function ScratchOpening({ card, auto, onOpen }: OpeningProps) {
 	return (
 		<OpeningFrame card={card} hint={HOW_TO_OPEN.scratch}>
 			<div className="gmc-scratch" data-clear={clear || undefined}>
-				<p className="gmc-scratch-text">{card.title}</p>
+				<p className="gmc-scratch-text" data-len={lenOf(card.title, 34, 70)}>{card.title}</p>
 				<canvas
 					ref={canvas}
 					aria-hidden="true"
@@ -397,7 +442,7 @@ function TitleScene({ card }: { card: CardView }) {
 	return (
 		<div className="gmc-title-scene">
 			<Confetti n={28} />
-			<h2 className="gmc-big">{card.title}</h2>
+			<h2 className="gmc-big" data-len={lenOf(card.title, 34, 70)}>{card.title}</h2>
 		</div>
 	);
 }
@@ -413,6 +458,12 @@ function LetterScene({ card, onDone }: { card: CardView; onDone: () => void }) {
 	const parts = useMemo(() => graphemes(card.letter), [card.letter]);
 	const [shown, setShown] = useState(() => (reduced() ? parts.length : 0));
 	const done = shown >= parts.length;
+	const paper = useRef<HTMLDivElement>(null);
+	// a long letter scrolls inside the paper; while it is being typed, the paper follows the last line
+	useEffect(() => {
+		const el = paper.current;
+		if (el && !done && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+	}, [shown, done]);
 	useEffect(() => {
 		if (done) return;
 		const t = window.setInterval(() => setShown((n) => Math.min(parts.length, n + 2)), 45);
@@ -420,7 +471,7 @@ function LetterScene({ card, onDone }: { card: CardView; onDone: () => void }) {
 	}, [done, parts.length]);
 	return (
 		<div className="gmc-letter-scene">
-			<div className="gmc-paper">
+			<div className="gmc-paper" ref={paper} data-len={lenOf(card.letter, 420, 700)}>
 				{card.own_letter ? null : <p className="gmc-dear">{card.to} عزیز،</p>}
 				<p className="gmc-letter" aria-hidden={!done || undefined}>
 					{parts.slice(0, shown).join("")}
@@ -448,7 +499,7 @@ function PhotosScene({ card, onDone }: { card: CardView; onDone: () => void }) {
 					j < i ? null : (
 						<figure key={p.name} className="gmc-polaroid" data-top={j === i || undefined} style={{ rotate: `${((j * 7) % 11) - 5}deg`, zIndex: card.photos.length - j }} aria-hidden={j !== i || undefined}>
 							<img src={p.url} alt={j === i ? p.caption || `عکس ${fa(j + 1)}` : ""} loading={j <= i + 1 ? "eager" : "lazy"} />
-							<figcaption>{p.caption}</figcaption>
+							<figcaption data-len={lenOf(p.caption, 30, 55)}>{p.caption}</figcaption>
 						</figure>
 					),
 				)}
@@ -470,6 +521,7 @@ function PhotosScene({ card, onDone }: { card: CardView; onDone: () => void }) {
 
 function VoiceScene({ card }: { card: CardView }) {
 	const audio = useRef<HTMLAudioElement>(null);
+	const music = useCardAudio();
 	const [playing, setPlaying] = useState(false);
 	const [progress, setProgress] = useState(0);
 	const [problem, setProblem] = useState(false);
@@ -487,7 +539,7 @@ function VoiceScene({ card }: { card: CardView }) {
 	};
 	return (
 		<div className="gmc-voice-scene">
-			<p className="gmc-voice-label">{card.voice_label}</p>
+			<p className="gmc-voice-label" data-len={lenOf(card.voice_label, 30, 55)}>{card.voice_label}</p>
 			<Cassette playing={playing} label={card.from ? `از طرف ${card.from}` : "صدای من"} />
 			<button type="button" className="gmc-play-big" onClick={() => void toggle()} aria-label={playing ? "توقف" : "پخش صدا"}>
 				<Icon name={playing ? "pause" : "play"} />
@@ -500,11 +552,18 @@ function VoiceScene({ card }: { card: CardView }) {
 				ref={audio}
 				src={card.voice.url}
 				preload="metadata"
-				onPlay={() => setPlaying(true)}
-				onPause={() => setPlaying(false)}
+				onPlay={() => {
+					setPlaying(true);
+					music.duck(true);
+				}}
+				onPause={() => {
+					setPlaying(false);
+					music.duck(false);
+				}}
 				onEnded={() => {
 					setPlaying(false);
 					setProgress(1);
+					music.duck(false);
 				}}
 				onTimeUpdate={(e) => {
 					const a = e.currentTarget;

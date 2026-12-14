@@ -20,27 +20,32 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from apps.gamemaster import ai_writer, services
+from apps.gamemaster import ai_writer, audio, services
 from apps.gamemaster.models import Card, CardVoice, GameAsset
 
 NAME_MAX = 40
-MESSAGE_MAX = 500
-MENTION_MAX = 200
-TITLE_MAX = 70
-SIGN_MAX = 60
-VOICE_LABEL_MAX = 40
-CAPTION_MAX = 40
+# (2026-12-14: every text the maker writes may be twice as long as at first; names stay short)
+MESSAGE_MAX = 1000
+MENTION_MAX = 400
+TITLE_MAX = 140
+SIGN_MAX = 120
+VOICE_LABEL_MAX = 80
+CAPTION_MAX = 80
 MAX_PHOTOS = 6  # a classic card's photos (a card type may allow more, up to PHOTOS_CEILING)
 PHOTOS_CEILING = 12
-DATE_MAX = 24  # «پاییز ۱۴۰۲», «اولین سفرمون» … free words, not a calendar date
+DATE_MAX = 48  # «پاییز ۱۴۰۲», «اولین سفرمون» … free words, not a calendar date
 VOICE_MAX_BYTES = 3 * 1024 * 1024
 VOICE_MAX_SECONDS = 60
 LOOKS = ("neu", "brutal", "neon")
 
-ACTIVE_MAX = 60  # a creator's open cards
-PER_DAY_MAX = 30  # cards made in a day
+# (2026-12-14: no limit on how many cards a person makes or keeps open, at the owner's wish; uploads keep theirs)
 VOICES_PER_DAY = 40
 VOICES_TOTAL = 400
+MUSIC_MAX_BYTES = 15 * 1024 * 1024  # a whole song from a phone; only the cut piece ever reaches a receiver
+MUSIC_MAX_SECONDS = 600
+CLIP_MIN = 5
+CLIP_MAX = 120
+SOUND_AT = ("steps", "end")  # during the opening and the steps / at the end
 
 PURPOSES = [
     {"id": "birthday", "label": "تولد", "emoji": "🎂"},
@@ -84,7 +89,7 @@ KINDS = [
         "voice": "optional",
         "photos_min": 4,
         "photos_max": 6,
-        "note_max": 120,
+        "note_max": 240,
     },
     {
         "id": "story",
@@ -96,7 +101,7 @@ KINDS = [
         "voice": "optional",
         "photos_min": 3,
         "photos_max": 10,
-        "note_max": 80,
+        "note_max": 160,
         "dates": True,
     },
     {
@@ -109,7 +114,7 @@ KINDS = [
         "voice": "optional",
         "photos_min": 5,
         "photos_max": 12,
-        "note_max": 60,
+        "note_max": 120,
     },
 ]
 TEMPLATES = [
@@ -325,9 +330,9 @@ VOICE_LABEL = "یه صدا برات گذاشتم 🎧"
 
 # What the writer may write (key, job for the writer, limit); the creator's own letter is never rewritten.
 AI_FIELDS = [
-    ("title", "The big first line the receiver sees after opening the card: the greeting itself, with the person's name if natural.", TITLE_MAX),
+    ("title", "The big first line the receiver sees after opening the card: the greeting itself, with the person's name if natural.", 70),
     ("letter", "The card's letter: a short, personal paragraph from the maker to the person (3-4 sentences).", 400),
-    ("sign_off", "The sign-off under the letter, ending with the maker's name when there is one.", SIGN_MAX),
+    ("sign_off", "The sign-off under the letter, ending with the maker's name when there is one.", 60),
 ]
 
 _URL = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|ir|net|org|io|me|co|info|xyz|app|link|ly)\b", re.I)
@@ -372,7 +377,17 @@ def catalog(user) -> dict:
         "templates": [dict(t, purposes=list(t["purposes"])) for t in TEMPLATES],
         "form": [f for f in _form_fields() if ai or not f.get("ai_only")],
         "ai": ai,
-        "limits": {"photos": MAX_PHOTOS, "voice_seconds": VOICE_MAX_SECONDS, "voice_bytes": VOICE_MAX_BYTES},
+        "limits": {
+            "photos": MAX_PHOTOS,
+            "voice_seconds": VOICE_MAX_SECONDS,
+            "voice_bytes": VOICE_MAX_BYTES,
+            "music_bytes": MUSIC_MAX_BYTES,
+            "music_seconds": MUSIC_MAX_SECONDS,
+            "clip_min": CLIP_MIN,
+            "clip_max": CLIP_MAX,
+            "music": audio.available(),
+            "texts": {"title": TITLE_MAX, "letter": MESSAGE_MAX, "sign_off": SIGN_MAX, "voice_label": VOICE_LABEL_MAX, "date": DATE_MAX},
+        },
     }
 
 
@@ -463,23 +478,81 @@ def _photos(p, raw, template: dict | None = None) -> list[dict]:
     return [ph for ph in photos if ph["name"] in names]
 
 
-def _voice(p, voice_id) -> CardVoice | None:
+def _voice(p, voice_id, role: str = CardVoice.Role.VOICE) -> CardVoice | None:
     if not voice_id:
         return None
     try:
-        return CardVoice.objects.get(pk=voice_id, owner=p)
+        return CardVoice.objects.get(pk=voice_id, owner=p, role=role)
     except (CardVoice.DoesNotExist, ValueError, TypeError) as exc:
         raise CardError("این صدا پیدا نشد؛ دوباره ضبطش کن.", "invalid", {"voice": "صدای نامعتبر"}) from exc
     except Exception as exc:  # (a malformed uuid)  pylint: disable=broad-except
         raise CardError("این صدا پیدا نشد؛ دوباره ضبطش کن.", "invalid", {"voice": "صدای نامعتبر"}) from exc
 
 
-def _limits(p):
-    mine = Card.objects.filter(owner=p)
-    if mine.filter(status=Card.Status.ACTIVE).count() >= ACTIVE_MAX:
-        raise CardError(f"حداکثر {ACTIVE_MAX} کارت باز می‌تونی داشته باشی؛ چندتا از کارت‌های قدیمی رو ببند.", "limit")
-    if mine.filter(create_time__gte=timezone.now() - timezone.timedelta(days=1)).count() >= PER_DAY_MAX:
-        raise CardError("امروز کارت زیادی ساختی؛ فردا دوباره امتحان کن.", "limit")
+def _sound(card: Card, data: dict, template: dict):
+    """The card's music and when each sound plays (data: "music" {id, start, end, fade} | null, "sound"
+    {voice_at, music_at}). Voice and music together never play at the same place: one plays during the
+    steps, the other at the end. The voice of a card built around it (voice required) stays at the end.
+    Cuts the piece that plays when the song or its range changed. Old cards ({} here) are untouched."""
+    sound = dict(card.sound or {})
+    old_clip = card.music_clip.name if card.music_clip else ""
+    if "music" in data:
+        raw = data["music"]
+        if not raw:
+            card.music, card.music_clip = None, ""
+            for k in ("start", "end", "fade", "music_at"):
+                sound.pop(k, None)
+        else:
+            raw = raw if isinstance(raw, dict) else {"id": raw}
+            song = _voice(card.owner, raw.get("id"), CardVoice.Role.MUSIC)
+            try:
+                start = round(max(0.0, float(raw.get("start") or 0)), 2)
+                end = round(float(raw.get("end") if raw.get("end") is not None else min(song.seconds, start + CLIP_MAX)), 2)
+            except (TypeError, ValueError):
+                raise CardError("شروع و پایان موسیقی درست نیست.", "invalid", {"music": "بازهٔ نامعتبر"}) from None
+            end = min(end, float(song.seconds))
+            if end - start < CLIP_MIN - 0.01:
+                raise CardError(f"تیکهٔ موسیقی حداقل {CLIP_MIN} ثانیه باشه.", "invalid", {"music": "خیلی کوتاه"})
+            if end - start > CLIP_MAX + 0.01:
+                raise CardError(f"تیکهٔ موسیقی حداکثر {CLIP_MAX // 60} دقیقه.", "invalid", {"music": "خیلی بلند"})
+            fade = raw.get("fade") is not False
+            same = card.music_id == song.pk and card.music_clip and (sound.get("start"), sound.get("end"), sound.get("fade")) == (start, end, fade)
+            if not same:
+                try:
+                    clip = audio.cut(song.file, start, end, fade)
+                except audio.AudioError:
+                    raise CardError("این موسیقی بریده نشد؛ یه فایل دیگه امتحان کن.", "invalid", {"music": "بریده نشد"}) from None
+                card.music_clip.save(clip.name, clip, save=False)
+            card.music = song
+            sound.update(start=start, end=end, fade=fade)
+        # the piece it replaced (each card's own file) goes once the change is saved
+        new_clip = card.music_clip.name if card.music_clip else ""
+        if old_clip and old_clip != new_clip:
+            storage = card.music_clip.storage
+            transaction.on_commit(lambda: storage.delete(old_clip) if storage.exists(old_clip) else None)
+    want = data.get("sound") if isinstance(data.get("sound"), dict) else {}
+    for key in ("voice_at", "music_at"):
+        if key in want:
+            if want[key] not in SOUND_AT:
+                raise CardError("جای پخش صدا درست نیست.", "invalid", {key: "نامعتبر"})
+            sound[key] = want[key]
+    has_voice, has_music = card.voice_id is not None, card.music_id is not None
+    if template.get("voice") == "required":
+        sound["voice_at"] = "end"
+    if has_voice and has_music:
+        voice_at = sound.get("voice_at", "end")
+        music_at = sound.get("music_at") or ("steps" if voice_at == "end" else "end")
+        if voice_at == music_at:
+            if "music_at" in want and "voice_at" not in want and template.get("voice") != "required":
+                voice_at = "end" if music_at == "steps" else "steps"  # (the one they just moved wins)
+            else:
+                music_at = "end" if voice_at == "steps" else "steps"
+        sound.update(voice_at=voice_at, music_at=music_at)
+    elif has_music:
+        sound.setdefault("music_at", "steps")
+    if not has_music:
+        sound.pop("music_at", None)
+    card.sound = sound
 
 
 def create_card(user, data: dict) -> Card:
@@ -501,9 +574,9 @@ def create_card(user, data: dict) -> Card:
     content["photos"] = photos
     # (their own letter: the receiver's page adds no greeting line of ours above it)
     content["letter_own"] = bool(about.get("message"))
-    with transaction.atomic():
-        _limits(p)
-        card = Card.objects.create(owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12))
+    card = Card(owner=p, template=template["id"], purpose=purpose, about=about, content=content, voice=voice, look=look, token=_secrets.token_urlsafe(12))
+    _sound(card, data, template)
+    card.save()
     if data.get("ai") is True:
         start_ai(card)
     return card
@@ -513,14 +586,14 @@ def owned(user, card_id, lock: bool = False) -> Card:
     p = services.creator(user)
     qs = Card.objects.select_for_update(of=("self",)) if lock else Card.objects
     try:
-        return qs.select_related("voice").get(pk=card_id, owner=p)
+        return qs.select_related("voice", "music").get(pk=card_id, owner=p)
     except (Card.DoesNotExist, ValueError):
         raise CardError("این کارت پیدا نشد.", "not_found") from None
 
 
 def my_cards(user):
     p = services.creator(user)
-    return Card.objects.filter(owner=p, status=Card.Status.ACTIVE).select_related("voice").order_by("-create_time")
+    return Card.objects.filter(owner=p, status=Card.Status.ACTIVE).select_related("voice", "music").order_by("-create_time")
 
 
 def update_card(user, card_id, data: dict) -> Card:
@@ -552,8 +625,10 @@ def update_card(user, card_id, data: dict) -> Card:
             raise CardError("این قالب بدون صدا نمی‌شه.", "invalid", {"voice": "صدا لازم است."})
         if "look" in data and data["look"] in LOOKS:
             card.look = data["look"]
+        if "music" in data or "sound" in data or "voice" in data:
+            _sound(card, data, BY_ID[card.template])
         card.content = content
-        card.save(update_fields=["content", "voice", "look", "update_time"])
+        card.save(update_fields=["content", "voice", "music", "music_clip", "sound", "look", "update_time"])
     return card
 
 
@@ -585,10 +660,12 @@ def sniff_audio(head: bytes) -> str | None:
     return None
 
 
-def upload_voice(user, upload, seconds) -> CardVoice:
+def upload_voice(user, upload, seconds, role: str = "voice") -> CardVoice:
     p = services.creator(user)
     if upload is None:
         raise CardError("صدایی فرستاده نشد.", "invalid")
+    if role == CardVoice.Role.MUSIC:
+        return _upload_music(p, upload)
     if upload.size > VOICE_MAX_BYTES:
         raise CardError("این صدا خیلی بزرگه؛ حداکثر یه دقیقه.", "invalid")
     head = upload.read(16)
@@ -607,6 +684,32 @@ def upload_voice(user, upload, seconds) -> CardVoice:
         raise CardError("امروز صدای زیادی فرستادی؛ فردا دوباره امتحان کن.", "limit")
     upload.name = f"voice.{_VOICE_KINDS[kind]}"
     return CardVoice.objects.create(owner=p, file=upload, kind=kind, seconds=max(0, min(secs, VOICE_MAX_SECONDS)))
+
+
+def _upload_music(p, upload) -> CardVoice:
+    """A whole song (mp3, m4a, ogg, wav, flac…), measured by ffprobe — its length is never the browser's."""
+    if not audio.available():
+        raise CardError("افزودن موسیقی الان در دسترس نیست.", "unavailable")
+    if upload.size > MUSIC_MAX_BYTES:
+        raise CardError(f"این آهنگ خیلی بزرگه؛ حداکثر {MUSIC_MAX_BYTES // (1024 * 1024)} مگابایت.", "invalid")
+    head = upload.read(16)
+    upload.seek(0)
+    kind = sniff_audio(head) or ("flac" if head.startswith(b"fLaC") else None)
+    if kind is None:
+        raise CardError("این فایل آهنگ نیست.", "invalid")
+    try:
+        secs = audio.duration(upload)
+    except audio.AudioError:
+        raise CardError("این آهنگ باز نشد؛ یه فایل دیگه امتحان کن.", "invalid") from None
+    if secs > MUSIC_MAX_SECONDS + 1:
+        raise CardError(f"این آهنگ خیلی بلنده؛ حداکثر {MUSIC_MAX_SECONDS // 60} دقیقه.", "invalid")
+    if secs < CLIP_MIN:
+        raise CardError(f"این آهنگ خیلی کوتاهه؛ حداقل {CLIP_MIN} ثانیه.", "invalid")
+    mine = CardVoice.objects.filter(owner=p)
+    if mine.count() >= VOICES_TOTAL or mine.filter(create_time__gte=timezone.now() - timezone.timedelta(days=1)).count() >= VOICES_PER_DAY:
+        raise CardError("امروز فایل صوتی زیادی فرستادی؛ فردا دوباره امتحان کن.", "limit")
+    upload.name = f"song.{_VOICE_KINDS.get(kind, kind)}"
+    return CardVoice.objects.create(owner=p, file=upload, kind=kind, seconds=max(1, round(secs)), role=CardVoice.Role.MUSIC)
 
 
 # ── what the receiver sees ──
@@ -635,8 +738,16 @@ def public_payload(card: Card) -> dict:
         "sign_off": c.get("sign_off") or "",
         "voice_label": c.get("voice_label") or VOICE_LABEL,
         "photos": _photo_payload(c),
-        "voice": {"url": card.voice.file.url, "seconds": card.voice.seconds} if card.voice_id else None,
+        "voice": {"url": card.voice.file.url, "seconds": card.voice.seconds, "at": _sound_at(card, "voice")} if card.voice_id else None,
+        "music": {"url": card.music_clip.url, "seconds": round(float(card.sound.get("end", 0)) - float(card.sound.get("start", 0)), 2), "at": _sound_at(card, "music")} if card.music_id and card.music_clip else None,
     }
+
+
+def _sound_at(card: Card, which: str) -> str:
+    s = card.sound or {}
+    if which == "voice":
+        return s.get("voice_at") or "end"
+    return s.get("music_at") or "steps"
 
 
 def owner_payload(card: Card) -> dict:
@@ -652,6 +763,17 @@ def owner_payload(card: Card) -> dict:
         "first_opened_at": card.first_opened_at,
         "create_time": card.create_time,
         "voice_id": str(card.voice_id) if card.voice_id else None,
+        # (the whole song and the chosen piece, so the maker can trim it again)
+        "music": {
+            "id": str(card.music_id),
+            "url": card.music.file.url,
+            "seconds": card.music.seconds,
+            "start": card.sound.get("start", 0),
+            "end": card.sound.get("end", 0),
+            "fade": card.sound.get("fade", True),
+        }
+        if card.music_id
+        else None,
         "card": public_payload(card),
         "ai": ai_state(card),
     }
@@ -665,7 +787,7 @@ def open_card(token: str, viewer=None, visitor: str = "") -> Card:
     `visitor` (the address and browser, hashed here) counts one person once per SEEN_SECONDS: a
     reload or the page fetching again is not another open."""
     try:
-        card = Card.objects.select_related("voice", "owner__user").get(token=str(token)[:32], status=Card.Status.ACTIVE)
+        card = Card.objects.select_related("voice", "music", "owner__user").get(token=str(token)[:32], status=Card.Status.ACTIVE)
     except Card.DoesNotExist:
         raise CardError("این کارت پیدا نشد یا بسته شده.", "not_found") from None
     if viewer is not None and getattr(viewer, "is_authenticated", False) and card.owner.user_id == viewer.pk:
